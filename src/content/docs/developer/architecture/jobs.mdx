@@ -19,7 +19,7 @@ A job has a name that starts with its module's id (`kpi.ingestion.reporting-remi
 - a **schedule**, a cron expression in UTC. The job then runs by itself, for example `0 4 1-7 * *` for 04:00 on the first seven days of each month;
 - a **data schema**, when other code puts the job in the queue with its own data through `ctx.jobs.enqueue()`, for example "check the citations of this service now".
 
-A schedule removed from the manifest is removed from the database at the next start, and a new schedule also runs once right after it is created.
+A schedule removed from the manifest is removed from the database at the next start.
 
 ## Where jobs run
 

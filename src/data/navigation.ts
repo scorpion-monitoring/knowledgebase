@@ -36,7 +36,7 @@ export const developerPages = {
     'developer/architecture/events-and-outbox',
     'developer/architecture/jobs',
   ] as string[],
-  'module-authoring': [] as string[],
+  'module-authoring': ['developer/module-authoring/build-a-module'] as string[],
   api: [] as string[],
   reference: [] as string[],
 };

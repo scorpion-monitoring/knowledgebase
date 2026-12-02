@@ -1,0 +1,736 @@
+---
+title: Build your first module
+description: A tutorial that builds a small Scorpion module step by step, with a table, a service, routes, an event, a job and a registry contribution, and tests it.
+pageType: tutorial
+audience: developer
+modules: []
+since: v0.14.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+In this tutorial you build `tutorial.notices`, a small module that keeps short notices, such as "Maintenance on Friday", until they expire. On the way you write every part a module usually has, and after each stage you run its tests against a real PostgreSQL database.
+
+By the end the module has:
+
+- a manifest and a `package.json` that declares its dependencies;
+- a table with the module's prefix, and a migration generated from it;
+- a service, the only code that changes the module's data;
+- two routes, each with a permission;
+- an event, written in the same transaction as the notice;
+- a scheduled job that removes expired notices;
+- a contribution to a registry of another module, which gives every user the read permission;
+- tests that start the module under a fixture profile.
+
+The module does not have pages in the web app; those are a topic of their own. [Layers inside a module](/developer/architecture/module-layers/) explains how the parts fit together. This page is about building them.
+
+## Before you start
+
+- A checkout of Scorpion `v0.19.0` with its dependencies installed, and Docker running. [Set up a development environment](/developer/get-started/dev-environment/) shows how. You do not need `pnpm dev` for this tutorial.
+- Run every command in the root of the checkout. Every file path below is relative to it.
+- About an hour.
+
+## Stage 1: a table and a service
+
+<Steps>
+
+1. **Create the package.** A module is a workspace package under `modules/`. Its folder is the module id with dashes for dots, and its package name is `@scorpion/` and the folder name. The kernel checks that the name and the id match.
+
+   ```json title="modules/tutorial-notices/package.json" sample="tutorial"
+   {
+     "name": "@scorpion/tutorial-notices",
+     "version": "0.0.0",
+     "license": "ISC",
+     "private": true,
+     "type": "module",
+     "exports": {
+       "./module": "./module.ts",
+       "./public": "./public.ts",
+       "./package.json": "./package.json"
+     },
+     "dependencies": {
+       "@scorpion/contracts": "workspace:*",
+       "@scorpion/core-authz": "workspace:*",
+       "@scorpion/kernel": "workspace:*",
+       "drizzle-orm": "^0.45.4",
+       "zod": "^4.6.7"
+     },
+     "devDependencies": {
+       "@scorpion/testing": "workspace:*"
+     }
+   }
+   ```
+
+   `exports` lists what the package offers: the manifest (`./module`), the only file other modules may import (`./public`) and the package file. `dependencies` lists the other modules this one needs. You add `@scorpion/core-authz` now because the module contributes to one of its registries in stage 3. The kernel reads module dependencies from here; the manifest has no list of its own.
+
+2. **Add the TypeScript project file.** The linter and the type checker use it to find the module's files.
+
+   ```json title="modules/tutorial-notices/tsconfig.json" sample="tutorial"
+   {
+     "extends": "../../tsconfig.base.json",
+     "compilerOptions": {
+       "rootDir": ".",
+       "outDir": "dist"
+     },
+     "include": ["*.ts", "package.json", "db", "service", "test"],
+     "references": [
+       { "path": "../../packages/kernel" },
+       { "path": "../../packages/contracts" },
+       { "path": "../../packages/testing" },
+       { "path": "../core-authz" }
+     ]
+   }
+   ```
+
+3. **Define the table.** A table belongs to exactly one module, and its name starts with the module's table prefix. By default the prefix is the module id with underscores for dots and dashes, plus `_`: `tutorial_notices_`. The kernel refuses to start a module whose migration creates a table without it.
+
+   ```ts title="modules/tutorial-notices/db/schema.ts" sample="tutorial"
+   import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+   // The table name starts with the module's prefix: `tutorial.notices` → `tutorial_notices_`.
+   export const notice = pgTable('tutorial_notices_notice', {
+     id: uuid().primaryKey(),
+     text: text().notNull(),
+     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+   });
+   ```
+
+4. **Write the public interface.** `public.ts` is the only file of the module that another module may import. It holds the service interface and its types, and nothing else.
+
+   ```ts title="modules/tutorial-notices/public.ts" sample="tutorial"
+   // The only file other modules may import: the service interface and its types.
+   export interface Notice {
+     id: string;
+     text: string;
+     expiresAt: string;
+   }
+
+   export interface NoticesService {
+     /** Posts a notice that is shown until `expiresAt`. Returns its id. */
+     post(text: string, expiresAt: Date): Promise<string>;
+     /** The notices that have not expired, newest first. */
+     current(): Promise<Notice[]>;
+   }
+
+   // Lets `ctx.deps['tutorial.notices']` be typed in modules that depend on this one.
+   declare module '@scorpion/kernel' {
+     interface ModuleServices {
+       'tutorial.notices': NoticesService;
+     }
+   }
+   ```
+
+5. **Write the service.** The service holds the module's rules and is the only code that writes its table. Everything else calls it.
+
+   ```ts title="modules/tutorial-notices/service/notices.ts" sample="tutorial"
+   import { ids, type ModuleContext } from '@scorpion/kernel';
+   import { desc, gt } from 'drizzle-orm';
+   import { notice } from '../db/schema.ts';
+   import type { NoticesService } from '../public.ts';
+
+   // The service layer: the only code that changes the module's data.
+   export function createNoticesService(ctx: ModuleContext): NoticesService {
+     return {
+       post: async (text, expiresAt) => {
+         const id = ids.uuidv7();
+         await ctx.db.insert(notice).values({ id, text, expiresAt });
+         return id;
+       },
+
+       current: async () => {
+         const rows = await ctx.db
+           .select()
+           .from(notice)
+           .where(gt(notice.expiresAt, new Date()))
+           .orderBy(desc(notice.id));
+         return rows.map((row) => ({
+           id: row.id,
+           text: row.text,
+           expiresAt: row.expiresAt.toISOString(),
+         }));
+       },
+     };
+   }
+   ```
+
+   `ids.uuidv7()` makes primary keys that sort by the time they were made, so `desc(notice.id)` lists the newest notice first.
+
+6. **Write the manifest.** `defineModule` describes the module to the kernel: its id, its version, a name for people (`displayName`, shown on the About page), its tables and migrations, and a function that builds its service.
+
+   ```ts title="modules/tutorial-notices/module.ts" sample="tutorial"
+   import { defineModule } from '@scorpion/kernel';
+   import type { NoticesService } from './public.ts';
+   import { createNoticesService } from './service/notices.ts';
+
+   export default defineModule<NoticesService>({
+     id: 'tutorial.notices',
+     version: '0.1.0',
+     displayName: 'Notices (tutorial)',
+
+     schema: () => import('./db/schema.ts'),
+     migrations: new URL('./migrations', import.meta.url),
+
+     services: (ctx) => createNoticesService(ctx),
+   });
+   ```
+
+7. **Install, register and generate the migration.**
+   - `pnpm install` links the new package into the workspace and adds it to `pnpm-lock.yaml`. It may say "Already up to date"; the package is linked all the same.
+   - `pnpm modules:sync` adds the module to `packages/kernel/src/workspace-modules.ts`, the list of module ids that profile files are checked against. It prints nothing when it succeeds. Scorpion's checks fail while that list is out of date.
+   - `pnpm db:generate` writes the first migration from `db/schema.ts`.
+
+   ```sh sample="tutorial"
+   pnpm install
+   pnpm modules:sync
+   pnpm db:generate --filter @scorpion/tutorial-notices --name notices
+   ```
+
+   The migration is plain SQL, in `modules/tutorial-notices/migrations/0000_notices.sql`, next to a `meta` folder that drizzle-kit keeps. The kernel applies it when it starts. It looks like this (drizzle-kit indents with tabs):
+
+   ```sql
+   CREATE TABLE "tutorial_notices_notice" (
+     "id" uuid PRIMARY KEY NOT NULL,
+     "text" text NOT NULL,
+     "expires_at" timestamp with time zone NOT NULL,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL
+   );
+   ```
+
+8. **Write a test harness.** The harness starts a PostgreSQL container and a kernel under a fixture profile: a profile made for the test, with this module and the modules its `package.json` depends on, and nothing else.
+
+   ```ts title="modules/tutorial-notices/test/harness.ts" sample="tutorial"
+   // Starts a kernel over a fixture profile: this module and the module it depends on, nothing else.
+   import authz from '@scorpion/core-authz/module';
+   import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+   import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+   import { startPostgres } from '@scorpion/testing';
+   import notices from '../module.ts';
+   import noticesPackage from '../package.json' with { type: 'json' };
+   import type { NoticesService } from '../public.ts';
+
+   export interface Harness {
+     kernel: Kernel;
+     service: NoticesService;
+     stop(): Promise<void>;
+   }
+
+   export async function startNotices(): Promise<Harness> {
+     const database = await startPostgres();
+     const kernel = createKernel({
+       profile: { name: 'tutorial', modules: ['core.authz', 'tutorial.notices'] },
+       sources: [
+         { manifest: authz, packageJson: authzPackage },
+         { manifest: notices, packageJson: noticesPackage },
+       ],
+       config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'tutorial' }),
+       log: createLogger({ level: 'silent' }),
+       // Poll the job queue often, so the job test does not wait.
+       jobs: { pollingIntervalSeconds: 0.5, cronIntervalSeconds: 1 },
+     });
+     await kernel.start();
+     return {
+       kernel,
+       service: kernel.services.get('tutorial.notices') as NoticesService,
+       stop: async () => {
+         await kernel.stop();
+         await database.stop();
+       },
+     };
+   }
+   ```
+
+9. **Write the first test** and run it. It posts three notices, one of them already expired, and checks what `current()` returns.
+
+   ```ts title="modules/tutorial-notices/module.test.ts" sample="tutorial"
+   import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+   import { startNotices, type Harness } from './test/harness.ts';
+
+   let h: Harness;
+   beforeAll(async () => {
+     h = await startNotices();
+   });
+   afterAll(() => h.stop());
+
+   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+
+   describe('tutorial.notices', () => {
+     it('lists the notices that have not expired, newest first', async () => {
+       const first = await h.service.post('Maintenance on Friday', inDays(3));
+       const second = await h.service.post('New indicator set', inDays(10));
+       await h.service.post('Old news', inDays(-1));
+
+       const current = await h.service.current();
+       expect(current.map((n) => n.id)).toEqual([second, first]);
+     });
+   });
+   ```
+
+   ```sh sample="tutorial"
+   pnpm test --filter @scorpion/tutorial-notices
+   ```
+
+   The first run downloads the PostgreSQL image, which takes a minute. The end of the output says that one test passed:
+
+   ```text
+    Test Files  1 passed (1)
+         Tests  1 passed (1)
+   ```
+
+</Steps>
+
+## Stage 2: routes with permissions
+
+A route makes a service method reachable over HTTP. Every route declares the permission a caller needs, or it does not register and the server does not start ([Deny by default](/developer/architecture/deny-by-default/)).
+
+<Steps>
+
+1. **Add the permissions and the routes to the manifest.** The highlighted lines are new.
+
+   ```ts title="modules/tutorial-notices/module.ts" sample="tutorial" ins={1,5-43,50-54,59-71}
+   import { createRoute, z, type AppEnv, type RouteHandler } from '@scorpion/contracts';
+   import { defineModule } from '@scorpion/kernel';
+   import type { NoticesService } from './public.ts';
+   import { createNoticesService } from './service/notices.ts';
+
+   const READ = 'tutorial.notices.read';
+   const POST = 'tutorial.notices.post';
+
+   const noticeSchema = z.object({ id: z.string(), text: z.string(), expiresAt: z.string() });
+
+   const listNotices = createRoute({
+     method: 'get',
+     path: '/tutorial/notices',
+     permission: READ,
+     responses: {
+       200: {
+         description: 'The notices that have not expired, newest first.',
+         content: { 'application/json': { schema: z.object({ result: z.array(noticeSchema) }) } },
+       },
+     },
+   });
+
+   const postNotice = createRoute({
+     method: 'post',
+     path: '/tutorial/notices',
+     permission: POST,
+     request: {
+       body: {
+         required: true,
+         content: {
+           'application/json': {
+             schema: z.strictObject({ text: z.string().min(1).max(280), expiresAt: z.iso.datetime() }),
+           },
+         },
+       },
+     },
+     responses: {
+       201: {
+         description: 'The notice was posted.',
+         content: { 'application/json': { schema: z.object({ id: z.string() }) } },
+       },
+     },
+   });
+
+   export default defineModule<NoticesService>({
+     id: 'tutorial.notices',
+     version: '0.1.0',
+     displayName: 'Notices (tutorial)',
+
+     permissions: {
+       [READ]: { description: 'Read the current notices' },
+       [POST]: { description: 'Post a notice' },
+     },
+
+     schema: () => import('./db/schema.ts'),
+     migrations: new URL('./migrations', import.meta.url),
+
+     services: (ctx) => createNoticesService(ctx),
+
+     // Routes are thin: parse (Zod has done it), call one service method, map the result.
+     routes: (r) => {
+       const notices = r.service<NoticesService>();
+       r.internal(listNotices, (async (c) => {
+         return c.json({ result: await notices.current() }, 200);
+       }) satisfies RouteHandler<typeof listNotices, AppEnv>);
+       r.internal(postNotice, (async (c) => {
+         const body = c.req.valid('json');
+         const id = await notices.post(body.text, new Date(body.expiresAt));
+         return c.json({ id }, 201);
+       }) satisfies RouteHandler<typeof postNotice, AppEnv>);
+     },
+   });
+   ```
+
+   - A permission id starts with the module id. The manifest declares it with a description, which administrators see when they give permissions to a role.
+   - `createRoute()` takes the method, the path, the permission, and Zod schemas for the request and the responses. The same schemas validate the input, so an invalid body is answered with 422 before the handler runs, and they describe the route in the API documentation.
+   - `READ` and `POST` are constants, so the permission ids are written once and the routes cannot name a different one.
+   - `r.internal()` registers a route of the internal API under `/api/internal`, which the web app uses. A route of the public API would use `r.public('v1', …)`.
+   - The handlers are thin: they take the validated input, call one service method and map the result. The rules stay in the service.
+
+2. **Test that both routes are registered with their permissions,** and run the tests again.
+
+   ```ts title="modules/tutorial-notices/module.test.ts" sample="tutorial" ins={21-28}
+   import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+   import { startNotices, type Harness } from './test/harness.ts';
+
+   let h: Harness;
+   beforeAll(async () => {
+     h = await startNotices();
+   });
+   afterAll(() => h.stop());
+
+   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+
+   describe('tutorial.notices', () => {
+     it('lists the notices that have not expired, newest first', async () => {
+       const first = await h.service.post('Maintenance on Friday', inDays(3));
+       const second = await h.service.post('New indicator set', inDays(10));
+       await h.service.post('Old news', inDays(-1));
+
+       const current = await h.service.current();
+       expect(current.map((n) => n.id)).toEqual([second, first]);
+     });
+
+     it('registers two internal routes, each with a permission of the module', () => {
+       const own = h.kernel.routes.filter((r) => r.module === 'tutorial.notices');
+       expect(own.map((r) => `${r.route.method} ${r.route.path} ${r.route.permission}`)).toEqual([
+         'get /tutorial/notices tutorial.notices.read',
+         'post /tutorial/notices tutorial.notices.post',
+       ]);
+     });
+   });
+   ```
+
+   ```sh sample="tutorial"
+   pnpm test --filter @scorpion/tutorial-notices
+   ```
+
+   ```text
+    Test Files  1 passed (1)
+         Tests  2 passed (2)
+   ```
+
+</Steps>
+
+## Stage 3: an event, a job and a registry contribution
+
+<Steps>
+
+In this stage too, the highlighted lines of each file are new or changed.
+
+1. **Extend the public interface.** The job needs a method that removes expired notices, and a test needs a way to start the job at once.
+
+   ```ts title="modules/tutorial-notices/public.ts" sample="tutorial" ins={13-16}
+   // The only file other modules may import: the service interface and its types.
+   export interface Notice {
+     id: string;
+     text: string;
+     expiresAt: string;
+   }
+
+   export interface NoticesService {
+     /** Posts a notice that is shown until `expiresAt`. Returns its id. */
+     post(text: string, expiresAt: Date): Promise<string>;
+     /** The notices that have not expired, newest first. */
+     current(): Promise<Notice[]>;
+     /** Removes the notices that have expired and returns how many. The purge job calls it. */
+     purgeExpired(): Promise<number>;
+     /** Puts the purge job in the queue now instead of waiting for its schedule. Returns the job id. */
+     purgeNow(): Promise<string>;
+   }
+
+   // Lets `ctx.deps['tutorial.notices']` be typed in modules that depend on this one.
+   declare module '@scorpion/kernel' {
+     interface ModuleServices {
+       'tutorial.notices': NoticesService;
+     }
+   }
+   ```
+
+2. **Emit an event, and add the two methods to the service.** `post` now runs in a transaction and emits `tutorial.notice.posted@1` inside it, so the notice and the event are saved together or not at all ([Events and the outbox](/developer/architecture/events-and-outbox/)). Inside the transaction, write through `tx`, not `ctx.db`, or the insert runs outside it. `ctx.events.emit` takes no `tx`: the kernel knows the open transaction and writes the event into it, and `emit` refuses to run outside one. `purgeNow` puts the job in the queue with `ctx.jobs.enqueue`.
+
+   ```ts title="modules/tutorial-notices/service/notices.ts" sample="tutorial" ins={2,6,9-16,30-39}
+   import { ids, type ModuleContext } from '@scorpion/kernel';
+   import { desc, gt, lte } from 'drizzle-orm';
+   import { notice } from '../db/schema.ts';
+   import type { NoticesService } from '../public.ts';
+
+   // The service layer: the only code that changes the module's data. The routes and the job call it.
+   export function createNoticesService(ctx: ModuleContext): NoticesService {
+     return {
+       // The insert and the event commit together, or neither does.
+       post: (text, expiresAt) =>
+         ctx.db.tx(async (tx) => {
+           const id = ids.uuidv7();
+           await tx.insert(notice).values({ id, text, expiresAt });
+           await ctx.events.emit('tutorial.notice.posted@1', { noticeId: id });
+           return id;
+         }),
+
+       current: async () => {
+         const rows = await ctx.db
+           .select()
+           .from(notice)
+           .where(gt(notice.expiresAt, new Date()))
+           .orderBy(desc(notice.id));
+         return rows.map((row) => ({
+           id: row.id,
+           text: row.text,
+           expiresAt: row.expiresAt.toISOString(),
+         }));
+       },
+
+       purgeExpired: async () => {
+         const removed = await ctx.db
+           .delete(notice)
+           .where(lte(notice.expiresAt, new Date()))
+           .returning({ id: notice.id });
+         return removed.length;
+       },
+
+       purgeNow: () => ctx.jobs.enqueue('tutorial.notices.purge-expired'),
+     };
+   }
+   ```
+
+3. **Declare the event, the job and the contribution in the manifest.**
+
+   ```ts title="modules/tutorial-notices/module.ts" sample="tutorial" ins={45-47,61-87}
+   import { createRoute, z, type AppEnv, type RouteHandler } from '@scorpion/contracts';
+   import { defineModule } from '@scorpion/kernel';
+   import type { NoticesService } from './public.ts';
+   import { createNoticesService } from './service/notices.ts';
+
+   const READ = 'tutorial.notices.read';
+   const POST = 'tutorial.notices.post';
+
+   const noticeSchema = z.object({ id: z.string(), text: z.string(), expiresAt: z.string() });
+
+   const listNotices = createRoute({
+     method: 'get',
+     path: '/tutorial/notices',
+     permission: READ,
+     responses: {
+       200: {
+         description: 'The notices that have not expired, newest first.',
+         content: { 'application/json': { schema: z.object({ result: z.array(noticeSchema) }) } },
+       },
+     },
+   });
+
+   const postNotice = createRoute({
+     method: 'post',
+     path: '/tutorial/notices',
+     permission: POST,
+     request: {
+       body: {
+         required: true,
+         content: {
+           'application/json': {
+             schema: z.strictObject({ text: z.string().min(1).max(280), expiresAt: z.iso.datetime() }),
+           },
+         },
+       },
+     },
+     responses: {
+       201: {
+         description: 'The notice was posted.',
+         content: { 'application/json': { schema: z.object({ id: z.string() }) } },
+       },
+     },
+   });
+
+   // The service, once the kernel has built it. The job reaches it through this variable.
+   let service: NoticesService | undefined;
+
+   export default defineModule<NoticesService>({
+     id: 'tutorial.notices',
+     version: '0.1.0',
+     displayName: 'Notices (tutorial)',
+
+     permissions: {
+       [READ]: { description: 'Read the current notices' },
+       [POST]: { description: 'Post a notice' },
+     },
+
+     schema: () => import('./db/schema.ts'),
+     migrations: new URL('./migrations', import.meta.url),
+
+     events: {
+       emits: { 'tutorial.notice.posted@1': z.strictObject({ noticeId: z.string() }) },
+     },
+
+     jobs: [
+       {
+         name: 'tutorial.notices.purge-expired',
+         schedule: '15 2 * * *', // every day at 02:15 UTC
+         retry: { limit: 2, delaySeconds: 60, backoff: true },
+         timeoutSeconds: 60,
+         handler: async () => {
+           if (!service) throw new Error('tutorial.notices: the service is not ready');
+           return { removed: await service.purgeExpired() };
+         },
+       },
+     ],
+
+     // core.authz is a dependency (package.json), so this module may contribute to its registry:
+     // every account with the role User may read the notices. Admin holds every permission anyway.
+     contributes: {
+       'authz.defaultRole': [{ role: 'user', permissions: [READ] }],
+     },
+
+     services: (ctx) => {
+       service = createNoticesService(ctx);
+       return service;
+     },
+
+     // Routes are thin: parse (Zod has done it), call one service method, map the result.
+     routes: (r) => {
+       const notices = r.service<NoticesService>();
+       r.internal(listNotices, (async (c) => {
+         return c.json({ result: await notices.current() }, 200);
+       }) satisfies RouteHandler<typeof listNotices, AppEnv>);
+       r.internal(postNotice, (async (c) => {
+         const body = c.req.valid('json');
+         const id = await notices.post(body.text, new Date(body.expiresAt));
+         return c.json({ id }, 201);
+       }) satisfies RouteHandler<typeof postNotice, AppEnv>);
+     },
+   });
+   ```
+
+   - `events.emits` declares the event's name, with a version, and the schema of its payload. `emit` checks the payload against it.
+   - `jobs` declares the purge job. Its name starts with the module id, its schedule is a cron expression in UTC, and it has a retry policy and a time limit. The handler calls the service, like every other entry point. It reaches the service through the `service` variable, which `services` fills when the kernel builds the module. A job handler gets the module's context, not its service, so released modules such as `core.blob` and `kpi.ingestion` keep their service in a variable the same way. The handler returns a count, which the job history keeps ([Jobs](/developer/architecture/jobs/)).
+   - `contributes` adds an entry to the registry `authz.defaultRole` of `core.authz`: the role User (key `user`) gets the read permission. A module may contribute only to registries of its own and of the modules it depends on, which is why `package.json` lists `@scorpion/core-authz`. Admin holds every permission without an entry.
+
+4. **Test the event, the contribution and the job,** and run the tests. The job test posts a notice that has already expired, starts the workers, puts the job in the queue and waits until the job history records a successful run.
+
+   ```ts title="modules/tutorial-notices/module.test.ts" sample="tutorial" ins={1-3,31-71}
+   import { listJobRuns } from '@scorpion/kernel';
+   import { sql } from 'drizzle-orm';
+   import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+   import { startNotices, type Harness } from './test/harness.ts';
+
+   let h: Harness;
+   beforeAll(async () => {
+     h = await startNotices();
+   });
+   afterAll(() => h.stop());
+
+   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+
+   describe('tutorial.notices', () => {
+     it('lists the notices that have not expired, newest first', async () => {
+       const first = await h.service.post('Maintenance on Friday', inDays(3));
+       const second = await h.service.post('New indicator set', inDays(10));
+       await h.service.post('Old news', inDays(-1));
+
+       const current = await h.service.current();
+       expect(current.map((n) => n.id)).toEqual([second, first]);
+     });
+
+     it('registers two internal routes, each with a permission of the module', () => {
+       const own = h.kernel.routes.filter((r) => r.module === 'tutorial.notices');
+       expect(own.map((r) => `${r.route.method} ${r.route.path} ${r.route.permission}`)).toEqual([
+         'get /tutorial/notices tutorial.notices.read',
+         'post /tutorial/notices tutorial.notices.post',
+       ]);
+     });
+
+     it('writes the event into the outbox in the same transaction as the notice', async () => {
+       const id = await h.service.post('With an event', inDays(1));
+       const { rows } = await h.kernel.db.execute<{ payload: { noticeId: string } }>(
+         sql`select payload from kernel_outbox where name = 'tutorial.notice.posted@1'`,
+       );
+       expect(rows.map((row) => row.payload.noticeId)).toContain(id);
+     });
+
+     it('gives the role User the read permission through authz.defaultRole', async () => {
+       const { rows } = await h.kernel.db.execute<{ role: string; permission: string }>(
+         sql`select r.key as role, p.permission from authz_role_permission p
+             join authz_role r on r.id = p.role_id where p.permission like 'tutorial.notices.%'`,
+       );
+       expect(rows).toEqual([{ role: 'user', permission: 'tutorial.notices.read' }]);
+     });
+
+     it('schedules the purge job, and the job removes expired notices', async () => {
+       await h.service.post('Expired yesterday', inDays(-1));
+       await h.kernel.startWorkers();
+       const schedules = await h.kernel.db.execute<{ cron: string }>(
+         sql`select cron from pgboss.schedule where name = 'tutorial.notices.purge-expired'`,
+       );
+       expect(schedules.rows).toEqual([{ cron: '15 2 * * *' }]);
+
+       const jobId = await h.service.purgeNow();
+       await vi.waitFor(
+         async () => {
+           const runs = await listJobRuns(h.kernel.db, {
+             jobName: 'tutorial.notices.purge-expired',
+             status: 'succeeded',
+           });
+           expect(runs.map((run) => run.jobId)).toContain(jobId);
+         },
+         { timeout: 20_000, interval: 250 },
+       );
+       const { rows } = await h.kernel.db.execute<{ text: string }>(
+         sql`select text from tutorial_notices_notice`,
+       );
+       expect(rows.map((row) => row.text)).not.toContain('Expired yesterday');
+     }, 30_000);
+   });
+   ```
+
+   ```sh sample="tutorial"
+   pnpm test --filter @scorpion/tutorial-notices
+   ```
+
+   ```text
+    Test Files  1 passed (1)
+         Tests  5 passed (5)
+   ```
+
+</Steps>
+
+## What you built
+
+`modules/tutorial-notices/` now holds a complete module. Together with it, `pnpm install` and `pnpm modules:sync` changed `pnpm-lock.yaml` and `packages/kernel/src/workspace-modules.ts`; a pull request that adds a module commits all of them. The tests also write `reports/vitest-junit.xml`, which Git ignores.
+
+```text
+modules/tutorial-notices/
+  package.json        the package and its dependencies
+  tsconfig.json
+  module.ts           the manifest: permissions, events, jobs, contributions, routes
+  public.ts           what other modules may use
+  service/notices.ts  the rules, and the only code that writes the table
+  db/schema.ts        the table
+  migrations/         generated from the schema
+  test/harness.ts     a kernel under a fixture profile
+  module.test.ts      the tests
+```
+
+The tests started the module the way a server starts it: the kernel resolved the fixture profile, applied the migration, checked the table prefix, registered the permissions, the event and the registry contribution, built the service, and mounted the routes.
+
+## If something goes wrong
+
+- **The tests stop before the first test with a Docker error.** Testcontainers cannot reach Docker. Start Docker, and check that your user may use it (`docker ps`).
+- **`Module "tutorial.notices" broke the table-prefix rule`.** A table in `db/schema.ts` does not start with `tutorial_notices_`. Rename it, delete the migration and generate it again.
+- **`Cannot resolve profile "tutorial"` with `tutorial.notices → core.authz (not in profile "tutorial")`.** The fixture profile in `test/harness.ts` must list every module that `package.json` depends on.
+- **`Cannot register routes`.** A route names a permission that the manifest does not declare, or another module's permission.
+- **`Cannot compose profile "tutorial"`** and the contribution is named. A module contributes to a registry only of a module it depends on, and the entry must match the registry's schema.
+
+The [kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#start-up-errors) lists every start-up error.
+
+## Next steps
+
+- **Lint the module.** Scorpion's linter allows only listed files to import another module's manifest, as `test/harness.ts` does. Without an entry, `pnpm exec eslint modules/tutorial-notices` reports `'@scorpion/core-authz/module' is a module's manifest. Only the generated profile file imports it`. Add `'modules/tutorial-notices/test/harness.ts'` to the list `manifestImporters` in the options of the rule `@scorpion/module-boundaries` in `eslint.config.js`, and the module lints clean.
+- **Type-check it with the rest.** `pnpm typecheck` builds the TypeScript projects listed in the root `tsconfig.json`. Add `{ "path": "./modules/tutorial-notices" }` to its `references`. Until then, `pnpm exec tsc -b modules/tutorial-notices` checks the module on its own.
+- **Put the module in a deployment.** List its id in a profile file, such as `profiles/full.ts`, and run `pnpm dev`; the module's routes then answer under `/api/internal/tutorial/notices`.
+- **Read the architecture** behind each part: [Build-time composition](/developer/architecture/build-time-composition/), [The public.ts rule](/developer/architecture/public-ts/), [Trusted calls](/developer/architecture/trusted-calls/).
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md (A module, start to finish; The manifest; Dependencies come from package.json; Database and migrations; Events; Jobs; Registries; Routes; Testing a module; Start-up errors)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md (authz.defaultRole entry shape) and eslint.config.js (manifestImporters)*/}
+
+{/*source: scorpion@v0.19.0 scripts/db-generate.ts, scripts/sync-workspace-modules.ts, vitest.config.ts (projects from every package under modules/)*/}
