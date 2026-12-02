@@ -1,9 +1,45 @@
 ---
 title: "Profiles"
-description: "The deployment profiles of Scorpion and the modules each one includes."
-pageType: explanation
+description: "The deployment profiles of Scorpion, what each one is for, and which modules each one includes."
+pageType: reference
 audience: all
-draft: true
+modules: []
+since: v0.19.0
+verifiedAgainst: v0.19.0
 ---
 
-This page is filled in KB milestone K2.
+import ProfileMatrix from '@components/ProfileMatrix.astro';
+
+A profile is the list of modules that one kind of Scorpion deployment contains. [What is Scorpion](/start/what-is-scorpion/#one-application-built-from-modules) explains why the modules are chosen when the software is built.
+
+## Profiles that exist
+
+| Profile | What it is for | Published image |
+| --- | --- | --- |
+| `full` | Every released module. | Yes |
+| `denbi` | The de.NBI deployment: every module of `full` except publications and citations (`bibliometrics`). | Yes |
+| `nfdi` | The NFDI deployment: the same modules as `denbi` for now. It is a separate profile so that the two can differ later. | Yes |
+| `registry` | The core modules and the registry (organisations, services, public API), without KPIs. | No |
+| `core-only` | The seven core modules and nothing else. | Yes |
+
+Scorpion builds and publishes a container image for each profile marked "Yes". The `registry` profile still exists, but Scorpion stopped publishing its image in `v0.19.0`, so an instance that needs it must build the image itself.
+
+## Planned profiles
+
+Scorpion's architecture also plans two example profiles, `nfdi-onboarding` and `kpi-tracker`. They do not exist yet: there is no profile file and no image. They are shown below as planned, and some of the modules they plan are not built yet either.
+
+## Modules in each profile
+
+Each row is a module, each column a profile. The seven core modules are in every profile. A module that is in no existing profile is not released yet.
+
+<ProfileMatrix />
+
+A module in a profile can still be switched off in its settings. The usage statistics module (`matomo`), for example, is in `full`, `denbi` and `nfdi`, but sends nothing until an administrator turns it on.
+
+To find out which profile your own instance was built from, see [Which modules does my instance have?](/start/which-modules/).
+
+{/*The matrix comes from src/data/generated/profiles.json (docs export of the release in scorpion.json).*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0058-denbi-and-nfdi-profiles.md (denbi and nfdi are full without bibliometrics; separate so they can diverge; published images; registry no longer published)*/}
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Deployment profiles and operations": purposes, planned nfdi-onboarding and kpi-tracker, matomo off until turned on)*/}

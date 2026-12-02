@@ -1,10 +1,11 @@
 ---
 title: How to use this KB
-description: How the knowledge base is organised, how to read module badges, and what draft and since markers mean.
+description: How the knowledge base is organised, how to read module badges, and what the since, verified and draft markers mean.
 pageType: explanation
 audience: all
+modules: []
 since: v0.1.0
-verifiedAgainst: v0.13.0
+verifiedAgainst: v0.19.0
 ---
 
 import ModuleBadge from '@components/ModuleBadge.astro';
@@ -17,7 +18,7 @@ This knowledge base has three guides, one for each role you can have with a Scor
 - **Users** follow journeys in the [user guide](/user/).
 - **Administrators** use the [administrator guide](/admin/).
 - **Developers** use the [developer guide](/developer/).
-- Everyone can look up words in the [terminology](/terminology/).
+- Everyone can look up words in the [terminology](/terminology/). The terminology does not depend on Scorpion; the [Scorpion term map](/start/scorpion-terms/) links Scorpion's own names to it.
 
 ```mermaid
 flowchart LR
@@ -30,14 +31,18 @@ flowchart LR
   Dev --> Modules
 ```
 
+A role here is what you do with Scorpion. It is not the same as a role in Scorpion, such as Admin or Reviewer, which decides what you may do on an instance. A page that needs a Scorpion role or permission says so under **Before you start**.
+
 ## Module badges
 
-A page that needs an optional module shows a badge such as <ModuleBadge id="registry.services" /> under its title. Your instance has the page's behaviour only if that module is in its profile. Core modules are in every profile and have no badge.
+A page that needs an optional module shows a badge such as <ModuleBadge id="registry.services" /> under its title. Your instance has the page's behaviour only if that module is in its profile. Core modules are in every profile and have no badge. [Which modules does my instance have?](/start/which-modules/) shows how to check.
+
+Each optional module also has its own section under **Modules**. It says what the module does, which profiles include it, and links to every page about it.
 
 ## Since and verified markers
 
-The footer of a page shows the first Scorpion release with the behaviour (<Since version="v0.1.0" />) and the release the page was last checked against. This knowledge base documents the release named in `scorpion.json`.
+The footer of a page shows the first Scorpion release with the behaviour (<Since version="v0.1.0" />) and the release the page was last checked against. This knowledge base documents one release, `v0.19.0`. [What's new](/start/whats-new/) lists what changed when it moved to that release.
 
 ## Draft pages
 
-A page that describes behaviour not yet released is marked as a draft. Drafts are not published, so you only meet them in a local build.
+A page that describes behaviour not yet released is a draft. Drafts are not published, so you only meet them in a local build. Where a term or a module badge would link to a draft page, it shows plain text instead.
