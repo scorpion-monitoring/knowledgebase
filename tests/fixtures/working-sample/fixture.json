@@ -1,1 +1,1 @@
-{"commands":[["tsx","scripts/check-content.ts"],["tsx","scripts/samples.ts","--scorpion","scorpion-stub","--any-ref"]],"expect":"pass"}
+{"commands":[["tsx","scripts/check-content.ts"],["tsx","scripts/samples.ts","--scorpion","scorpion-stub","--any-ref","--group","fixture"]],"expect":"pass"}
