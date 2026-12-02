@@ -20,8 +20,7 @@ Filed in `scorpion-monitoring/scorpion` on 2026-10-30. All five are closed and s
 - **British English spelling check.** K0 has no spelling check. Add a Vale spelling rule with a British dictionary and an accept list built from `terms.ts`.
 - **`User` role name under `terminology/`.** The Terminology Vale style flags `Admin` and `Reviewer` but not `User`, because the capitalised word is too common. Revisit with a smarter rule.
 - **Journey role data.** `roles` in `journeys.ts` lists only roles the journey names (Admin, Reviewer). Complete it in K3 when the journeys are checked against the specs.
-- **Module `dependsOn` for unreleased modules.** Taken from the "Listens to" column of Scorpion's architecture. Released modules take theirs from the export since the `pnpm sync` pull request (K2); the planned ones move to generated data when Scorpion releases them.
-- **Typed hook for `Permission`.** Reads `src/data/generated/permissions.json` once `pnpm sync` writes it (K3).
+- **`pnpm screenshots`, the KB-run screenshot fallback** (moved here by K3, question Q2, 2026-12-02). Every journey picture J01 to J04 needs is in the docs export, so the fallback is not built. Build it when a journey needs a screen that Scorpion's journey specs do not capture: start the released image of a profile in its own Compose project (never `scorpion-dev`), `scorpion create-admin`, `scorpion seed --demo`, and capture light and dark at a fixed viewport. Until then the command prints that it is not available.
 - **Sitemap and canonical URLs** use `KB_SITE`; revisit when a custom domain is added.
 - **Astro `markdown.processor` and Playwright in builds.** Mermaid rendering needs Chromium at build time, so every build host must run `playwright install chromium`. Consider a pre-rendered cache if build time grows.
 
@@ -33,6 +32,11 @@ Filed in `scorpion-monitoring/scorpion` on 2026-10-30. All five are closed and s
 - **Weak or unverified sources.** `trend`, `volatility`, `cumulative-value` (glossary-level only), `service-provider` and `consortium` (no primary source), the service level statement on `target` (no source), and the OECD glossary 2nd edition (403 to bots). Replace when better sources are found.
 - **NIST SP 800-63-4** supersedes 800-63-3 (cited on `authentication`, `single-sign-on`). Decide whether to cite both.
 - **Scorpion observations.** README for `kpi.analytics` says a constant series scores exactly 0; the code returns "n/a" for a constant series of zeros. "Category" has three meanings; "KPI" and "indicator" are mixed on screens. Consider raising these in the Scorpion repository. Re-checked at `v0.19.0`: all three still hold (the README line and `service/calc/mape.ts` are unchanged), so none is resolved.
+
+## Closed
+
+- **Module `dependsOn` for unreleased modules** (closed in K3 S1). Released modules take theirs from the export since K2. The planned ones stay hand-maintained in the header of `src/data/modules.ts` until Scorpion releases them, which that header already says.
+- **Typed hook for `Permission`** (closed in K3 S1). `<Permission>` checks ids against `src/data/generated/permissions.json` since K2 and links to the row on its reference page since K3.
 
 ## Found in K2
 
@@ -47,3 +51,12 @@ Filed in `scorpion-monitoring/scorpion` on 2026-10-30. All five are closed and s
 - **MDX source comments and emphasis, again.** markdownlint reads `{/*…*/}` as emphasis, so a page that has source comments cannot use `_italics_` (MD049) and a comment cannot contain ` * ` (MD037, for example a cron expression). K2 pages avoid both. This adds to the K1 item above; a remark plugin that strips MDX comments before linting, or a custom markdownlint rule, would end it.
 - **Job schedules do not run when they are created.** The kernel README at `v0.19.0` says "A new schedule also runs once right after it is created"; a job with schedule `15 2 * * *` did not run within 100 s of `startWorkers()` with a cron pass every second. The KB's Jobs page no longer repeats the sentence and says nothing about a first run (decided 2026-12-02: remove, no Scorpion issue). The tutorial starts its job with `ctx.jobs.enqueue`.
 - **The tutorial and how-to examples were generated into their pages.** `developer/module-authoring/*` was written from modules tested in a v0.19.0 worktree (`tutorial.notices` and the `howto.*` modules). Every code block is a sample, so CI runs all of them. When a release changes the kernel API, the samples job fails the bump pull request; fix the example in a worktree and update the page from it.
+
+## Found in K3
+
+- **The links validator does not see generated row anchors.** `starlight-links-validator` reads anchors from the MDX source, so a Markdown link to a row of a reference page (`/admin/reference/cli/#docs-export`) fails the build, and the links that `<EnvVar>`, `<Setting>`, `<CliCommand>` and `<Permission>` render are not checked by it at all. K3 links to rows only through those components, and `tests/scripts/reference.test.ts` checks that every entry is a row on its page. Revisit if the validator learns to read built HTML.
+- **`env.json` defaults are parsed values** (Scorpion `v0.19.0`). The export gives the value the kernel's Zod schema yields for an unset variable, so the JSON type of `default` can differ from `type`: `PORT` is `string` with default `3000` (a number), `TRUSTED_PROXIES` is `string` with default `[]`. `ORIGIN` has no default in the export, and its description gives the computed one. The environment page shows the values as given. The export and the code agree, so this is not a defect, but the raw default (`"3000"`, empty) would read better. Issue text for Scorpion drafted in K3 S1; not filed.
+- **Settings without a description** (Scorpion `v0.19.0`): `core.audit.csvMaxRows`, `core.audit.jobRunRetentionDays`, `core.settings.branding` (and `bibliometrics.kpi`, `kpi.analytics.volatility`). Their reference rows show only the title. Worth adding to the issue above.
+- **The hand-typed key check covers `admin/` only**, as K3's acceptance says. Extend it to `modules/*/admin/` when K4 writes the first module administrator page.
+- **Optional modules' reference pages.** `<Setting>`, `<Permission>` and the developer-reference rows of an optional module link nowhere until that module's `reference.mdx` exists (K4 and later). The components render the id unlinked until then; `reference.test.ts` starts checking a module's rows as soon as its page exists.
+- **Wide reference rows use cards.** Starlight's content column is about 45rem wide, too narrow for settings, events, jobs, registries, commands and environment variables as table columns. `<GeneratedTable>` shows those as cards (labelled lines per row) and permissions as a table; every table becomes cards at phone width.

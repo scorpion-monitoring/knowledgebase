@@ -45,6 +45,7 @@ The order follows dependencies. S1 gives every later page its components and che
 - **Components**, each with Vitest tests: `<EnvVar name>`, `<Setting module key>` and `<CliCommand name>` render the id as code, link to its row in the reference page, and fail the build for an unknown id, as `<Permission>` does. `<GeneratedTable>` gains filtering by module, stable anchors per row, and Markdown in descriptions (the export's descriptions contain backticks).
 - **The acceptance check of K3**, "no page under `admin/` contains a hand-typed env variable or setting key": a content check that flags an inline code span under `admin/` that equals a generated env variable or a qualified setting key, outside a component. It needs one fixture that fails and a control that passes. Plain words that are also setting keys (`enabled`) are not flagged; the check targets what can be recognised without false alarms, and the sprint records the rule in CONTRIBUTING.md.
 - **Journey screenshots:** a `<JourneyShot journey="j01" name="account-pending" alt="…">` helper over `screenshots.json` and `src/assets/screenshots/`, light and dark, that fails for a picture the export does not have. The journeys themselves are S4.
+- **Q2** (decided 2026-12-02): the `pnpm screenshots` fallback moves to the backlog.
 - **Housekeeping:** close the backlog items "Typed hook for `Permission`" (done in K2 by the generated data) and "Module `dependsOn`" (generated since K2).
 
 **Acceptance:** the seven reference pages build from generated data; each new component has tests and fails the build for an unknown id; the "no hand-typed key" check has a failing fixture; `pnpm check`, `pnpm build` and `pnpm test` pass.
@@ -99,7 +100,7 @@ UI samples need the web app's test setup. The sprint checks first whether a modu
 | # | Question | Needed by | Recommendation |
 | --- | --- | --- | --- |
 | Q1 | The images on ghcr.io are private. Should Scorpion make the package public, or should the install page build the image from a checkout (`pnpm build --profile full`), or document the registry login? | S2 | Make the package public (a setting in the package on GitHub; CONTRIBUTING.md of Scorpion already says new packages start private). Otherwise the install page builds from source, which CI can test without a token. |
-| Q2 | `pnpm screenshots` (the KB-run fallback) is not needed for J01 to J04. Build it in K3 anyway, or move it to the backlog until a journey lacks a picture? | S1 | Move it to the backlog. Keep `pnpm screenshots` printing that it is not available. |
+| Q2 | `pnpm screenshots` (the KB-run fallback) is not needed for J01 to J04. Build it in K3 anyway, or move it to the backlog until a journey lacks a picture? | S1 | **Decided 2026-12-02: backlog.** `pnpm screenshots` keeps printing that it is not available and points at the backlog item. |
 | Q3 | The J03 title: follow the spec ("Set up your profile") and move linked identities to a how-to? | S4 | Yes, the journey mirrors the spec (ADR-0004). |
 | Q4 | Extend tested samples (ADR-0007) to `admin/operate/`? | S2 | Yes for the install page at least; decide the rest in S2. |
 
