@@ -1,0 +1,73 @@
+---
+title: The seven core modules
+description: What each core module of Scorpion does, how they depend on each other, and why authorisation and notifications know nothing about users.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+Every Scorpion instance has seven core modules, in every profile including `core-only`. They hold what any deployment needs before it has a single service or KPI: accounts, rights, settings, files, mail, an audit trail and the web shell. Every optional module builds on some of them.
+
+| Module | Name | What it does |
+| --- | --- | --- |
+| `core.authz` | Authorisation | Roles as data, permissions, resource policies; the authoriser of the request pipeline. |
+| `core.settings` | Settings | Instance settings, user preferences, the encrypted secrets store and the vocabularies (stages, thematic categories and others). |
+| `core.blob` | Blob store | Files such as avatars and logos, stored by content hash and served with a strict content policy. |
+| `core.notifications` | Notifications | Mail and webhook delivery through a queue with retries, templates, the in-app inbox and notification preferences. |
+| `core.identity` | Identity | Users, sign-in with password or OIDC, sessions, personal access tokens, registration and approval. |
+| `core.audit` | Audit log | An append-only log of administrative and permission-relevant actions and of public API calls; also the kernel's maintenance jobs. |
+| `core.ui-shell` | Web shell | Layout, navigation, dashboard, theming, branding, legal pages and the About page; it hosts the pages that modules contribute. |
+
+## How they depend on each other
+
+An arrow points from a module to a module it depends on.
+
+```mermaid
+flowchart BT
+  settings[core.settings] --> authz[core.authz]
+  blob[core.blob] --> authz
+  blob --> settings
+  notifications[core.notifications] --> authz
+  notifications --> settings
+  uishell[core.ui-shell] --> authz
+  uishell --> settings
+  identity[core.identity] --> authz
+  identity --> settings
+  identity --> blob
+  identity --> notifications
+  audit[core.audit] --> authz
+  audit --> settings
+  audit --> identity
+```
+
+The kernel starts them, and runs their migrations, in an order that respects these arrows: `core.authz`, `core.settings`, `core.ui-shell`, `core.blob`, `core.notifications`, `core.identity`, `core.audit`. Some core modules also have optional dependencies, which are used when the other module is in the profile: `core.identity` and `core.notifications` on `core.ui-shell`, and `core.audit` on `core.notifications`, `core.ui-shell` and some optional modules.
+
+## Why identity is at the top, not the bottom
+
+The requirements of the legacy application draw two arrows the other way round: authorisation depends on identity, and notifications subscribe to identity's events. Scorpion reversed both, and its decision records explain why:
+
+- **`core.authz` knows no users** ([ADR-0014](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0014-authorisation-model-and-dependency-direction.md)). It stores an opaque user id with no foreign key and imports nothing from identity. Identity asks authz who may do what, which is the direction every other module needs too. A consequence: authz cannot subscribe to identity's events, so when a user is purged, identity calls authz in the same transaction.
+- **`core.notifications` knows no users** ([ADR-0019](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0019-module-graph-and-notifications-port.md)). Identity sends the most sensitive mails, such as password reset links. A reset link may not travel in an event, so identity puts the mail in the delivery queue itself, inside its own transaction, and notifications takes the address from the caller.
+
+Both decisions follow from two rules on other pages: a module may subscribe only to events of its dependencies ([Events and the outbox](/developer/architecture/events-and-outbox/)), and no module touches another's tables ([The public.ts rule](/developer/architecture/public-ts/)). ADR-0014 records the single, deliberate exception to the second rule: one migration of `core.identity` moved the first administrator into authz's tables.
+
+## What this means for a module author
+
+- Your module can depend on any core module, but list each one it uses in `package.json`; the profile check does not add them for you.
+- Use the core services through their public interfaces: rights from `core.authz`, settings and secrets from `core.settings`, files from `core.blob`, mail from `core.notifications`. Do not build your own.
+- The administrator guide documents how to use these modules on an instance.
+
+## Read more
+
+- [ADR-0014](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0014-authorisation-model-and-dependency-direction.md): authorisation model, dependency direction and the bootstrap exception.
+- [ADR-0019](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0019-module-graph-and-notifications-port.md): module graph and the notifications port.
+- [ADR-0030](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0030-core-only-profile.md): the `core-only` profile.
+- Scorpion [architecture](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/architecture.md#core-modules), "Core modules".
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Core modules": responsibilities) and the docs export modules.json (displayName, dependencies, optionalDependencies)*/}
+
+{/*source: scorpion@v0.19.0 kernel start-up log of seed --demo (module order of the full profile) and docs/adr/0014, 0019 (dependency direction, purge call, notifications port, bootstrap exception)*/}

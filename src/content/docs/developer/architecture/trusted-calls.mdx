@@ -1,0 +1,58 @@
+---
+title: Trusted calls (…AsSystem)
+description: Why some public service methods check no permission, how their name marks them, and when a module may call them.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+Most service methods take an actor, the person or token behind the request, and check a permission for it. Some calls have no person behind them, or are made by another module in the middle of its own decision:
+
+- a resource policy of `registry.services` asks `registry.organisations` whether a user is an approved member of the service's provider, while `core.authz` is deciding a request;
+- a monthly job of `bibliometrics` writes citation counts as KPI values, and no one is signed in;
+- `core.identity` gives the first administrator the Admin role.
+
+For these, the public services of several modules offer methods that **check no permission** and take no actor. Their names end in `AsSystem`: `isApprovedMemberAsSystem`, `isProviderManagerAsSystem`, `findBySlugAsSystem`, `assignRoleAsSystem`, `upsertBatchAsSystem` and more. The suffix is the warning.
+
+## There is no system user
+
+Scorpion deliberately has **no actor of kind "system"**. An actor is anonymous or a user, so no route, header or authenticator can produce a caller that bypasses `core.authz`. A trusted call is not a caller with more rights; it is a method that asks no question. That is why it can exist only in code, through `public.ts`, and never behind a route of its own ([ADR-0015](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0015-identity-on-authz.md)).
+
+```mermaid
+flowchart LR
+  Req[Request] --> Route --> Svc["Service of module A<br/>checks the caller's permission"]
+  Svc -->|"…AsSystem"| Pub["public.ts of module B<br/>no permission check"]
+  Job["Job of module A<br/>no actor"] -->|"…AsSystem"| Pub
+  Req -.->|"no route reaches it"| Pub
+```
+
+## Who may call them
+
+The trust boundary is the list of modules in the profile, as for contributing to the authoriser. A module that declares the other module as a dependency may call its trusted methods, as it could otherwise have been given its tables. In exchange:
+
+- **Check first, then call.** A route that ends in a trusted read must have checked its own permission before. A trusted method must never receive input from a request that nobody has checked.
+- **Reads return little.** The trusted reads of `registry.organisations` return descriptive fields and ids, never the contact point or audit columns unless the caller asks for them explicitly.
+- **Writes keep every other rule.** `upsertBatchAsSystem` of `kpi.ingestion` skips only the permission step: it validates against the service's KPI set, upserts one value per service, indicator and month, and emits the same event, with no actor ([ADR-0056](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0056-bibliometrics-publications-citations-and-the-trusted-kpi-write.md), decision 7). Trusted writes take the caller's transaction where they can, so their effect commits or rolls back with the work that needs it.
+- **Answers are not cached.** Resource policies ask at every call, so a removal or a demotion takes effect with the next request ([ADR-0036](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0036-service-access.md)).
+
+## Rules and pitfalls
+
+- Name a new method without a permission check `…AsSystem`, document in `public.ts` that it is for trusted module code, and give it no route.
+- Prefer a method that takes the actor when there is one. A trusted call is for a caller that has no actor, or that has already decided.
+- `getSecret` of `core.settings` and the delivery port of `core.notifications` are trusted in the same way without the suffix; their ADRs ([ADR-0016](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0016-secrets-store-and-key-rotation.md), [ADR-0019](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0019-module-graph-and-notifications-port.md)) say so.
+
+## Read more
+
+- [ADR-0015](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0015-identity-on-authz.md), "The system caller".
+- [ADR-0036](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0036-service-access.md): the policy `service.member` and its trusted reads.
+- [ADR-0056](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0056-bibliometrics-publications-citations-and-the-trusted-kpi-write.md): the trusted KPI write.
+
+{/*source: scorpion@v0.19.0 docs/adr/0015-identity-on-authz.md ("The system caller": no system actor, assignRoleAsSystem, trust boundary, caller's transaction)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/public.ts (header comment: reads check no permission, a route must check first, descriptive fields only) and the AsSystem methods of every module's public.ts*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0036-service-access.md (asked at every call, nothing cached) and docs/adr/0056 decision 7 (upsertBatchAsSystem)*/}

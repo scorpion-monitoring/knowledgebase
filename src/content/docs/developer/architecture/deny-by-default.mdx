@@ -1,0 +1,78 @@
+---
+title: Deny by default
+description: Why every Scorpion route must declare a permission, where the request pipeline checks it, and why services check again.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import Term from '@components/Term.astro';
+
+## The idea
+
+The legacy application had internal endpoints that anyone could call. In the rebuild, a route that does not say who may call it does not exist: it fails to register, and the server does not start. And when nothing is there to decide, the answer is no. This is the first defect the rebuild was designed against, and [ADR-0005](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0005-deny-by-default-before-authz.md) records how it was closed before any <Term id="authorisation" /> module existed.
+
+## Every route declares its access
+
+A route is declared with `createRoute()`, and it must carry either a <Term id="permission" /> of its own module or `public: true` with a written reason. The type checker enforces this, and the kernel checks it again when the module registers the route: a permission of another module, a missing reason or a duplicate path stops start-up with the module and route named.
+
+## Where the pipeline decides
+
+Every request passes the same steps, in this order:
+
+1. Request id
+2. Security headers
+3. Logging
+4. **Authentication**: who is calling
+5. Body size limit (413 when it is exceeded)
+6. **Validation** of the input (422)
+7. **Authorisation hook** (401 or 403)
+8. The handler
+9. The error mapper, which turns domain errors into problem details
+
+- **Authentication** turns a session cookie or an access token into an actor, through the registry `kernel.authenticator` that `core.identity` fills. Without credentials the actor is anonymous.
+- **Validation** comes before authorisation, so a refusal never tells a caller more than invalid input would.
+- **The authorisation hook** is the registry `kernel.authorizer`, which `core.authz` fills. A public route skips it. For any other route, an anonymous caller gets 401 and a caller without the permission gets 403, and the handler never runs. If no module fills the registry, every route that is not public answers 403. If the authoriser itself crashes, the answer is 500, never a pass.
+
+## Why the service checks again
+
+The pipeline checks the route's permission without knowing the resource. Some rights belong to people inside a resource: the approved manager of one organisation may decide its membership requests, but not those of another organisation. Such a permission is **scoped**, and a resource policy contributed by the owning module answers for it.
+
+Scorpion handles this by giving the route a plain permission that every signed-in user holds, and making the **service** the real check: it asks `core.authz` again with the scoped permission and the resource. A delegated route without that service check is a defect, and Scorpion's privilege-escalation tests have a row for each one ([ADR-0034](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0034-scoped-permissions-at-the-route-and-delegation.md)).
+
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant P as Pipeline
+  participant S as Service
+  participant A as core.authz
+  C->>P: request
+  P->>A: plain permission of the route?
+  A-->>P: yes
+  P->>S: call
+  S->>A: scoped permission on this resource?
+  A->>A: roles, then the module's resource policy
+  A-->>S: yes or 403
+```
+
+Some protections live in the service layer for every caller, Admin included: nobody changes their own roles, nobody approves their own request, and the last Admin cannot be removed ([ADR-0014](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0014-authorisation-model-and-dependency-direction.md)).
+
+## Rules and pitfalls
+
+- Contributing to `kernel.authenticator` or `kernel.authorizer` is a powerful act. The list of modules in a profile is the trust boundary; each registry accepts one entry.
+- A public route needs a reason that a reviewer can check. "The page needs it" is not one.
+- Roles are data. Admin holds every permission that a loaded module declares, so a new module's permissions reach Admin without a migration; other roles get defaults from the registry `authz.defaultRole`.
+
+## Read more
+
+- [ADR-0005](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0005-deny-by-default-before-authz.md): deny by default until `core.authz` exists.
+- [ADR-0006](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0006-actor-authenticator-interim-authorisation.md): the actor and the authenticator registry.
+- [ADR-0014](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0014-authorisation-model-and-dependency-direction.md): the authorisation model.
+- [ADR-0034](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0034-scoped-permissions-at-the-route-and-delegation.md): scoped permissions at the route.
+- Scorpion's [authorisation notes](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/security/authorization.md), with the generated route matrix.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Routes": createRoute, the pipeline order, kernel.authenticator, kernel.authorizer)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0005, 0006, 0014 and 0034 (deny by default, 401 and 403, crash is 500, one entry per registry, resource policies, service re-check, built-in protections, Admin resolved)*/}

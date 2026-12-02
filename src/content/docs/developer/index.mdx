@@ -15,3 +15,16 @@ This guide is for people who build on Scorpion: module authors, contributors and
 - [Set up a development environment](/developer/get-started/dev-environment/): clone, `pnpm dev`, demo data, profiles, checks and tests.
 - [Repository tour](/developer/get-started/repository-tour/): what lives where, and what a module package contains.
 - [How Scorpion is developed](/developer/get-started/process/): where the rules for contributions live.
+
+## Architecture
+
+How Scorpion is put together, and why. These pages explain Scorpion's decision records and link to them.
+
+- [Build-time composition](/developer/architecture/build-time-composition/): from a profile to a server, and what the kernel does at start-up.
+- [Layers inside a module](/developer/architecture/module-layers/): UI, routes, services, persistence; the service as the only write path.
+- [The public.ts rule](/developer/architecture/public-ts/): how one module may use another.
+- [The seven core modules](/developer/architecture/core-modules/): what they do and how they depend on each other.
+- [Deny by default](/developer/architecture/deny-by-default/): permissions on every route, and the second check in the service.
+- [Trusted calls (…AsSystem)](/developer/architecture/trusted-calls/): methods that check no permission, and who may call them.
+- [Events and the outbox](/developer/architecture/events-and-outbox/): events written in the transaction, delivered at least once.
+- [Jobs](/developer/architecture/jobs/): scheduled and background work, and where it runs.
