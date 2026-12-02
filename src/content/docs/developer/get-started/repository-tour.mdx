@@ -1,0 +1,55 @@
+---
+title: Repository tour
+description: What lives where in the Scorpion repository, and what a module package contains.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+Scorpion is one repository, a pnpm workspace with many packages. This page walks through its folders so that you know where to look. Paths link to the repository at `v0.19.0`.
+
+## Top level
+
+| Folder | What it holds |
+| --- | --- |
+| [`apps/server`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/apps/server) | The API server: it starts the kernel for the profile of the build, runs the request pipeline, and holds the `scorpion` command line (`src/cli.ts`) and the worker. `src/generated/profile.ts` imports the modules of the profile; `pnpm scorpion profile:generate` writes it. |
+| [`apps/web`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/apps/web) | The web app (SvelteKit). It is the shell: layout, navigation and theming. Modules add their pages through a registry, not through files in this app. The browser tests are in `e2e/`, the journey tests in `e2e/journeys/`. |
+| [`packages/kernel`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/kernel) | The kernel: `defineModule`, the loader that resolves a profile, the module context `ctx`, events with their outbox, jobs, registries and profiles. Its README is the reference for module authors. |
+| [`packages/contracts`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/contracts) | What the server and the web app share: `createRoute()`, the list envelope, problem details, domain errors and the generated API client. |
+| [`packages/ui-kit`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/ui-kit) | User interface components that module pages use, such as forms, tables, the wizard and the chart adapter. |
+| [`packages/integrations`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/integrations) | Adapters for outside services: the SPDX licence list, DOI lookups and OpenAlex. |
+| [`packages/testing`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/testing) | Test support: PostgreSQL through Testcontainers, factories for test data, and helpers for permissions and contract tests. |
+| [`packages/sanitize`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/packages/sanitize) | Server-side sanitising of content people supply: HTML rendered from Markdown, and uploaded SVG. |
+| [`modules`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/modules) | One package per module, core and optional: `modules/core-identity`, `modules/kpi-ingestion` and so on. The folder name is the module id with dashes for dots. |
+| [`profiles`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/profiles) | One file per deployment profile, each a `defineProfile({ name, modules })`. |
+| [`tools`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/tools) | Tools that are not part of any image: the ESLint rule for module boundaries, the ASVS report, and `migrate-legacy`, the one-time import from the legacy application. |
+| [`scripts`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/scripts) | The scripts behind `pnpm dev`, `pnpm build`, `pnpm test` and the CI checks. |
+| [`docker`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/docker) | The `Dockerfile` that builds the image of one profile. `docker-compose.dev.yml` at the top level runs the services for development. |
+| [`docs`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/docs) | The requirements (`FEATURES.md`), the architecture, the milestone plan, the sprint plans, the decision records (`adr/`), the backlog and the security assessments (`security/`). |
+| `.changeset` | Changesets: one short description per pull request, from which a release writes `CHANGELOG.md`. |
+
+## Inside a module
+
+Every module is a workspace package named `@scorpion/<folder name>`. Most contain these files:
+
+| File or folder | What it is |
+| --- | --- |
+| `module.ts` | The manifest, `defineModule({ … })`: the module's id, permissions, settings, events, jobs, registries, routes and services. The kernel reads it at start-up. |
+| `public.ts` | The only file other modules may import: the module's service interface and its types. |
+| `package.json` | The package, and the module's dependencies: other modules in `dependencies`, optional ones as optional peer dependencies. The manifest has no list of its own. |
+| `db/schema.ts` and `migrations/` | The module's tables (Drizzle) and the SQL migrations generated from them. A module without data, such as `kpi.impact`, has neither. |
+| `service/` | The domain services: the only code that changes data. |
+| `routes.ts` | The routes of the internal API, thin wrappers around the services. Some modules also have `routes-v1.ts` for the public API. |
+| `ui/` | The pages and widgets the module adds to the web app. |
+| `README.md` | What the module does, and what its manifest cannot say. |
+| `*.test.ts`, `test/` | Its tests, among them the integration tests of its services against PostgreSQL. |
+
+The kernel checks some of this when it starts. A module may reach another one only through that module's `public.ts`, and only if `package.json` declares it. Every table name starts with the module's table prefix. The [docs export](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0047-docs-export.md) reads the manifests, so the generated reference of this knowledge base comes from `module.ts`.
+
+{/*source: scorpion@v0.19.0 CLAUDE.md ("Repository layout", "Module rules") and README.md ("Repository layout")*/}
+
+{/*source: scorpion@v0.19.0 directory listing of the tag (top level, apps/, packages/, modules/registry-organisations, modules/kpi-impact, tools/, docs/)*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("A module, start to finish", "The manifest", "Dependencies come from package.json", "Database and migrations")*/}

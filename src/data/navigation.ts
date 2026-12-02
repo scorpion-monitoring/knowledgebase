@@ -21,7 +21,11 @@ export const adminPages = {
 };
 /** Developer guide pages by section. */
 export const developerPages = {
-  'get-started': [] as string[],
+  'get-started': [
+    'developer/get-started/dev-environment',
+    'developer/get-started/repository-tour',
+    'developer/get-started/process',
+  ] as string[],
   architecture: [] as string[],
   'module-authoring': [] as string[],
   api: [] as string[],

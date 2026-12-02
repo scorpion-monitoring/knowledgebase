@@ -131,6 +131,26 @@ describe('runGroup', () => {
     expect(existsSync(join(dir, 'modules'))).toBe(false);
     expect(readFileSync(join(dir, 'README.md'), 'utf8')).toBe('tracked\n');
   });
+  it('removes a repository that a command cloned into the checkout', async () => {
+    const dir = checkout();
+    const result = await runGroup(
+      {
+        name: 'clone',
+        page,
+        steps: [
+          {
+            kind: 'command',
+            script: 'git init -q nested && touch nested/file',
+            background: false,
+            line: 1,
+          },
+        ],
+      },
+      { scorpion: dir },
+    );
+    expect(result.ok).toBe(true);
+    expect(existsSync(join(dir, 'nested'))).toBe(false);
+  });
   it('fails with the page line when a command fails', async () => {
     const dir = checkout();
     const result = await runGroup(

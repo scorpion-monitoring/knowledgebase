@@ -209,7 +209,8 @@ function reset(dir: string, created: Set<string>): void {
   created.clear();
   if (existsSync(join(dir, '.git'))) {
     git(dir, ['checkout', '--', '.']);
-    git(dir, ['clean', '-fdq']);
+    // -ff also removes a nested repository, such as a clone a sample made.
+    git(dir, ['clean', '-ffdq']);
   }
 }
 
