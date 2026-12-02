@@ -1,0 +1,197 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  collectSamples,
+  parseFences,
+  parseMeta,
+  runGroup,
+  runSamples,
+} from '../../scripts/lib/samples';
+
+const fm = (extra = '') =>
+  `---\ntitle: T\ndescription: d\npageType: how-to\naudience: developer\n${extra}---\n`;
+
+function site(pages: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'kb-samples-'));
+  for (const [path, body] of Object.entries(pages)) {
+    const file = join(root, 'src/content/docs', path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, body);
+  }
+  return root;
+}
+
+/** A git repository with one commit and a tag, standing in for the Scorpion checkout. */
+function checkout(tag = 'v0.19.0'): string {
+  const dir = mkdtempSync(join(tmpdir(), 'kb-scorpion-'));
+  writeFileSync(join(dir, 'README.md'), 'tracked\n');
+  const git = (...args: string[]) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+  git('init', '-q');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'add', '.');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-qm', 'init');
+  git('tag', tag);
+  return dir;
+}
+
+const fence = (lang: string, meta: string, code: string) =>
+  `\`\`\`${lang} ${meta}\n${code}\n\`\`\`\n`;
+
+describe('parseMeta and parseFences', () => {
+  it('reads quoted, bare and unquoted attributes', () => {
+    expect(parseMeta('title="a/b.ts" sample="x" background waitFor=http://h/')).toEqual({
+      title: 'a/b.ts',
+      sample: 'x',
+      background: true,
+      waitFor: 'http://h/',
+    });
+  });
+  it('finds indented fences inside lists and strips the indentation', () => {
+    const src =
+      'Intro\n\n1. Step\n\n   ```ts title="a.ts" sample="g"\n   const a = 1;\n     nested();\n   ```\n';
+    const [f] = parseFences(src);
+    expect(f).toMatchObject({ lang: 'ts', line: 5, code: 'const a = 1;\n  nested();' });
+  });
+  it('does not treat a longer fence inside as the end', () => {
+    const src = '````md\n```ts\nx\n```\n````\n';
+    expect(parseFences(src)).toHaveLength(1);
+  });
+});
+
+describe('collectSamples', () => {
+  it('groups steps in page order and skips other sections and drafts', () => {
+    const root = site({
+      'developer/a.mdx':
+        fm() +
+        fence('ts', 'title="modules/x/a.ts" sample="g"', 'export {};') +
+        fence('sh', 'sample="g"', 'node -e 1') +
+        fence('text', '', 'output is not code'),
+      'developer/draft.mdx': fm('draft: true\n') + fence('ts', '', 'ignored'),
+      'user/b.mdx': fm() + fence('ts', '', 'not a developer page'),
+    });
+    const { groups, problems } = collectSamples(root);
+    expect(problems).toEqual([]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.steps.map((s) => s.kind)).toEqual(['file', 'command']);
+  });
+  it('rejects runnable code that is not a sample', () => {
+    const root = site({ 'developer/a.mdx': fm() + fence('json', '', '{}') });
+    expect(collectSamples(root).problems[0]!.message).toMatch(/must be a tested sample/);
+  });
+  it('rejects a file sample without a safe path, a group on two pages and a group that runs nothing', () => {
+    const root = site({
+      'developer/a.mdx':
+        fm() +
+        fence('ts', 'sample="g"', 'x') +
+        fence('ts', 'title="../escape.ts" sample="g"', 'x') +
+        fence('ts', 'title="ok.ts" sample="g"', 'x'),
+      'developer/b.mdx': fm() + fence('sh', 'sample="g"', 'true'),
+    });
+    const messages = collectSamples(root).problems.map((p) => p.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/needs title=/),
+        expect.stringMatching(/already used on/),
+        expect.stringMatching(/runs nothing/),
+      ]),
+    );
+  });
+});
+
+describe('runGroup', () => {
+  const page = 'src/content/docs/developer/a.mdx';
+  it('writes files, runs commands and leaves the checkout clean', async () => {
+    const dir = checkout();
+    const result = await runGroup(
+      {
+        name: 'ok',
+        page,
+        steps: [
+          {
+            kind: 'file',
+            path: 'modules/kb-x/check.mjs',
+            content: 'console.log("ran");\n',
+            line: 1,
+          },
+          { kind: 'file', path: 'README.md', content: 'changed\n', line: 2 },
+          {
+            kind: 'command',
+            script: 'node modules/kb-x/check.mjs\ngrep -q changed README.md',
+            background: false,
+            line: 3,
+          },
+        ],
+      },
+      { scorpion: dir },
+    );
+    expect(result).toEqual({ group: 'ok', ok: true });
+    expect(existsSync(join(dir, 'modules'))).toBe(false);
+    expect(readFileSync(join(dir, 'README.md'), 'utf8')).toBe('tracked\n');
+  });
+  it('fails with the page line when a command fails', async () => {
+    const dir = checkout();
+    const result = await runGroup(
+      {
+        name: 'broken',
+        page,
+        steps: [
+          {
+            kind: 'file',
+            path: 'check.mjs',
+            content: 'throw new Error("sample broke");\n',
+            line: 7,
+          },
+          { kind: 'command', script: 'node check.mjs', background: false, line: 9 },
+        ],
+      },
+      { scorpion: dir },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.failure).toMatch(/a\.mdx:9: exit code 1/);
+    expect(result.failure).toMatch(/sample broke/);
+    expect(existsSync(join(dir, 'check.mjs'))).toBe(false);
+  });
+  it('starts a background command, waits for its URL and stops it', async () => {
+    const dir = checkout();
+    const probe = createServer();
+    await new Promise<void>((r) => probe.listen(0, r));
+    const port = (probe.address() as { port: number }).port;
+    probe.close();
+    const server = `require("http").createServer((q,s)=>s.end("ok")).listen(${port})`;
+    const result = await runGroup(
+      {
+        name: 'bg',
+        page,
+        steps: [
+          {
+            kind: 'command',
+            script: `node -e '${server}'`,
+            background: true,
+            waitFor: `http://127.0.0.1:${port}/`,
+            line: 1,
+          },
+          {
+            kind: 'command',
+            script: `curl -fsS http://127.0.0.1:${port}/`,
+            background: false,
+            line: 2,
+          },
+        ],
+      },
+      { scorpion: dir, waitMs: 20_000 },
+    );
+    expect(result).toEqual({ group: 'bg', ok: true });
+  }, 30_000);
+});
+
+describe('runSamples', () => {
+  it('refuses a checkout that is not at the pinned release', async () => {
+    const dir = checkout('v0.18.0');
+    await expect(runSamples([], { scorpion: dir, expectRef: 'v0.19.0' })).rejects.toThrow(
+      /at v0.18.0, not v0.19.0/,
+    );
+  });
+});

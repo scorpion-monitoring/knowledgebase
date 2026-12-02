@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-content.ts"]],"expect":"fail","message":"must be a tested sample"}

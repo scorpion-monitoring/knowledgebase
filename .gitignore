@@ -8,3 +8,5 @@ test-results/
 playwright-report/
 .env
 tmp-fixtures/
+# A local Scorpion checkout for pnpm samples (CI checks it out here)
+/scorpion/

@@ -36,6 +36,35 @@ Vale is a pinned binary (3.25.1). The Vale rules in `styles/Scorpion` and `style
 
 Never weaken, skip or disable a check to make it pass. A Vale or markdownlint exception needs a comment that says why.
 
+## Code samples
+
+Every code sample in the developer guide runs in CI against the Scorpion release in `scorpion.json` ([ADR-0007](docs/adr/0007-tested-code-samples.md)). The code block on the page is the sample:
+
+````md
+```ts title="modules/kb-notes/module.ts" sample="notes"
+// a complete file, written at this path in the Scorpion checkout
+```
+
+```sh sample="notes"
+pnpm test --filter @scorpion/kb-notes
+```
+````
+
+- `sample="<group>"` puts the block in a group. A group belongs to one page and runs its blocks in page order.
+- A `ts`, `tsx`, `js`, `mjs`, `json`, `jsonc` or `svelte` block needs `title="<path in the Scorpion checkout>"` and holds the whole file. A later block with the same path replaces the file, so a tutorial can grow it step by step.
+- A `sh`, `bash` or `shell` block is run with `bash -euo pipefail` in the checkout root. Add `background` for a command that keeps running (`pnpm dev`) and `waitFor="<url>"` to wait until it answers. Every group needs at least one command that tests what it wrote.
+- Every block in those languages on a published developer page must be a sample; `pnpm check` fails otherwise. Show output in a `text` block.
+
+Run the samples locally against a checkout of the pinned release (the checkout is reset before and after each group):
+
+```bash
+git clone --depth 1 --branch "$(jq -r .documents scorpion.json)" https://github.com/scorpion-monitoring/scorpion.git ../scorpion
+(cd ../scorpion && pnpm install --frozen-lockfile)
+pnpm samples --scorpion ../scorpion            # all groups; Docker must run for Testcontainers
+pnpm samples --scorpion ../scorpion --group notes
+pnpm samples --list
+```
+
 ## Write links
 
 Write internal links as root-absolute paths without the base, for example `[profiles](/start/profiles/)`. A build step adds the configured base path, and the link validator checks the result. Relative links are rejected. Link to published pages only: a link to a draft page fails the production build.
