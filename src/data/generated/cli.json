@@ -1,0 +1,148 @@
+[
+  {
+    "description": "Create an active administrator account. The password is read from the terminal or from stdin, never from an argument.",
+    "flags": [
+      {
+        "name": "--username",
+        "required": true,
+        "value": "name"
+      },
+      {
+        "name": "--email",
+        "required": true,
+        "value": "address"
+      }
+    ],
+    "module": "core.identity",
+    "name": "create-admin",
+    "usage": "create-admin --username <name> --email <address>"
+  },
+  {
+    "description": "Build time, in a repository checkout: write the reference data of every module, the env variables, the CLI, the public API and the journeys as JSON (ADR-0047).",
+    "flags": [
+      {
+        "name": "--out",
+        "required": false,
+        "value": "dir"
+      },
+      {
+        "name": "--zip",
+        "required": false,
+        "value": "file"
+      },
+      {
+        "name": "--screenshots",
+        "required": false,
+        "value": "dir"
+      }
+    ],
+    "module": "server",
+    "name": "docs:export",
+    "usage": "docs:export [--out <dir>] [--zip <file>] [--screenshots <dir>]"
+  },
+  {
+    "description": "Apply pending migrations of every module and exit.",
+    "flags": [],
+    "module": "server",
+    "name": "migrate",
+    "usage": "migrate"
+  },
+  {
+    "description": "Write apps/server/src/generated/profile.ts for a profile (build time).",
+    "flags": [
+      {
+        "name": "--check",
+        "required": false,
+        "value": null
+      },
+      {
+        "name": "--profile-file",
+        "required": false,
+        "value": "path"
+      },
+      {
+        "name": "--modules-root",
+        "required": false,
+        "value": "dir"
+      }
+    ],
+    "module": "server",
+    "name": "profile:generate",
+    "usage": "profile:generate <name> [--check] [--profile-file <path>] [--modules-root <dir>]..."
+  },
+  {
+    "description": "Re-encrypt every stored secret under SECRETS_KEY_NEXT. Safe to stop and run again.",
+    "flags": [
+      {
+        "name": "--batch-size",
+        "required": false,
+        "value": "n"
+      }
+    ],
+    "module": "core.settings",
+    "name": "rotate-secrets",
+    "usage": "rotate-secrets [--batch-size <n>]"
+  },
+  {
+    "description": "Fill the modules of this build with fictional demo data. Idempotent; refuses an instance with real accounts. Demo passwords: SCORPION_DEMO_PASSWORD, or a random one is shown once.",
+    "flags": [
+      {
+        "name": "--demo",
+        "required": true,
+        "value": null
+      },
+      {
+        "name": "--profile",
+        "required": false,
+        "value": "name"
+      },
+      {
+        "name": "--allow-production",
+        "required": false,
+        "value": null
+      }
+    ],
+    "module": "server",
+    "name": "seed",
+    "usage": "seed --demo [--profile <name>] [--allow-production]"
+  },
+  {
+    "description": "Development only: send mail to the local Mailpit (smtp localhost:1025) when no settings are stored yet. Refuses in production.",
+    "flags": [
+      {
+        "name": "--host",
+        "required": false,
+        "value": "name"
+      },
+      {
+        "name": "--port",
+        "required": false,
+        "value": "number"
+      }
+    ],
+    "module": "core.notifications",
+    "name": "seed-dev-mail",
+    "usage": "seed-dev-mail [--host <name>] [--port <number>]"
+  },
+  {
+    "description": "Store or replace an encrypted secret. The value is read from the terminal or standard input.",
+    "flags": [],
+    "module": "core.settings",
+    "name": "set-secret",
+    "usage": "set-secret <name>"
+  },
+  {
+    "description": "Run the web server (and, with WORKER_MODE=inline, the workers).",
+    "flags": [],
+    "module": "server",
+    "name": "start",
+    "usage": "start"
+  },
+  {
+    "description": "Run jobs and the event dispatcher only, without HTTP.",
+    "flags": [],
+    "module": "server",
+    "name": "worker",
+    "usage": "worker"
+  }
+]

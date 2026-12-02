@@ -21,7 +21,7 @@ Filed in `scorpion-monitoring/scorpion` on 2026-10-30. All five are closed and s
 - **`User` role name under `terminology/`.** The Terminology Vale style flags `Admin` and `Reviewer` but not `User`, because the capitalised word is too common. Revisit with a smarter rule.
 - **Links to draft pages.** The landing page cards link to the Modules index instead of "Which modules does my instance have?" (a draft until K2). Point the card at that page when it is published.
 - **Journey role data.** `roles` in `journeys.ts` lists only roles the journey names (Admin, Reviewer). Complete it in K3 when the journeys are checked against the specs.
-- **Module `dependsOn` for unreleased modules.** Taken from the "Listens to" column of Scorpion's architecture; replace with generated data in K3.
+- **Module `dependsOn` for unreleased modules.** Taken from the "Listens to" column of Scorpion's architecture. Released modules take theirs from the export since the `pnpm sync` pull request (K2); the planned ones move to generated data when Scorpion releases them.
 - **Typed hook for `Permission`.** Reads `src/data/generated/permissions.json` once `pnpm sync` writes it (K3).
 - **Sitemap and canonical URLs** use `KB_SITE`; revisit when a custom domain is added.
 - **Astro `markdown.processor` and Playwright in builds.** Mermaid rendering needs Chromium at build time, so every build host must run `playwright install chromium`. Consider a pre-rendered cache if build time grows.

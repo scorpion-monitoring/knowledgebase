@@ -1,0 +1,1840 @@
+[
+  {
+    "module": "core.authz",
+    "name": "authz.role.assigned@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "roleKey",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.authz",
+    "name": "authz.role.permissions.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "added": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "roleKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "roleKey",
+        "added",
+        "removed",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.authz",
+    "name": "authz.role.removed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "roleKey",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "bibliometrics",
+    "name": "bibliometrics.citations.updated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "failed": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "found": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "runId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "serviceIds": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "maxItems": 2000,
+          "type": "array"
+        }
+      },
+      "required": [
+        "runId",
+        "serviceIds",
+        "found",
+        "failed"
+      ],
+      "type": "object"
+    },
+    "subscribers": []
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.admin.created@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "enum": [
+            "cli",
+            "first-run"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "origin"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.authMethod.linkRequested@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "provider"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.authMethod.linked@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "via": {
+          "enum": [
+            "email",
+            "profile",
+            "claim"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "provider",
+        "via"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.email.verified@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.login.failed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "enum": [
+            "sign-in",
+            "re-authentication",
+            "password-change"
+          ],
+          "type": "string"
+        },
+        "count": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "nameKey": {
+          "type": "string"
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "windowSeconds": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "windowStart": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "nameKey",
+        "count",
+        "windowStart",
+        "windowSeconds"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.password.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.password.reset@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.password.resetRequested@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.profile.updated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "items": {
+            "enum": [
+              "displayName",
+              "bio",
+              "email",
+              "avatar"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.session.created@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ip": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "enum": [
+            "password",
+            "oidc"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "method"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.session.reauthenticated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "password",
+            "oidc"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "method"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.sessions.revoked@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "revokedBy": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "revokedBy",
+        "count"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.sessions.revokedAll@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "revokedBy": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revokedBy",
+        "count"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.token.created@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "tokenId",
+        "name"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.token.revoked@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "revokedBy": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "tokenId",
+        "name",
+        "revokedBy"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.token.rotated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "previousTokenId": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "tokenId",
+        "name",
+        "previousTokenId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.user.approved@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "approvedBy": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "approvedBy",
+        "role"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.user.deactivated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deactivatedBy": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "deactivatedBy",
+        "count"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.user.purged@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit",
+      "registry.organisations"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.user.registered@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "active"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "status"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
+    "name": "identity.user.rejected@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "rejectedBy": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "rejectedBy"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "kpi.framework",
+    "name": "kpi.indicator.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change": {
+          "enum": [
+            "created",
+            "updated",
+            "deleted"
+          ],
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "type": "array"
+        },
+        "indicatorId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "indicatorId",
+        "change",
+        "fields",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "kpi.framework",
+    "name": "kpi.serviceSet.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fields": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "type": "array"
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "setId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "serviceId",
+        "setId",
+        "fields",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "kpi.framework",
+    "name": "kpi.set.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change": {
+          "enum": [
+            "created",
+            "updated",
+            "deleted"
+          ],
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "type": "array"
+        },
+        "setId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setId",
+        "change",
+        "fields",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "kpi.ingestion",
+    "name": "measurement.deleted@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "period": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "period",
+        "count",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": []
+  },
+  {
+    "module": "kpi.ingestion",
+    "name": "measurement.recorded@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inserted": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "periods": {
+          "items": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "maxItems": 120,
+          "type": "array"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "updated": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "serviceId",
+        "runId",
+        "periods",
+        "inserted",
+        "updated",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": []
+  },
+  {
+    "module": "core.notifications",
+    "name": "notifications.delivery.dead@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "webhook"
+          ],
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "deliveryId": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliveryId",
+        "template",
+        "channel",
+        "attempts",
+        "code"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.notifications",
+    "name": "notifications.delivery.requeued@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "email",
+            "webhook"
+          ],
+          "type": "string"
+        },
+        "deliveryId": {
+          "type": "string"
+        },
+        "requestedBy": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliveryId",
+        "template",
+        "channel",
+        "requestedBy"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.notifications",
+    "name": "notifications.settings.tested@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "deliveryId": {
+          "type": "string"
+        },
+        "requestedBy": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliveryId",
+        "template",
+        "requestedBy"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.membership.decided@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "admin",
+            "manager"
+          ],
+          "type": "string"
+        },
+        "membershipId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "membershipId",
+        "organisationId",
+        "userId",
+        "state",
+        "by",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.membership.left@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by": {
+          "enum": [
+            "member",
+            "admin",
+            "manager",
+            "system"
+          ],
+          "type": "string"
+        },
+        "membershipId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "organisationHasManager": {
+          "type": "boolean"
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "userId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "membershipId",
+        "organisationId",
+        "userId",
+        "by",
+        "actorId",
+        "organisationHasManager"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.membership.requested@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "membershipId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "userId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "membershipId",
+        "organisationId",
+        "userId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.membership.roleChanged@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "admin",
+            "manager"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "enum": [
+            "member",
+            "manager"
+          ],
+          "type": "string"
+        },
+        "membershipId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "organisationHasManager": {
+          "type": "boolean"
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "to": {
+          "enum": [
+            "member",
+            "manager"
+          ],
+          "type": "string"
+        },
+        "userId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "membershipId",
+        "organisationId",
+        "userId",
+        "from",
+        "to",
+        "by",
+        "actorId",
+        "organisationHasManager"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.organisation.created@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "organisationId",
+        "type",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.organisation.deleted@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "organisationId",
+        "type",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.organisations",
+    "name": "registry.organisation.updated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by": {
+          "enum": [
+            "admin",
+            "manager"
+          ],
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "organisationId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organisationId",
+        "fields",
+        "by",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.services",
+    "name": "registry.service.created@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by": {
+          "enum": [
+            "admin",
+            "member"
+          ],
+          "type": "string"
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "by",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.services",
+    "name": "registry.service.published@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.services",
+    "name": "registry.service.slugChanged@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.services",
+    "name": "registry.service.unpublished@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "registry.services",
+    "name": "registry.service.updated@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by": {
+          "enum": [
+            "admin",
+            "manager",
+            "member"
+          ],
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "serviceId": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceId",
+        "fields",
+        "by",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.settings",
+    "name": "settings.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keys": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "module": {
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "module",
+        "keys",
+        "version",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit",
+      "core.blob",
+      "core.notifications"
+    ]
+  },
+  {
+    "module": "core.settings",
+    "name": "settings.preference.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "boolean"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "key",
+        "removed"
+      ],
+      "type": "object"
+    },
+    "subscribers": []
+  },
+  {
+    "module": "core.settings",
+    "name": "settings.secret.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "removed",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit",
+      "core.notifications"
+    ]
+  },
+  {
+    "module": "core.settings",
+    "name": "settings.vocabulary.changed@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "enum": [
+            "created",
+            "updated",
+            "activated",
+            "deactivated",
+            "deleted"
+          ],
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "vocabulary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "vocabulary",
+        "key",
+        "change",
+        "actorId"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "kernel",
+    "name": "system.ready",
+    "payloadSchema": null,
+    "subscribers": [
+      "core.blob",
+      "core.identity",
+      "core.notifications",
+      "registry.services"
+    ]
+  }
+]

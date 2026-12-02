@@ -1,0 +1,210 @@
+[
+  {
+    "file": "j01-register-and-get-approved.spec.ts",
+    "id": "j01",
+    "slug": "register-and-get-approved",
+    "steps": [
+      "Fill in the registration form",
+      "Read that the confirmation mail is on its way",
+      "Try to sign in before the approval",
+      "Read that the account is waiting for approval",
+      "Get the ordinary refusal for a wrong password",
+      "Sign in as an administrator",
+      "Open the list of accounts waiting for approval",
+      "Approve one account",
+      "Reject another account and confirm",
+      "Sign in as the approved person and sign out",
+      "Fail to sign in as the rejected person"
+    ],
+    "title": "register an account and get approved"
+  },
+  {
+    "file": "j02-sign-in-with-oidc.spec.ts",
+    "id": "j02",
+    "slug": "sign-in-with-oidc",
+    "steps": [
+      "Choose the institution on the sign-in page",
+      "Learn that the new account waits for approval",
+      "Choose the institution again after the approval",
+      "Arrive signed in on the start page, with no password"
+    ],
+    "title": "sign in with your institution (OIDC)"
+  },
+  {
+    "file": "j03-set-up-profile.spec.ts",
+    "id": "j03",
+    "slug": "set-up-profile",
+    "steps": [
+      "Open your profile",
+      "Enter a display name and a short text about you",
+      "Save the details",
+      "Reload the page and find the details as you typed them",
+      "Open your profile",
+      "Choose a picture",
+      "Remove the picture"
+    ],
+    "title": "set up your profile"
+  },
+  {
+    "file": "j04-personal-access-token.spec.ts",
+    "id": "j04",
+    "slug": "personal-access-token",
+    "steps": [
+      "Open your profile",
+      "Try to create a token without a permission",
+      "Tick a permission and create the token",
+      "Replace the token to rotate it",
+      "Use the new token, and find the old one refused",
+      "Revoke the token and confirm",
+      "Find the revoked token refused"
+    ],
+    "title": "create, use and rotate a personal access token"
+  },
+  {
+    "file": "j05-request-membership.spec.ts",
+    "id": "j05",
+    "slug": "request-membership",
+    "steps": [
+      "Open the page of your organisations",
+      "Search for an organisation and page through the results",
+      "Ask to become a member",
+      "An administrator sees the request on the dashboard card",
+      "An administrator opens the membership requests of the organisation",
+      "An administrator approves the request",
+      "Read the decision mail, which links to the organisation",
+      "See the organisation as a membership",
+      "Leave the organisation and confirm"
+    ],
+    "title": "request membership in a provider"
+  },
+  {
+    "file": "j06-create-service.spec.ts",
+    "id": "j06",
+    "slug": "create-service",
+    "steps": [
+      "Open the wizard from the catalogue",
+      "Enter the short name and the name",
+      "Search for a licence and choose it",
+      "Write a description and add a further link",
+      "Choose the organisation that runs the service and a consortium",
+      "Enter a contact point",
+      "Go back and find what you typed kept",
+      "Go on to the KPIs step without choosing a set",
+      "Create the service",
+      "Upload an icon",
+      "Find the service in the catalogue"
+    ],
+    "title": "create a service with the wizard"
+  },
+  {
+    "file": "j07-edit-service.spec.ts",
+    "id": "j07",
+    "slug": "edit-service",
+    "steps": [
+      "Open the page of the service",
+      "Open the edit form",
+      "See that the short name and the owner are fixed, with the reason",
+      "Change the name, and see the save button follow the change",
+      "Change the description and the stage",
+      "Choose another licence",
+      "Add a link and change the contact point",
+      "Swap the consortium",
+      "Upload an icon",
+      "Save the changes",
+      "Read the new record in words",
+      "Open the service by its id and the edit form",
+      "Try a short name that is taken and read the error on the field",
+      "Move the service to another organisation you manage and save",
+      "Land on the new address with a note that the old one still works",
+      "Open the old address and the id and land on the new one"
+    ],
+    "title": "edit a service and rename its slug"
+  },
+  {
+    "file": "j08-find-services.spec.ts",
+    "id": "j08",
+    "slug": "find-services",
+    "steps": [
+      "Open the catalogue from the navigation and search by name",
+      "Page through the results, 20 to a page",
+      "Filter by stage and see the page start again",
+      "Read the counts of the other facets over the filtered set",
+      "Remove the filter",
+      "Combine two facets",
+      "Take the filters off one by one",
+      "Open a filter that matches nothing",
+      "Sort by name and keep the sort after a reload",
+      "Sort by the organisation that runs the service",
+      "Open the catalogue with every service of the tag",
+      "Find a service with two consortia once, and one with none",
+      "Read the number of services per consortium",
+      "Choose both consortia",
+      "Narrow to one consortium, then to services with none"
+    ],
+    "title": "find services in the catalogue (look ${look})"
+  },
+  {
+    "file": "j09-submit-kpi-values-form.spec.ts",
+    "id": "j09",
+    "slug": "submit-kpi-values-form",
+    "steps": [
+      "Pick your service on the Data Submission page and open it",
+      "Read the indicators in the groups mandatory, recommended and optional",
+      "Enter the values and fix the ones the page rejects",
+      "Try to save with a value the page rejects",
+      "Correct the value and add a note",
+      "Save the values",
+      "Reload the page and find the stored values",
+      "Change two values and save the same month again",
+      "Choose another month",
+      "Read the history and the coverage of the last months",
+      "Open a link that names the service and a month",
+      "Open a link with a month that has not come, and land on the current month",
+      "Open a link with an old month and correct it"
+    ],
+    "title": "submit a month of KPI values with the form"
+  },
+  {
+    "file": "j10-import-kpi-values-file.spec.ts",
+    "id": "j10",
+    "slug": "import-kpi-values-file",
+    "steps": [
+      "Open the File tab of your service",
+      "Choose a CSV file and read the preview",
+      "Check that every column is matched to an indicator",
+      "Record the values",
+      "Choose an XLSX file with the same table for a second service and record it",
+      "Read the history of the CSV import",
+      "Open the File tab of your service",
+      "Download the CSV template",
+      "Fill in the template and upload it unchanged",
+      "Record the values",
+      "Upload the empty template and find nothing to record",
+      "Download the XLSX template and upload it"
+    ],
+    "title": "import KPI values from a CSV or XLSX file"
+  },
+  {
+    "file": "j12-read-dashboard-and-export.spec.ts",
+    "id": "j12",
+    "slug": "read-dashboard-and-export",
+    "steps": [
+      "Open the start page and find a chart that asks you to choose a service",
+      "Choose a service and a range for the first chart",
+      "Add a second chart for another service and range",
+      "Finish editing and see the dashboard saved",
+      "Reload the page and find both charts as you left them",
+      "Open the start page and find the cards of your service",
+      "Read the latest values and the changes in words",
+      "Read a text KPI, which shows its text and no change",
+      "Read the averages",
+      "Read the volatility and open its explanation with the keyboard",
+      "Open the start page and find the Export button on the charts and the cards",
+      "Export the trends chart as CSV",
+      "Read the CSV file: a header, one row per KPI and the values of each month",
+      "Export the cards as XLSX",
+      "Read the XLSX file: a workbook named after the service"
+    ],
+    "title": "read the dashboard and export the numbers"
+  }
+]

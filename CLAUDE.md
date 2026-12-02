@@ -184,10 +184,10 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 
 ## Generated data
 
-- `pnpm sync --ref vX.Y.Z` downloads the Scorpion docs export for that release (module manifests, env schema, CLI help, OpenAPI spec, journey step lists, journey screenshots) into `src/data/generated/` and updates `scorpion.json`.
+- `pnpm sync --ref vX.Y.Z` downloads `docs-export.zip` of that Scorpion release (module manifests, permissions, settings, events, jobs, registries, env schema, CLI help, OpenAPI spec per profile, profiles, journey step lists) into `src/data/generated/`, the journey screenshots into `src/assets/screenshots/<journey-id>/`, and pins the release and the archive's SHA-256 in `scorpion.json`. `pnpm sync` without `--ref` re-syncs the pinned release. Commit the result; CI runs `pnpm sync --check`, which fails on any difference.
 - Never edit files in `src/data/generated/`. If generated data is wrong, fix it in Scorpion.
-- Until the Scorpion export exists, `src/data/modules.ts` and `profiles.ts` are maintained by hand from Scorpion's `docs/architecture.md` (profile matrix) and `profiles/*.ts`, and marked as such in a header comment. Profiles that exist are `full`, `denbi`, `nfdi`, `registry` and `core-only` (`registry` has no published image since v0.19.0); `nfdi-onboarding` and `kpi-tracker` are planned only and are marked planned, never documented as deployable.
-- The same applies to reference tables: take them from the module `README.md` files at the release tag and cite the source in an MDX comment.
+- `src/data/modules.ts` and `profiles.ts` read `modules.json` and `profiles.json` of the export. Only what the export does not carry is maintained by hand and marked so in the header comment: modules that are not built yet, the column order of the profile matrix and which profiles have a published image. Profiles that exist are `full`, `denbi`, `nfdi`, `registry` and `core-only` (`registry` has no published image since v0.19.0); `nfdi-onboarding` and `kpi-tracker` are planned only and are marked planned, never documented as deployable.
+- Reference tables come from the generated files through `<GeneratedTable>` and similar components. Only data the export does not carry (behaviour, kernel APIs, code) is taken from the Scorpion code or `README.md` files at the release tag, with the source cited in an MDX comment.
 
 ## Screenshots
 

@@ -4,7 +4,10 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { journeys } from '../../src/data/journeys';
 import { coreModules, modules, optionalModules } from '../../src/data/modules';
-import { profiles } from '../../src/data/profiles';
+import { profileOrder, profiles, publishedImages } from '../../src/data/profiles';
+import exportedModules from '../../src/data/generated/modules.json' with { type: 'json' };
+import exportedProfiles from '../../src/data/generated/profiles.json' with { type: 'json' };
+import exportedJourneys from '../../src/data/generated/journeys.json' with { type: 'json' };
 import { compareVersions, documentedRelease } from '../../src/data/scorpion';
 import { terms } from '../../src/data/terms';
 import { buildSidebar } from '../../src/data/navigation';
@@ -15,6 +18,11 @@ describe('modules', () => {
   it('has seven core and fourteen optional modules', () => {
     expect(coreModules).toHaveLength(7);
     expect(optionalModules).toHaveLength(14);
+  });
+  it('takes every released module from the export and keeps planned ones out of it', () => {
+    const exported = new Set(exportedModules.map((m) => m.id));
+    for (const m of modules) expect(exported.has(m.id), m.id).toBe(m.released);
+    expect(modules.filter((m) => m.released)).toHaveLength(exported.size);
   });
   it('has unique ids and directories derived from the id', () => {
     expect(unique(modules.map((m) => m.id))).toBe(true);
@@ -60,6 +68,13 @@ describe('profiles', () => {
       }
     }
   });
+  it('orders every exported profile and names only exported profiles', () => {
+    const names = exportedProfiles.map((p) => p.name).sort();
+    expect([...profileOrder].sort()).toEqual(names);
+    for (const id of publishedImages) {
+      expect(profiles.find((p) => p.id === id)?.status, id).toBe('exists');
+    }
+  });
   it('publishes no image for planned profiles', () => {
     for (const p of profiles.filter((x) => x.status === 'planned')) {
       expect(p.publishedImage, p.id).toBe(false);
@@ -91,6 +106,15 @@ describe('journeys', () => {
     expect(journeys.map((j) => j.id)).toEqual(
       Array.from({ length: 18 }, (_, i) => `j${String(i + 1).padStart(2, '0')}`),
     );
+  });
+  it('mirrors the journey specs of the export', () => {
+    for (const e of exportedJourneys) {
+      const j = journeys.find((x) => x.id === e.id);
+      expect(j, e.id).toBeDefined();
+      expect(j!.specToday).toEqual([`journeys/${e.file}`]);
+    }
+    const withSpec = journeys.filter((j) => j.specToday.length > 0).map((j) => j.id);
+    expect(withSpec).toEqual(exportedJourneys.map((e) => e.id));
   });
   it('only names known modules', () => {
     const ids = new Set<string>(modules.map((m) => m.id));

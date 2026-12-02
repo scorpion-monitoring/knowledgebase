@@ -1,10 +1,11 @@
-// HAND-MAINTAINED. Source: scorpion@v0.19.0 each module's manifest (`id`, `displayName`, dependencies) and
-// docs/architecture.md ("Core modules", "Plugin modules"), cross-checked against the v0.19.0 docs export
-// (modules.json: `firstRelease`, `dependencies`). `name` is the manifest's `displayName`, which the About page shows.
-// `dependsOn` lists only the other modules a module needs among those named here; core dependencies
-// of optional modules are implied. For modules not yet released, `dependsOn` follows the "Listens to"
-// column of architecture.md and is marked `released: false`.
-// To be replaced by generated data (`pnpm sync`) in the pull request after the v0.19.0 bump.
+// Module catalogue. Released modules come from the Scorpion docs export (`pnpm sync`,
+// src/data/generated/modules.json): id, `displayName` (the name the About page shows), kind, first
+// release and dependencies. Never edit the generated file; fix the data in Scorpion.
+//
+// HAND-MAINTAINED: only `planned` below, the modules that are not built yet and so are not in the
+// export. Source: scorpion@v0.19.0 docs/architecture.md ("Plugin modules", "Listens to" column for
+// `dependsOn`). Move a module out of `planned` when the export of a release lists it.
+import exported from './generated/modules.json' with { type: 'json' };
 
 export type ModuleKind = 'core' | 'optional';
 
@@ -21,6 +22,15 @@ export interface ScorpionModule {
   /** Release that introduced the module, or undefined while it is planned. */
   since?: string;
   released: boolean;
+}
+
+/** The fields of an entry of modules.json that the KB reads. */
+interface ExportedModule {
+  id: string;
+  displayName: string | null;
+  kind: string;
+  firstRelease: string | null;
+  dependencies: string[];
 }
 
 const dir = (id: string) => id.replaceAll('.', '-');
@@ -52,73 +62,51 @@ function mod(
   };
 }
 
-export const modules = [
-  mod('core.authz', 'Authorisation', 'core', [], 'v0.4.0'),
-  mod('core.settings', 'Settings', 'core', ['core.authz'], 'v0.4.0'),
-  mod('core.blob', 'Blob store', 'core', ['core.authz', 'core.settings'], 'v0.4.0'),
-  mod('core.notifications', 'Notifications', 'core', ['core.authz', 'core.settings'], 'v0.5.0'),
-  mod(
-    'core.identity',
-    'Identity',
-    'core',
-    ['core.authz', 'core.blob', 'core.notifications', 'core.settings'],
-    'v0.3.0',
-  ),
-  mod(
-    'core.audit',
-    'Audit log',
-    'core',
-    ['core.authz', 'core.identity', 'core.settings'],
-    'v0.5.0',
-  ),
-  mod('core.ui-shell', 'Web shell', 'core', ['core.authz', 'core.settings'], 'v0.7.0'),
-  mod('registry.organisations', 'Organisations', 'optional', [], 'v0.8.0'),
-  mod('registry.services', 'Services', 'optional', ['registry.organisations'], 'v0.9.0'),
-  mod('public-api', 'Public API', 'optional', [], 'v0.10.0'),
-  mod('kpi.framework', 'KPI framework', 'optional', ['registry.services'], 'v0.11.0'),
-  mod(
-    'kpi.ingestion',
-    'KPI data submission',
-    'optional',
-    ['kpi.framework', 'registry.organisations', 'registry.services'],
-    'v0.12.0',
-  ),
-  mod(
-    'kpi.analytics',
-    'KPI analytics',
-    'optional',
-    ['kpi.framework', 'kpi.ingestion', 'registry.services'],
-    'v0.13.0',
-  ),
-  mod(
-    'kpi.impact',
-    'KPI impact',
-    'optional',
-    [
-      'kpi.analytics',
-      'kpi.framework',
-      'kpi.ingestion',
-      'registry.organisations',
-      'registry.services',
-    ],
-    'v0.15.0',
-  ),
-  mod('matomo', 'Usage statistics (Matomo)', 'optional', [], 'v0.17.0'),
-  mod(
-    'bibliometrics',
-    'Publications and citations',
-    'optional',
-    ['kpi.framework', 'kpi.ingestion', 'registry.services'],
-    'v0.19.0',
-  ),
+function fromExport(m: ExportedModule): ScorpionModule {
+  if (m.kind !== 'core' && m.kind !== 'optional') {
+    throw new Error(`modules.json: ${m.id} has an unknown kind "${m.kind}"`);
+  }
+  if (!m.displayName || !m.firstRelease) {
+    throw new Error(`modules.json: ${m.id} has no displayName or firstRelease`);
+  }
+  const kindOf = (id: string) => (exported as ExportedModule[]).find((x) => x.id === id)?.kind;
+  // Core dependencies of optional modules are implied, so only core modules list them.
+  const deps = m.dependencies.filter((d) => m.kind === 'core' || kindOf(d) !== 'core');
+  return mod(m.id, m.displayName, m.kind, deps, `v${m.firstRelease}`);
+}
+
+const versionKey = (v?: string) =>
+  (v ?? 'v9999.0.0')
+    .slice(1)
+    .split('.')
+    .map((n) => n.padStart(5, '0'))
+    .join('.');
+
+/** Released modules: core first, then by first release, then by id. */
+const released = (exported as ExportedModule[])
+  .map(fromExport)
+  .sort(
+    (a, b) =>
+      Number(a.kind === 'optional') - Number(b.kind === 'optional') ||
+      versionKey(a.since).localeCompare(versionKey(b.since)) ||
+      a.id.localeCompare(b.id),
+  );
+
+/** Not built yet (HAND-MAINTAINED, see the header). */
+const planned: ScorpionModule[] = [
   mod('maturity', 'Maturity', 'optional', []),
   mod('onboarding', 'Onboarding', 'optional', ['registry.services', 'maturity']),
   mod('network-graph', 'Network graph', 'optional', []),
   mod('announcements', 'Announcements', 'optional', []),
   mod('backup', 'Backup', 'optional', []),
-] as const satisfies readonly ScorpionModule[];
+];
 
-export type ModuleId = (typeof modules)[number]['id'];
+export const modules: readonly ScorpionModule[] = [
+  ...released,
+  ...planned.filter((p) => !released.some((r) => r.id === p.id)),
+];
+
+export type ModuleId = string;
 
 export const moduleIds = modules.map((m) => m.id) as [ModuleId, ...ModuleId[]];
 export const coreModules = modules.filter((m) => m.kind === 'core');

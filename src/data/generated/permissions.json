@@ -1,0 +1,500 @@
+[
+  {
+    "description": "Read the publications of a service; also the plain check of adding and removing one, where the service checks `bibliometrics.publication.write` on the service",
+    "id": "bibliometrics.publication.read",
+    "module": "bibliometrics",
+    "scope": null
+  },
+  {
+    "description": "Add and remove the publications of one service (Admin, and the approved members of the service provider through the policy of this module)",
+    "id": "bibliometrics.publication.write",
+    "module": "bibliometrics",
+    "scope": "service"
+  },
+  {
+    "description": "Allow or stop citation retrieval and the Bibliographic KPIs for one service (Admin, and the approved managers of the service provider through the policy of this module)",
+    "id": "bibliometrics.retrieval.manage",
+    "module": "bibliometrics",
+    "scope": "service"
+  },
+  {
+    "description": "Export the audit trail as CSV",
+    "id": "core.audit.export",
+    "module": "core.audit",
+    "scope": null
+  },
+  {
+    "description": "Read the audit trail: list entries, filter, open one",
+    "id": "core.audit.read",
+    "module": "core.audit",
+    "scope": null
+  },
+  {
+    "description": "Put a dead event delivery back in the queue",
+    "id": "core.audit.system.manage",
+    "module": "core.audit",
+    "scope": null
+  },
+  {
+    "description": "See the state of the event outbox and its dead deliveries",
+    "id": "core.audit.system.read",
+    "module": "core.audit",
+    "scope": null
+  },
+  {
+    "description": "List the permissions you hold",
+    "id": "core.authz.account.read",
+    "module": "core.authz",
+    "scope": null
+  },
+  {
+    "description": "Give a role to a user and take it away",
+    "id": "core.authz.role.assign",
+    "module": "core.authz",
+    "scope": null
+  },
+  {
+    "description": "Change which permissions a role holds",
+    "id": "core.authz.role.manage",
+    "module": "core.authz",
+    "scope": null
+  },
+  {
+    "description": "List roles and the roles of other users",
+    "id": "core.authz.role.read",
+    "module": "core.authz",
+    "scope": null
+  },
+  {
+    "description": "Upload files such as logos with the generic upload route",
+    "id": "core.blob.manage",
+    "module": "core.blob",
+    "scope": null
+  },
+  {
+    "description": "Upload an image through a route of a module that stores it (your avatar)",
+    "id": "core.blob.upload",
+    "module": "core.blob",
+    "scope": null
+  },
+  {
+    "description": "Add a sign-in provider (OIDC) to your own account",
+    "id": "core.identity.auth-method.link",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Set and remove your own avatar",
+    "id": "core.identity.avatar.update",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Ask for a new confirmation mail for your own address",
+    "id": "core.identity.email.verify",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Read your own account",
+    "id": "core.identity.me.read",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Change your own password",
+    "id": "core.identity.password.change",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Read your own profile",
+    "id": "core.identity.profile.read",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Edit your own profile",
+    "id": "core.identity.profile.update",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Give a role to a user and take it away",
+    "id": "core.identity.role.assign",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "List the roles and the permissions they hold",
+    "id": "core.identity.role.read",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "List and end your own sessions, and confirm your identity again",
+    "id": "core.identity.session.manage",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "End the sessions of any user, or of everybody, not only your own",
+    "id": "core.identity.session.manage-any",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Create, revoke and rotate your own access tokens",
+    "id": "core.identity.token.manage",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Revoke any user's access token, not only your own",
+    "id": "core.identity.token.manage-any",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "List your own access tokens",
+    "id": "core.identity.token.read",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Approve a pending account",
+    "id": "core.identity.user.approve",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Deactivate an account: it cannot sign in and its sessions end",
+    "id": "core.identity.user.deactivate",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "List accounts waiting for approval",
+    "id": "core.identity.user.list-pending",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "List accounts and read one account (not its secrets)",
+    "id": "core.identity.user.read",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Reject a pending account",
+    "id": "core.identity.user.reject",
+    "module": "core.identity",
+    "scope": null
+  },
+  {
+    "description": "Put a dead delivery back in the queue",
+    "id": "core.notifications.deliveries.manage",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "List deliveries (metadata only, never the content or the address)",
+    "id": "core.notifications.deliveries.read",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "Read your own notifications",
+    "id": "core.notifications.inbox.read",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "Mark your own notifications read, and delete them",
+    "id": "core.notifications.inbox.write",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "List the notification categories you can switch on and off",
+    "id": "core.notifications.preference.read",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "See the state of mail delivery: counts, recent error codes, the transport",
+    "id": "core.notifications.status.read",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "Send a test mail to your own address",
+    "id": "core.notifications.test",
+    "module": "core.notifications",
+    "scope": null
+  },
+  {
+    "description": "Read your own preferences",
+    "id": "core.settings.preference.read",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Change your own preferences",
+    "id": "core.settings.preference.write",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Read the settings of every module and the names of the secrets",
+    "id": "core.settings.read",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Set and remove secrets (they can never be read back)",
+    "id": "core.settings.secret.write",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Read the terms of the vocabularies",
+    "id": "core.settings.vocabulary.read",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Add, relabel, reorder, deactivate and delete vocabulary terms",
+    "id": "core.settings.vocabulary.write",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "Change the settings of a module",
+    "id": "core.settings.write",
+    "module": "core.settings",
+    "scope": null
+  },
+  {
+    "description": "See which profile, version and modules this instance runs (About page)",
+    "id": "core.ui-shell.about.read",
+    "module": "core.ui-shell",
+    "scope": null
+  },
+  {
+    "description": "Read your own dashboard",
+    "id": "core.ui-shell.dashboard.read",
+    "module": "core.ui-shell",
+    "scope": null
+  },
+  {
+    "description": "Arrange and save your own dashboard",
+    "id": "core.ui-shell.dashboard.write",
+    "module": "core.ui-shell",
+    "scope": null
+  },
+  {
+    "description": "Export the series of a service as a CSV or XLSX file: KPI titles, units and values month by month, no person",
+    "id": "kpi.analytics.export",
+    "module": "kpi.analytics",
+    "scope": null
+  },
+  {
+    "description": "Read the series and the summary of a service on the signed-in pages (the dashboard): values month by month, change, average and volatility",
+    "id": "kpi.analytics.read",
+    "module": "kpi.analytics",
+    "scope": null
+  },
+  {
+    "description": "Create, change and delete indicators",
+    "id": "kpi.framework.indicator.manage",
+    "module": "kpi.framework",
+    "scope": null
+  },
+  {
+    "description": "Read indicators and the registered value types",
+    "id": "kpi.framework.indicator.read",
+    "module": "kpi.framework",
+    "scope": null
+  },
+  {
+    "description": "Change the KPI set and the extra indicators of a service after it was created (Admin, and the approved managers of the service provider through the policy `service.member`)",
+    "id": "kpi.framework.service.kpis.edit",
+    "module": "kpi.framework",
+    "scope": "service"
+  },
+  {
+    "description": "Create, change and delete KPI sets, replace their indicators and set their evaluation",
+    "id": "kpi.framework.set.manage",
+    "module": "kpi.framework",
+    "scope": null
+  },
+  {
+    "description": "Read KPI sets, their indicators and their evaluation",
+    "id": "kpi.framework.set.read",
+    "module": "kpi.framework",
+    "scope": null
+  },
+  {
+    "description": "Read the KPI sets (`GET /api/v1/categories`), the indicators (`GET /api/v1/indicators`) and the RDF of both (`GET /api/v1/kpi/rimo.ttl` and `.jsonld`) through the public API, with a token that holds this scope",
+    "id": "kpi.framework.v1.read",
+    "module": "kpi.framework",
+    "scope": null
+  },
+  {
+    "description": "Read the impact figures of a consortium: the number of its services, how many are open source, the number per stage and the yearly table of one headline KPI per service; no person, no contact point",
+    "id": "kpi.impact.read",
+    "module": "kpi.impact",
+    "scope": null
+  },
+  {
+    "description": "Delete every measurement of one service in one month on the Data Submission page (Admin, and the approved managers of the service provider through the policy of this module); never through the public API or with an access token",
+    "id": "kpi.ingestion.measurement.delete-month",
+    "module": "kpi.ingestion",
+    "scope": "service"
+  },
+  {
+    "description": "Preview and record a file or a form, and delete a month, on the signed-in pages (the Data Submission page); the service also checks `kpi.ingestion.measurement.submit`, or for a delete `kpi.ingestion.measurement.delete-month`, on the service",
+    "id": "kpi.ingestion.measurement.ingest",
+    "module": "kpi.ingestion",
+    "scope": null
+  },
+  {
+    "description": "Read the values of one month and the coverage of a service on the signed-in pages (the Data Submission page)",
+    "id": "kpi.ingestion.measurement.read",
+    "module": "kpi.ingestion",
+    "scope": null
+  },
+  {
+    "description": "Submit measurements for one service (Admin, and the approved members of the service provider through the policy of this module)",
+    "id": "kpi.ingestion.measurement.submit",
+    "module": "kpi.ingestion",
+    "scope": "service"
+  },
+  {
+    "description": "Read the measurements of a service (`GET /api/v1/measurements`) through the public API, with a token that holds this scope",
+    "id": "kpi.ingestion.v1.read",
+    "module": "kpi.ingestion",
+    "scope": null
+  },
+  {
+    "description": "Record measurements (`POST /api/v1/measurements`) through the public API, with a token that holds this scope; its owner must also be allowed to submit for the service (`kpi.ingestion.measurement.submit`, which this scope implies for the write)",
+    "id": "kpi.ingestion.v1.write",
+    "module": "kpi.ingestion",
+    "scope": null
+  },
+  {
+    "description": "Approve or reject membership requests of an organisation, and list them",
+    "id": "registry.organisations.membership.decide",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "Promote a member of an organisation to manager, or demote a manager",
+    "id": "registry.organisations.membership.manage-roles",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "End the membership of a member of an organisation (a manager may remove plain members only)",
+    "id": "registry.organisations.membership.remove",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "Ask to become a member of an organisation, and withdraw or leave",
+    "id": "registry.organisations.membership.request",
+    "module": "registry.organisations",
+    "scope": null
+  },
+  {
+    "description": "See the members of an organisation (usernames and join dates)",
+    "id": "registry.organisations.membership.view-members",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "Change the description, website, sameAs links, ROR id, contact point and logo of an organisation (never its type, abbreviation or name)",
+    "id": "registry.organisations.organisation.edit",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "Create, change and delete organisations, and set their logo",
+    "id": "registry.organisations.organisation.manage",
+    "module": "registry.organisations",
+    "scope": null
+  },
+  {
+    "description": "Read organisations and the registered organisation types",
+    "id": "registry.organisations.organisation.read",
+    "module": "registry.organisations",
+    "scope": null
+  },
+  {
+    "description": "Always see the contact point of an organisation, whatever the setting says",
+    "id": "registry.organisations.organisation.read-contact",
+    "module": "registry.organisations",
+    "scope": "organisation"
+  },
+  {
+    "description": "Read the providers through the public API (`GET /api/v1/providers`), with a token that holds this scope",
+    "id": "registry.organisations.v1.read",
+    "module": "registry.organisations",
+    "scope": null
+  },
+  {
+    "description": "Create a service (the caller must also be an administrator or an approved member of the owning organisation they choose)",
+    "id": "registry.services.service.create",
+    "module": "registry.services",
+    "scope": null
+  },
+  {
+    "description": "Change the name, licence, stage, description, links, contact point, icon, further organisations and configured fields of a service (not its slug or owning organisation)",
+    "id": "registry.services.service.edit",
+    "module": "registry.services",
+    "scope": "service"
+  },
+  {
+    "description": "Change the slug and the owning organisation of a service",
+    "id": "registry.services.service.edit-identity",
+    "module": "registry.services",
+    "scope": "service"
+  },
+  {
+    "description": "Create and change every field of any service, as an administrator",
+    "id": "registry.services.service.manage",
+    "module": "registry.services",
+    "scope": null
+  },
+  {
+    "description": "Make a service public, or private again (Reviewers and administrators)",
+    "id": "registry.services.service.publish",
+    "module": "registry.services",
+    "scope": null
+  },
+  {
+    "description": "Read services, the licence list and the organisation roles",
+    "id": "registry.services.service.read",
+    "module": "registry.services",
+    "scope": null
+  },
+  {
+    "description": "Always see the contact point of a service, whatever the setting says",
+    "id": "registry.services.service.read-contact",
+    "module": "registry.services",
+    "scope": "service"
+  },
+  {
+    "description": "Change services with a token that holds this scope: it stands for `edit` and `edit-identity` of the token, and its owner must still be allowed to change that service (a member: not the slug or owner; a manager of the provider: both; Admin: all)",
+    "id": "registry.services.service.write",
+    "module": "registry.services",
+    "scope": null
+  },
+  {
+    "description": "Read the services through the public API (`GET /api/v1/services`, one service and its Schema.org profile), with a token that holds this scope",
+    "id": "registry.services.v1.read",
+    "module": "registry.services",
+    "scope": null
+  }
+]

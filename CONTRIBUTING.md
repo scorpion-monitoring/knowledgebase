@@ -30,6 +30,8 @@ pnpm build   # production build with link validation
 pnpm test    # Vitest (data, scripts, components, rule fixtures) and the Playwright smoke test
 ```
 
+Generated data comes from the Scorpion docs export: `pnpm sync` writes `src/data/generated/` and `src/assets/screenshots/` for the release in `scorpion.json`, and `pnpm sync --ref vX.Y.Z` moves the KB to another release. Never edit those files; CI fails when they differ from the release asset (`pnpm sync --check`).
+
 Vale is a pinned binary (3.25.1). The Vale rules in `styles/Scorpion` and `styles/Terminology` are generated from `src/data/terms.ts`: after changing that file run `pnpm vale:gen` and commit the result, or CI fails.
 
 Never weaken, skip or disable a check to make it pass. A Vale or markdownlint exception needs a comment that says why.

@@ -22,6 +22,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           vale: 'true'
+      - name: Generated data matches the pinned Scorpion release
+        run: pnpm sync --check
       - name: Check
         run: pnpm check
       - name: Build
