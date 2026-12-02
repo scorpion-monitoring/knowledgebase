@@ -17,7 +17,12 @@ export const userHowTo: string[] = [];
 export const adminPages = {
   operate: [] as string[],
   administer: [] as string[],
-  reference: [] as string[],
+  reference: [
+    'admin/reference/environment',
+    'admin/reference/cli',
+    'admin/reference/settings',
+    'admin/reference/permissions',
+  ] as string[],
 };
 /** Developer guide pages by section. */
 export const developerPages = {

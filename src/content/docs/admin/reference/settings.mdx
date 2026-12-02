@@ -1,0 +1,45 @@
+---
+title: Settings
+description: The settings of the seven core modules, with key, type, default and description. Generated from the docs export.
+pageType: reference
+audience: admin
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The settings of the core modules, which every instance has. The rows are generated from the docs export of Scorpion `v0.19.0`, so they list exactly what that release has. The settings of an optional module belong to that module's section of this knowledge base.
+
+This knowledge base names a setting by its module and key (`<module>.<key>`), and that qualified key is the row's anchor. **Title** is the label of the field in the settings form. **Type** says what the setting accepts; an object setting lists its properties with their titles and defaults.
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md, "Describing a field for the admin form"*/}
+
+## core.audit
+
+<GeneratedTable file="settings.json" module="core.audit" />
+
+## core.authz
+
+<GeneratedTable file="settings.json" module="core.authz" />
+
+## core.blob
+
+<GeneratedTable file="settings.json" module="core.blob" />
+
+## core.identity
+
+<GeneratedTable file="settings.json" module="core.identity" />
+
+## core.notifications
+
+<GeneratedTable file="settings.json" module="core.notifications" />
+
+## core.settings
+
+<GeneratedTable file="settings.json" module="core.settings" />
+
+## core.ui-shell
+
+<GeneratedTable file="settings.json" module="core.ui-shell" />

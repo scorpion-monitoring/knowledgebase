@@ -1,0 +1,45 @@
+---
+title: Permissions
+description: The permissions of the seven core modules, with scope and description. Generated from the docs export.
+pageType: reference
+audience: admin
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The permissions of the core modules, which every instance has. The rows are generated from the docs export of Scorpion `v0.19.0`, so they list exactly what that release has. The permissions of an optional module belong to that module's section of this knowledge base.
+
+**Scope** names the kind of resource a permission is checked against. The route checks every permission for the whole instance; for a scoped permission the module also checks it against the one resource the action concerns, for example one service. "none" means the permission has no resource check.
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md, "The authoriser"*/}
+
+## core.audit
+
+<GeneratedTable file="permissions.json" module="core.audit" />
+
+## core.authz
+
+<GeneratedTable file="permissions.json" module="core.authz" />
+
+## core.blob
+
+<GeneratedTable file="permissions.json" module="core.blob" />
+
+## core.identity
+
+<GeneratedTable file="permissions.json" module="core.identity" />
+
+## core.notifications
+
+<GeneratedTable file="permissions.json" module="core.notifications" />
+
+## core.settings
+
+<GeneratedTable file="permissions.json" module="core.settings" />
+
+## core.ui-shell
+
+<GeneratedTable file="permissions.json" module="core.ui-shell" />
