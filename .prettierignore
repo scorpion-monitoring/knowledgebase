@@ -8,3 +8,4 @@ CLAUDE.md
 tests/fixtures/
 .vale-cache/
 tmp-fixtures/
+scorpion/

@@ -73,6 +73,7 @@ pnpm preview                             # serve the built site
 pnpm check                               # astro check + Prettier + markdownlint + Vale + content checks
 pnpm test                                # Vitest (scripts, components) + Playwright smoke test on the build
 pnpm sync --ref vX.Y.Z                   # pull the Scorpion docs export into src/data/generated/
+pnpm samples --scorpion ../scorpion      # run the developer-guide code samples (ADR-0007)
 pnpm screenshots --journey j06           # refresh screenshots (see "Screenshots")
 pnpm new journey j06 "Create a service"  # scaffold a page from a template
 pnpm new term indicator
@@ -180,7 +181,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 
 **Admin task** (`admin/**`, `modules/<m>/admin/*`): Goal · Before you start · Steps · Check that it worked · Undo or roll back · Related settings (generated).
 
-**Developer page**: Goal or concept · How it works · Example (complete, runnable) · Rules and pitfalls · Reference links.
+**Developer page**: Goal or concept · How it works · Example (complete, runnable, a tested sample: see `CONTRIBUTING.md`, "Code samples") · Rules and pitfalls · Reference links.
 
 ## Generated data
 
@@ -204,6 +205,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 - internal and anchor links (`starlight-links-validator`, at build);
 - content checks: every optional module in `modules.ts` has a router page; every journey in `journeys.ts` has exactly one page and vice versa; every `modules:` entry is a known module; every `<Term id>` exists; journey steps match the export; no `draft: false` page has a `since` later than `scorpion.json`;
 - Playwright smoke test on the built site: the landing page, search and one page per section render.
+- Code samples: every `ts`/`js`/`json`/`sh` block on a published developer page is a `sample="…"` block (content check), and CI's `samples` job runs every group against the pinned Scorpion release (ADR-0007).
 
 Never weaken, skip or disable a check to make it pass. Never add a Vale or markdownlint exception without a comment explaining why.
 

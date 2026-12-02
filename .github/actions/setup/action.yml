@@ -1,6 +1,9 @@
 name: Set up the KB toolchain
 description: Node 24, pnpm (from packageManager), dependencies, Playwright Chromium and, on request, the pinned Vale binary.
 inputs:
+  browsers:
+    description: Install Playwright Chromium ("true" or "false"); builds and the smoke test need it.
+    default: 'true'
   vale:
     description: Install Vale as well ("true" or "false").
     default: 'false'
@@ -20,6 +23,7 @@ runs:
       run: pnpm install --frozen-lockfile
     # rehype-mermaid renders diagrams with Chromium at build time; the smoke test uses it too.
     - name: Install Playwright Chromium
+      if: inputs.browsers == 'true'
       shell: bash
       run: pnpm exec playwright install --with-deps chromium
     - name: Install Vale

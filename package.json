@@ -23,7 +23,8 @@
     "test:smoke": "playwright test",
     "sync": "tsx scripts/sync.ts",
     "screenshots": "tsx scripts/not-available.ts screenshots",
-    "new": "tsx scripts/new.ts"
+    "new": "tsx scripts/new.ts",
+    "samples": "tsx scripts/samples.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.5",
