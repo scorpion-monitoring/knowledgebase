@@ -17,6 +17,7 @@ export const userHowTo: string[] = [];
 export const adminPages = {
   operate: [
     'admin/operate/deployment',
+    'admin/operate/install',
   ] as string[],
   administer: [] as string[],
   reference: [

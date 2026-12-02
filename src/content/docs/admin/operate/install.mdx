@@ -1,0 +1,168 @@
+---
+title: Install with Docker Compose
+description: Run a Scorpion instance of the full profile with Docker Compose and create its first administrator.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+import CliCommand from '@components/CliCommand.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Run Scorpion `v0.19.0` with the `full` profile and its PostgreSQL database on one machine, and create the first administrator account. At the end the instance answers on `http://localhost:3000` and you can sign in.
+
+This page sets up a working instance on the machine itself. To serve it to other people under a public address, put a reverse proxy with HTTPS in front of it afterwards: see [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/). For the parts of an instance and the other profiles, see [Deployment overview](/admin/operate/deployment/).
+
+## Before you start
+
+You need:
+
+- **Docker Engine with the Compose plugin** (`docker compose`).
+- **OpenSSL** and **curl**, to generate keys and check the instance.
+- **Free port 3000** on the loopback address. The instance listens only on `127.0.0.1`, so nothing outside the machine can reach it yet.
+- **Outbound access to `ghcr.io` and Docker Hub**, for the Scorpion image and the PostgreSQL image.
+
+Create an empty directory for the instance, for example `scorpion`, and run every command below in it. Docker Compose names the project after the directory, so its containers and the database volume carry that name.
+
+## Steps
+
+<Steps>
+
+1. Write the Compose file. Save it as `compose.yaml`:
+
+   ```yaml title="compose.yaml" sample="install"
+   services:
+     postgres:
+       image: postgres:16.15-alpine
+       restart: unless-stopped
+       environment:
+         POSTGRES_USER: scorpion
+         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+         POSTGRES_DB: scorpion
+       volumes:
+         - postgres-data:/var/lib/postgresql/data
+       healthcheck:
+         test: ['CMD-SHELL', 'pg_isready -U scorpion -d scorpion']
+         interval: 2s
+         timeout: 3s
+         retries: 30
+
+     scorpion:
+       image: ghcr.io/scorpion-monitoring/scorpion:0.19.0-full
+       restart: unless-stopped
+       environment:
+         DATABASE_URL: postgres://scorpion:${POSTGRES_PASSWORD}@postgres:5432/scorpion
+         SECRETS_KEY: ${SECRETS_KEY:?Set SECRETS_KEY in .env}
+         ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+       ports:
+         - 127.0.0.1:3000:3000
+       depends_on:
+         postgres:
+           condition: service_healthy
+
+   volumes:
+     postgres-data:
+   ```
+
+   The `scorpion` service runs the published image of the `full` profile. Inside the container it runs two processes: the web server on port 3000, which is the address you open, and the API behind it. The `postgres` service is the database, with its data in the volume `postgres-data`.
+
+   The Scorpion service gets three environment variables:
+   - <EnvVar name="DATABASE_URL" /> points at the `postgres` service.
+   - <EnvVar name="SECRETS_KEY" /> encrypts the secrets the instance stores, such as the password of a mail relay. The instance does not start without it.
+   - <EnvVar name="ORIGIN" /> is the address people use to reach the instance. Scorpion builds the links in its mails and other absolute addresses from it.
+
+   The other variables keep their defaults. [Configuration](/admin/operate/configuration/) explains them.
+
+2. Generate the keys and the address into a file `.env`, which Docker Compose reads for the values in `compose.yaml`:
+
+   ```sh sample="install"
+   (set -o noclobber; umask 077; cat > .env <<EOF
+   ORIGIN=http://localhost:3000
+   POSTGRES_PASSWORD=$(openssl rand -hex 24)
+   SECRETS_KEY=$(openssl rand -base64 32)
+   EOF
+   )
+   ```
+
+   The command refuses to overwrite an existing `.env`, so it cannot replace the key of an instance that already has data, and only your user can read the file. Back up `.env` together with the database: without the same <EnvVar name="SECRETS_KEY" />, the stored secrets cannot be read.
+
+   `http://localhost:3000` is right while you use the instance on this machine. When you put it behind a reverse proxy, change <EnvVar name="ORIGIN" /> in `.env` to the public address, for example `https://scorpion.example.org`, and restart.
+
+3. Start the instance and wait until it is ready:
+
+   ```sh sample="install"
+   docker compose up --detach --wait
+   curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/readyz
+   ```
+
+   Docker pulls the images the first time. At start-up the instance applies its database migrations. `/readyz` answers once the database is reachable and every migration is applied:
+
+   ```text
+   {"status":"ready","checks":{"database":"ok","migrations":"complete","kernel":"started"}}
+   ```
+
+4. Create the first administrator. The command reads the password from standard input, so generate one into a file that only you can read and pass it in:
+
+   ```sh sample="install"
+   (umask 077; openssl rand -base64 24 > admin-password.txt)
+   docker compose exec -T scorpion node apps/server/src/cli.ts create-admin --username admin --email admin@example.org < admin-password.txt
+   ```
+
+   This runs <CliCommand name="create-admin" /> inside the container. Put your own user name and email address in the command instead of `admin` and `admin@example.org`. It answers `Created the administrator "admin".` The account is active and has the role Admin.
+
+   The instance also offers a second way to create the first administrator, with a one-time token in the browser. [The first administrator](/admin/operate/first-administrator/) describes both.
+
+</Steps>
+
+## Check that it worked
+
+The instance no longer asks for a first administrator:
+
+```sh sample="install"
+curl --fail --silent --show-error http://localhost:3000/api/internal/bootstrap/status | grep '"needsFirstAdmin":false'
+```
+
+Open `http://localhost:3000` in a browser on the same machine and sign in with the user name and the password in `admin-password.txt`. Then delete the file:
+
+```sh sample="install"
+rm admin-password.txt
+```
+
+The instance sends no mail yet. Until an administrator sets the mail transport <Setting module="core.notifications" key="emailTransport" />, mail is recorded and dropped, and the log says so at every start.
+
+## Undo or roll back
+
+To remove the instance with all its data, run in the same directory:
+
+```sh sample="install" cleanup
+docker compose down --volumes
+```
+
+This deletes the containers and the database volume. Delete `.env` too if you do not set the instance up again with the same keys.
+
+## Related settings
+
+- [Environment variables](/admin/reference/environment/): every variable the instance reads, with its default.
+- [Command line](/admin/reference/cli/): <CliCommand name="create-admin" /> and the other commands.
+- [Configuration](/admin/operate/configuration/): what goes in the environment and what goes in settings.
+
+{/*source: scorpion@v0.19.0 docker/Dockerfile (one image per profile, web server on PORT 3000 and API behind it, migrations at start, HEALTHCHECK on /healthz, CMD scripts/image-run.ts)*/}
+
+{/*source: scorpion@v0.19.0 .github/workflows/ci.yml (publish job: ghcr.io/scorpion-monitoring/scorpion:<x.y.z>-<profile> for full, core-only, denbi, nfdi; smoke test runs node apps/server/src/cli.ts in the image)*/}
+
+{/*source: scorpion@v0.19.0 docker-compose.dev.yml (postgres:16.15-alpine and its health check; DATABASE_URL, SECRETS_KEY and ORIGIN of the server service)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("Bootstrap": create-admin reads the password from the first line of standard input; GET /bootstrap/status needsFirstAdmin)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Secrets": no start without SECRETS_KEY, back the key up with the database)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-notifications/module.ts (start-up warning while emailTransport is none)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02: readyz answer, create-admin output, sign-in on localhost*/}
