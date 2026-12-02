@@ -1,0 +1,32 @@
+---
+// A journey screenshot from the Scorpion docs export (`pnpm sync` writes screenshots.json and the
+// pictures in src/assets/screenshots/), shown in light and dark through <Screenshot>.
+import type { ImageMetadata } from 'astro';
+import Screenshot from './Screenshot.astro';
+import { findJourneyScreenshot } from '../lib/screenshots';
+
+interface Props {
+  journey: string;
+  /** The picture's slug in screenshots.json, for example `account-pending`. */
+  name: string;
+  /** What the reader should notice. */
+  alt: string;
+  caption?: string;
+}
+const { journey, name, alt, caption } = Astro.props;
+const where = `<JourneyShot journey="${journey}" name="${name}">`;
+if (!alt || alt.trim() === '') {
+  throw new Error(`${where}: alt text is required. Say what the reader should notice.`);
+}
+const shot = findJourneyScreenshot(journey, name);
+const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/screenshots/**/*.png', {
+  eager: true,
+});
+const image = (path: string) => {
+  const found = images[`/src/assets/${path}`];
+  if (!found) throw new Error(`${where}: src/assets/${path} is missing. Run pnpm sync.`);
+  return found.default;
+};
+---
+
+<Screenshot light={image(shot.light)} dark={image(shot.dark)} alt={alt} caption={caption} />
