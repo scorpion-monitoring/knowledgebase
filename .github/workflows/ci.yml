@@ -30,3 +30,37 @@ jobs:
         run: pnpm build
       - name: Test
         run: pnpm test
+
+  samples:
+    name: code samples against the pinned Scorpion release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'false'
+      - name: Read the pinned release
+        id: pin
+        run: echo "ref=$(jq -r .documents scorpion.json)" >> "$GITHUB_OUTPUT"
+      - name: List the sample groups
+        id: list
+        run: |
+          pnpm --silent samples --list | tee samples.txt
+          echo "count=$(grep -c . samples.txt || true)" >> "$GITHUB_OUTPUT"
+      - name: Check out Scorpion ${{ steps.pin.outputs.ref }}
+        if: steps.list.outputs.count != '0'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: scorpion-monitoring/scorpion
+          ref: ${{ steps.pin.outputs.ref }}
+          path: scorpion
+          fetch-tags: true
+          persist-credentials: false
+      - name: Install Scorpion's dependencies
+        if: steps.list.outputs.count != '0'
+        working-directory: scorpion
+        run: pnpm install --frozen-lockfile
+      - name: Run the samples
+        if: steps.list.outputs.count != '0'
+        run: pnpm samples --scorpion scorpion

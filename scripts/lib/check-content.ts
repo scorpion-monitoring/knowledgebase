@@ -9,6 +9,7 @@ import { journeys } from '../../src/data/journeys';
 import { modules, optionalModules } from '../../src/data/modules';
 import { terms } from '../../src/data/terms';
 import { frontmatterOf, listPages } from '../../src/data/pages';
+import { collectSamples } from './samples';
 
 export interface Issue {
   file: string;
@@ -131,6 +132,9 @@ export function runContentChecks(root: string): ContentReport {
   }
 
   checkJourneySteps(root, pages, report);
+
+  // 8. Code samples of the developer guide (ADR-0007).
+  for (const p of collectSamples(root).problems) err(p.file, p.message);
   return report;
 }
 

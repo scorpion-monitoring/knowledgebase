@@ -150,6 +150,7 @@ K6 can be split by module and written as soon as each Scorpion module is release
   - How-tos: declare dependencies; use `ctx`; emit and subscribe to events; declare jobs; declare and contribute to a registry; write migrations; define routes with `createRoute()`; generate a profile.
   - Process: links to Scorpion's `CONTRIBUTING.md` and `CLAUDE.md` (branches, changesets, definition of done) with a one-paragraph summary each.
 - **Before the K2 pages: `pnpm sync`** (moved forward from K3; decided 2026-12-02, after R1 shipped in `v0.14.0`). It downloads the docs export of the release in `scorpion.json` into `src/data/generated/`, and `modules.ts` and `profiles.ts` read from it from then on.
+- **Tested code samples** before the developer pages (ADR-0007): code blocks on developer pages carry `sample="<group>"`, and CI's `samples` job runs them against a checkout of the pinned release.
 - Mark each page with the release that introduced the behaviour (§0), and `verifiedAgainst` with the release in `scorpion.json`.
 - The module-authoring tutorial ends with a test run under a fixture profile (`packages/testing`). `scorpion seed --demo` exists since `v0.14.0`, but the tutorial does not need it.
 
