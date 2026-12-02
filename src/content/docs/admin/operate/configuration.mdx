@@ -1,0 +1,66 @@
+---
+title: Configuration
+description: Environment variables, settings and secrets in Scorpion, what each one is for, and where and when each one is changed.
+pageType: explanation
+audience: admin
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import EnvVar from '@components/EnvVar.astro';
+import Setting from '@components/Setting.astro';
+import CliCommand from '@components/CliCommand.astro';
+import Permission from '@components/Permission.astro';
+
+A Scorpion instance is configured in three places. **Environment variables** say how the processes start. **Settings** say how the instance behaves, and an administrator changes them while it runs. **Secrets** are passwords and keys that the instance needs but never shows again. Each kind has its own place to change it, and a value belongs to exactly one of them.
+
+| | Environment variables | Settings | Secrets |
+| --- | --- | --- | --- |
+| What for | What a process needs before it can reach the database: where the database is, the secrets key, its address, how much it logs | How the instance behaves: sign-in, mail, rate limits, branding, the options of each module | Passwords and keys for other systems, such as the mail relay's password or an OIDC client secret |
+| Where they live | The environment of each container (in the Compose setup, `compose.yaml` and `.env`) | The database, one stored object per module | The database, encrypted with <EnvVar name="SECRETS_KEY" /> |
+| Who changes them | The operator of the containers | An administrator, under **Administration** → **Settings** | An administrator, with <CliCommand name="set-secret" /> or under **Settings** → **Secrets** |
+| When a change takes effect | When the process restarts | Within 5 seconds, without a restart | The next time the instance uses the secret |
+| Reference | [Environment variables](/admin/reference/environment/) | [Settings](/admin/reference/settings/) | — |
+
+## Environment variables
+
+The environment holds only what a process needs before it can read anything from the database, or what differs between the processes of one instance. The release `v0.19.0` reads ten variables:
+
+- <EnvVar name="DATABASE_URL" /> and <EnvVar name="SECRETS_KEY" /> are required. <EnvVar name="SECRETS_KEY_NEXT" /> is set only while you [rotate the key](/admin/operate/secrets/).
+- <EnvVar name="ORIGIN" />, <EnvVar name="BASE_PATH" /> and <EnvVar name="PORT" /> say where the instance is reachable: see [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/).
+- <EnvVar name="WORKER_MODE" /> says whether the process also runs the background work: see [Run a separate worker](/admin/operate/worker/).
+- <EnvVar name="LOG_LEVEL" /> says how much it logs: see [Logs](/admin/operate/logs/).
+- <EnvVar name="PROFILE" /> names the profile of the build. Leave it unset: an image refuses any other value.
+- <EnvVar name="TRUSTED_PROXIES" /> is described on the reference page.
+
+Every process checks its environment when it starts. A missing or invalid value stops the start-up with a list of every problem it found, under `Invalid configuration:`, and the message never repeats a value. A change takes effect when you restart the container. In the Compose setup, `docker compose up --detach` recreates the containers whose environment changed.
+
+## Settings
+
+Each module declares its settings, with their types and defaults, and an administrator changes them on the settings pages of the instance: **Administration** → **Settings**, then the page of the module. The pages need the permission <Permission id="core.settings.read" /> to open and <Permission id="core.settings.write" /> to save; the role Admin has both. Examples are the mail transport <Setting module="core.notifications" key="emailTransport" />, the rate limits <Setting module="core.settings" key="rateLimits" /> and the branding <Setting module="core.settings" key="branding" />.
+
+- Settings are stored in the database, one object per module. A module without stored settings uses its defaults, so a new instance runs without any.
+- A save is checked against the module's rules, and a value the module does not accept is refused with the field it concerns.
+- A change takes effect without a restart. The process that saved it sees it at once, and every other process within 5 seconds.
+- Settings are part of the database, so a database backup includes them.
+
+The [Settings](/admin/reference/settings/) reference lists the settings of the core modules.
+
+## Secrets
+
+A secret is a value that the instance must use but that nobody should be able to read back: the password of the mail relay, the signing secret of the mail webhook, the client secret of an OIDC provider. Secrets are never settings, and never environment variables.
+
+- A secret is stored encrypted (AES-256-GCM) with <EnvVar name="SECRETS_KEY" />. Without that key, the stored secrets cannot be read.
+- An administrator sets or replaces a secret with the command <CliCommand name="set-secret" />, which reads the value from standard input, or on the **Secrets** page under **Settings**, which needs the permission <Permission id="core.settings.secret.write" />. Neither shows a stored value again; the instance only says that a secret is set.
+- The settings that need a secret name it in their description, for example <Setting module="core.notifications" key="smtp" />.
+
+[Secrets and key rotation](/admin/operate/secrets/) shows how to set a secret and how to change the key.
+
+{/*source: scorpion@v0.19.0 .env.example ("anything else is configuration in settings, not environment"; mail relay in settings, its password with set-secret; OIDC client secrets not from the environment)*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/src/config.ts (the ten variables, validated at start) and packages/kernel/README.md ("Start-up errors": Invalid configuration, values never echoed)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Settings": one row per module, defaults, validation, 5 second cache across processes; "Secrets": AES-256-GCM, write-only through the API, set-secret)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/routes.ts and ui/admin/messages.ts (Administration, Settings, Secrets; /admin/settings needs core.settings.read)*/}

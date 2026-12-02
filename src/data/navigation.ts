@@ -18,6 +18,7 @@ export const adminPages = {
   operate: [
     'admin/operate/deployment',
     'admin/operate/install',
+    'admin/operate/configuration',
   ] as string[],
   administer: [] as string[],
   reference: [
