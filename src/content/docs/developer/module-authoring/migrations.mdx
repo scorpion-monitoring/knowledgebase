@@ -1,0 +1,157 @@
+---
+title: Write migrations
+description: Change a Scorpion module's tables with Drizzle, generate the SQL migration and let the kernel apply it.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Create or change the tables of your module. You describe the tables in TypeScript, Drizzle writes the SQL, and the kernel applies what is pending each time it starts.
+
+## How it works
+
+1. The module's tables are in `db/schema.ts`. Every table name starts with the module's prefix (by default the id with underscores and a final `_`).
+2. `pnpm db:generate --filter @scorpion/<package> --name <name>` compares the schema with the migrations already in `migrations/` and writes the next one.
+3. The manifest points at both: `schema` for the prefix check before the database is touched, `migrations` for the folder.
+4. At start-up the kernel applies the pending migrations of every module in dependency order, under one database lock, and records them in the module's own journal table, `kernel_migrations_<id with underscores>`. `scorpion migrate` does the same and exits.
+
+## Example
+
+A module with one table, changed once. First the table as it starts:
+
+```json title="modules/howto-migrations/package.json" sample="howto-migrations"
+{
+  "name": "@scorpion/howto-migrations",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-migrations/module.ts" sample="howto-migrations"
+import { defineModule } from '@scorpion/kernel';
+
+export default defineModule({
+  id: 'howto.migrations',
+  version: '0.1.0',
+  // The tables, for the prefix check before anything touches the database.
+  schema: () => import('./db/schema.ts'),
+  // The folder that `pnpm db:generate` writes. The kernel applies what is pending at every start.
+  migrations: new URL('./migrations', import.meta.url),
+});
+```
+
+```ts title="modules/howto-migrations/db/schema.ts" sample="howto-migrations"
+import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const entry = pgTable('howto_migrations_entry', {
+  id: uuid().primaryKey(),
+  title: text().notNull(),
+});
+```
+
+```sh sample="howto-migrations"
+pnpm install
+pnpm db:generate --filter @scorpion/howto-migrations --name entries
+```
+
+This writes `migrations/0000_entries.sql` (drizzle-kit indents with tabs):
+
+```sql
+CREATE TABLE "howto_migrations_entry" (
+  "id" uuid PRIMARY KEY NOT NULL,
+  "title" text NOT NULL
+);
+```
+
+Then add a column and generate again:
+
+```ts title="modules/howto-migrations/db/schema.ts" sample="howto-migrations"
+import { boolean, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const entry = pgTable('howto_migrations_entry', {
+  id: uuid().primaryKey(),
+  title: text().notNull(),
+  pinned: boolean().notNull().default(false),
+});
+```
+
+```sh sample="howto-migrations"
+pnpm db:generate --filter @scorpion/howto-migrations --name pinned
+```
+
+The new migration, `migrations/0001_pinned.sql`, holds only the change:
+
+```sql
+ALTER TABLE "howto_migrations_entry" ADD COLUMN "pinned" boolean DEFAULT false NOT NULL;
+```
+
+The test starts the kernel on an empty database and checks the result:
+
+```ts title="modules/howto-migrations/module.test.ts" sample="howto-migrations"
+import { createKernel, createLogger, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { sql } from 'drizzle-orm';
+import { afterAll, expect, it } from 'vitest';
+import migrations from './module.ts';
+import migrationsPackage from './package.json' with { type: 'json' };
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+it('applies both migrations in order and records them in its own journal', async () => {
+  const kernel = createKernel({
+    profile: { name: 'howto', modules: ['howto.migrations'] },
+    sources: [{ manifest: migrations, packageJson: migrationsPackage }],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  const columns = await kernel.db.execute<{ column_name: string }>(
+    sql`select column_name from information_schema.columns
+        where table_name = 'howto_migrations_entry' order by ordinal_position`,
+  );
+  expect(columns.rows.map((row) => row.column_name)).toEqual(['id', 'title', 'pinned']);
+  const journal = await kernel.db.execute<{ count: number }>(
+    sql`select count(*)::int as count from kernel_migrations_howto_migrations`,
+  );
+  expect(journal.rows[0]?.count).toBe(2);
+  expect(await kernel.pendingMigrations()).toEqual([]);
+  await kernel.stop();
+});
+```
+
+```sh sample="howto-migrations"
+pnpm test --filter @scorpion/howto-migrations
+```
+
+## Rules and pitfalls
+
+- **Commit the generated files**, both the `.sql` file and the `meta` folder. drizzle-kit reads `meta` to know what the last migration left.
+- **Never change a migration that has been applied anywhere.** Write a new one. The kernel applies only migrations newer than the last one in the journal, so an edited old migration never reaches an instance that already ran it.
+- **A table without the module's prefix stops the start**, and the module's whole migration is rolled back.
+- **Never read or write another module's tables**, and point foreign keys only at core tables or tables of a declared dependency.
+- A new column on a table with rows needs a default or must allow `null`, as `pinned` does with `default(false)`.
+
+## Reference links
+
+- [ADR-0004](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0004-migration-journal-and-locking.md): migration journal, locking and the table-prefix rule.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#database-and-migrations), "Database and migrations".
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Database and migrations"), packages/kernel/src/migrate.ts (journal table name; only migrations newer than the last applied run), scripts/db-generate.ts and docs/adr/0004*/}

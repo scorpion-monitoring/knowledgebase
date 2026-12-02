@@ -1,0 +1,223 @@
+---
+title: Emit and subscribe to events
+description: Declare a versioned domain event, emit it in a transaction, and handle it in another Scorpion module.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Tell other modules that something happened in yours, without calling them, and react in a module to what happened in one of its dependencies. [Events and the outbox](/developer/architecture/events-and-outbox/) explains the delivery.
+
+## How it works
+
+1. The emitting module declares the event in `events.emits`: a versioned name and a Zod schema of the payload.
+2. Its service calls `ctx.events.emit(name, payload)` inside `ctx.db.tx()`. The event commits with the transaction.
+3. A module that depends on the emitter subscribes in `events.on`. After the commit, the dispatcher calls the handler, at least once.
+
+## Example
+
+`howto.publisher` announces datasets; `howto.subscriber` depends on it and records every announcement in its own table.
+
+```json title="modules/howto-publisher/package.json" sample="howto-events"
+{
+  "name": "@scorpion/howto-publisher",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
+```
+
+```ts title="modules/howto-publisher/public.ts" sample="howto-events"
+export interface PublisherService {
+  /** Announces a new dataset. Returns the id it was given. */
+  announce(title: string): Promise<string>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.publisher': PublisherService;
+  }
+}
+```
+
+```ts title="modules/howto-publisher/module.ts" sample="howto-events"
+import { defineModule, ids } from '@scorpion/kernel';
+import { z } from 'zod';
+import type { PublisherService } from './public.ts';
+
+export default defineModule<PublisherService>({
+  id: 'howto.publisher',
+  version: '0.1.0',
+  events: {
+    // A versioned name and the schema of the payload. emit() checks every payload against it.
+    emits: {
+      'howto.dataset.announced@1': z.strictObject({ datasetId: z.string(), title: z.string() }),
+    },
+  },
+  services: (ctx) => ({
+    announce: (title) =>
+      // emit() works only inside a transaction: the event commits with the work, or not at all.
+      ctx.db.tx(async () => {
+        const datasetId = ids.uuidv7();
+        await ctx.events.emit('howto.dataset.announced@1', { datasetId, title });
+        return datasetId;
+      }),
+  }),
+});
+```
+
+```json title="modules/howto-subscriber/package.json" sample="howto-events"
+{
+  "name": "@scorpion/howto-subscriber",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/howto-publisher": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-subscriber/db/schema.ts" sample="howto-events"
+import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const seen = pgTable('howto_subscriber_seen', {
+  datasetId: uuid('dataset_id').primaryKey(),
+  title: text().notNull(),
+});
+```
+
+```ts title="modules/howto-subscriber/public.ts" sample="howto-events"
+export interface SubscriberService {
+  /** The titles of the datasets this module has heard about. */
+  titles(): Promise<string[]>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.subscriber': SubscriberService;
+  }
+}
+```
+
+```ts title="modules/howto-subscriber/module.ts" sample="howto-events"
+import { defineModule } from '@scorpion/kernel';
+import { asc } from 'drizzle-orm';
+import { seen } from './db/schema.ts';
+import type { SubscriberService } from './public.ts';
+
+interface Announced {
+  datasetId: string;
+  title: string;
+}
+
+export default defineModule<SubscriberService>({
+  id: 'howto.subscriber',
+  version: '0.1.0',
+  schema: () => import('./db/schema.ts'),
+  migrations: new URL('./migrations', import.meta.url),
+  events: {
+    on: {
+      // howto.publisher is a dependency (package.json), so this module may subscribe to its events.
+      // Delivery is at least once: the same event can arrive twice, so the handler must not mind.
+      'howto.dataset.announced@1': async (event, ctx) => {
+        const { datasetId, title } = event.payload as Announced;
+        await ctx.db.insert(seen).values({ datasetId, title }).onConflictDoNothing();
+      },
+    },
+  },
+  services: (ctx) => ({
+    titles: async () => {
+      const rows = await ctx.db.select().from(seen).orderBy(asc(seen.title));
+      return rows.map((row) => row.title);
+    },
+  }),
+});
+```
+
+The test drives the dispatcher by hand with `dispatchOnce()`, so it can look at the state before and after the delivery:
+
+```ts title="modules/howto-subscriber/module.test.ts" sample="howto-events"
+import publisher from '@scorpion/howto-publisher/module';
+import publisherPackage from '@scorpion/howto-publisher/package.json' with { type: 'json' };
+import type { PublisherService } from '@scorpion/howto-publisher/public';
+import { createKernel, createLogger, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { afterAll, expect, it } from 'vitest';
+import subscriber from './module.ts';
+import subscriberPackage from './package.json' with { type: 'json' };
+import type { SubscriberService } from './public.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+it('delivers an announced dataset to the subscriber once the transaction has committed', async () => {
+  const kernel = createKernel({
+    profile: { name: 'howto', modules: ['howto.publisher', 'howto.subscriber'] },
+    sources: [
+      { manifest: publisher, packageJson: publisherPackage },
+      { manifest: subscriber, packageJson: subscriberPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  const pub = kernel.services.get('howto.publisher') as PublisherService;
+  const sub = kernel.services.get('howto.subscriber') as SubscriberService;
+
+  await pub.announce('Plant phenotypes 2026');
+  expect(await sub.titles()).toEqual([]); // not delivered yet: the dispatcher has not run
+
+  expect(await kernel.dispatcher.dispatchOnce()).toBe(1); // one delivery, to howto.subscriber
+  expect(await sub.titles()).toEqual(['Plant phenotypes 2026']);
+  expect(await kernel.dispatcher.dispatchOnce()).toBe(0); // nothing left to deliver
+  await kernel.stop();
+});
+```
+
+```sh sample="howto-events"
+pnpm install
+pnpm db:generate --filter @scorpion/howto-subscriber --name seen
+pnpm test --filter @scorpion/howto-subscriber
+```
+
+## Rules and pitfalls
+
+- **Handlers must be idempotent and must not depend on order.** The example's `onConflictDoNothing()` makes a second delivery harmless.
+- **Subscribe only in the right direction**: to your own events and to those of your dependencies. The loader refuses any other subscription.
+- **Change a payload incompatibly by emitting a new version** (`@2`), not by changing the schema of `@1`.
+- **`emit` outside `ctx.db.tx()` throws.** Inside, it joins the open transaction by itself; you do not pass `tx`.
+- **No secrets and no personal data in payloads.** Events are stored and shown to auditors. Send ids; the subscriber asks the owner's public service for more.
+- In a running server, the dispatcher runs where the jobs run. In a test, call `kernel.dispatcher.dispatchOnce()`, or start the workers.
+
+## Reference links
+
+- [ADR-0003](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0003-transactional-outbox-and-dispatcher.md): transactional outbox and per-subscriber dispatcher.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#events), "Events".
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Events") and docs/adr/0003 (emit in the transaction, subscription direction, at least once, versioned names)*/}

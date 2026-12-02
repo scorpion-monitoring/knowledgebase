@@ -1,0 +1,199 @@
+---
+title: Declare and contribute to a registry
+description: Offer an extension point in one Scorpion module and fill it from others, with entries checked at start-up.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Let other modules extend yours without your module knowing them: new value types, file formats, exporters, widgets. In Scorpion such an extension point is a **registry**. The owner declares it with a schema for one entry; any module that depends on the owner contributes entries; the owner reads them. A new kind of thing is a new entry, never a new `if` in the owner.
+
+## How it works
+
+- **Declare** in the owner's manifest: `registries: { '<name>': zodSchemaOfOneEntry }`.
+- **Contribute** in any module that is the owner or depends on it: `contributes: { '<name>': [entry, …] }`.
+- **Read** in the owner: `ctx.registry('<name>')` returns the parsed entries of every module in the profile, with defaults applied.
+
+The kernel checks every contribution at start-up, before it touches the database: the contributor must be allowed, and each entry must match the schema. A wrong entry stops the start and is named.
+
+## Example
+
+`howto.shapes` declares the registry `howto.shape` and contributes one entry itself; `howto.more-shapes` contributes two.
+
+```json title="modules/howto-shapes/package.json" sample="howto-registries"
+{
+  "name": "@scorpion/howto-shapes",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
+```
+
+```ts title="modules/howto-shapes/public.ts" sample="howto-registries"
+export interface Shape {
+  id: string;
+  sides: number;
+}
+
+export interface ShapesService {
+  /** Every shape the modules of the profile contributed. */
+  list(): Shape[];
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.shapes': ShapesService;
+  }
+}
+```
+
+```ts title="modules/howto-shapes/module.ts" sample="howto-registries"
+import { defineModule } from '@scorpion/kernel';
+import { z } from 'zod';
+import type { Shape, ShapesService } from './public.ts';
+
+export default defineModule<ShapesService>({
+  id: 'howto.shapes',
+  version: '0.1.0',
+  // The registry and the schema of one entry. Every contribution is parsed with it at start-up.
+  registries: {
+    'howto.shape': z.strictObject({
+      id: z.string().regex(/^[a-z]+$/),
+      sides: z.number().int().min(0),
+    }),
+  },
+  // The owner may contribute to its own registry.
+  contributes: { 'howto.shape': [{ id: 'circle', sides: 0 }] },
+  services: (ctx) => ({
+    // The owner reads the parsed entries; it never branches on who contributed them.
+    list: () => ctx.registry('howto.shape') as Shape[],
+  }),
+});
+```
+
+```json title="modules/howto-more-shapes/package.json" sample="howto-registries"
+{
+  "name": "@scorpion/howto-more-shapes",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/howto-shapes": "workspace:*",
+    "@scorpion/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-more-shapes/module.ts" sample="howto-registries"
+import { defineModule } from '@scorpion/kernel';
+
+// howto.shapes is a dependency (package.json), so this module may contribute to its registry.
+export default defineModule({
+  id: 'howto.more-shapes',
+  version: '0.1.0',
+  contributes: {
+    'howto.shape': [
+      { id: 'triangle', sides: 3 },
+      { id: 'square', sides: 4 },
+    ],
+  },
+});
+```
+
+The second test builds a contribution that breaks the schema and checks that the kernel refuses it:
+
+```ts title="modules/howto-more-shapes/module.test.ts" sample="howto-registries"
+import shapes from '@scorpion/howto-shapes/module';
+import shapesPackage from '@scorpion/howto-shapes/package.json' with { type: 'json' };
+import type { ShapesService } from '@scorpion/howto-shapes/public';
+import { createKernel, createLogger, defineModule, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { afterAll, expect, it } from 'vitest';
+import moreShapes from './module.ts';
+import moreShapesPackage from './package.json' with { type: 'json' };
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+const config = async () =>
+  loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' });
+const log = createLogger({ level: 'silent' });
+
+it('gives the owner the entries of every module in the profile', async () => {
+  const kernel = createKernel({
+    profile: { name: 'howto', modules: ['howto.shapes', 'howto.more-shapes'] },
+    sources: [
+      { manifest: shapes, packageJson: shapesPackage },
+      { manifest: moreShapes, packageJson: moreShapesPackage },
+    ],
+    config: await config(),
+    log,
+  });
+  await kernel.start();
+  const service = kernel.services.get('howto.shapes') as ShapesService;
+  expect(service.list().map((shape) => shape.id)).toEqual(['circle', 'triangle', 'square']);
+  await kernel.stop();
+});
+
+it('refuses an entry that does not match the schema', async () => {
+  const broken = defineModule({
+    id: 'howto.more-shapes',
+    version: '0.1.0',
+    contributes: { 'howto.shape': [{ id: 'negative', sides: -1 }] },
+  });
+  const brokenConfig = await config();
+  expect(() =>
+    createKernel({
+      profile: { name: 'howto', modules: ['howto.shapes', 'howto.more-shapes'] },
+      sources: [
+        { manifest: shapes, packageJson: shapesPackage },
+        { manifest: broken, packageJson: moreShapesPackage },
+      ],
+      config: brokenConfig,
+      log,
+    }),
+  ).toThrow(/Cannot compose profile "howto"/);
+});
+```
+
+```sh sample="howto-registries"
+pnpm install
+pnpm test --filter @scorpion/howto-more-shapes
+```
+
+## Rules and pitfalls
+
+- **Contribute only to registries of your own module or of a declared dependency.** Contributing to `authz.defaultRole` of `core.authz`, for example, needs `@scorpion/core-authz` in `package.json`; [the tutorial](/developer/module-authoring/build-a-module/) does exactly that.
+- **An optional dependency that is not in the profile**: contributions to its registries are skipped, not errors.
+- **Make the schema strict** (`z.strictObject`), so a typo in a contribution fails at start-up instead of being ignored.
+- **Registries of the kernel** (`kernel.authenticator`, `kernel.authorizer`, `kernel.settingsStore`, `kernel.auditSink`) take at most one entry each. Contributing to them is a decision about the whole instance.
+- Each module documents the registries it declares in its `README.md`; the generated reference of this knowledge base lists them from the docs export.
+
+## Reference links
+
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#registries), "Registries".
+- Scorpion [architecture](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/architecture.md#module-system), the table of registries.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Registries", "How start-up works" steps 3 and 4) and docs/architecture.md ("Registries (extension points)")*/}

@@ -1,0 +1,167 @@
+---
+title: Use ctx
+description: What the module context gives a Scorpion module, and how to use its database, logger, configuration, settings and instance information.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.14.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Use what the kernel hands your module. Everything a module needs from its surroundings arrives in one object, `ctx`, the module context: in `services(ctx)`, in event handlers, in job handlers and in commands. A module imports nothing from the server.
+
+## How it works
+
+| Member | What it gives you |
+| --- | --- |
+| `ctx.moduleId` | The id of your module. |
+| `ctx.db` | Drizzle on the shared PostgreSQL pool. `ctx.db.tx(fn)` runs `fn(tx)` in one transaction. |
+| `ctx.log` | A logger with your module's id attached. Secrets are redacted. |
+| `ctx.config` | The validated environment, such as `PROFILE`, `BASE_PATH` and `WORKER_MODE`. |
+| `ctx.settings` | `get()` returns your module's settings, checked against the schema in your manifest, with defaults. |
+| `ctx.events` | `emit(name, payload)`, inside a transaction. See [Emit and subscribe to events](/developer/module-authoring/events/). |
+| `ctx.jobs` | `enqueue(name, data?)`. See [Declare jobs](/developer/module-authoring/jobs/). |
+| `ctx.registry(name)` | The entries of a registry of your module or a dependency. See [Declare and contribute to a registry](/developer/module-authoring/registries/). |
+| `ctx.deps` | The public services of your declared dependencies. See [Declare module dependencies](/developer/module-authoring/declare-dependencies/). |
+| `ctx.audit` | One audit entry, in your transaction; does nothing without `core.audit` in the profile. |
+| `ctx.instance` | The profile, the Scorpion version and the loaded modules, read-only. |
+| `ctx.permissions` | Every permission the loaded manifests declare, read-only. |
+
+The [kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#ctx-what-a-module-receives) lists every member.
+
+## Example
+
+A module that reports what it sees in its context:
+
+```json title="modules/howto-context/package.json" sample="howto-context"
+{
+  "name": "@scorpion/howto-context",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-context/public.ts" sample="howto-context"
+export interface ContextReport {
+  moduleId: string;
+  profile: string;
+  greeting: string;
+  modules: string[];
+  permissions: string[];
+  databaseAnswers: boolean;
+}
+
+export interface ContextService {
+  report(): Promise<ContextReport>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.context': ContextService;
+  }
+}
+```
+
+```ts title="modules/howto-context/module.ts" sample="howto-context"
+import { defineModule } from '@scorpion/kernel';
+import { sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { ContextService } from './public.ts';
+
+const settings = z.strictObject({ greeting: z.string().default('Hello') });
+
+// The fourth type argument types `ctx.settings.get()`.
+export default defineModule<ContextService, never, never, z.output<typeof settings>>({
+  id: 'howto.context',
+  version: '0.1.0',
+  permissions: { 'howto.context.read': { description: 'Read the context report' } },
+  settings,
+  services: (ctx) => ({
+    report: async () => {
+      // A transaction: every query inside uses `tx`, and commits or rolls back together.
+      const answered = await ctx.db.tx(async (tx) => {
+        const result = await tx.execute<{ ok: number }>(sql`select 1 as ok`);
+        return result.rows[0]?.ok === 1;
+      });
+      ctx.log.info({ answered }, 'context report');
+      return {
+        moduleId: ctx.moduleId,
+        profile: ctx.config.PROFILE,
+        // Without core.settings in the profile, get() yields the schema's defaults.
+        greeting: (await ctx.settings.get()).greeting,
+        modules: ctx.instance.modules.map((m) => m.id),
+        permissions: ctx.permissions.map((p) => p.id),
+        databaseAnswers: answered,
+      };
+    },
+  }),
+});
+```
+
+```ts title="modules/howto-context/module.test.ts" sample="howto-context"
+import { createKernel, createLogger, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { afterAll, expect, it } from 'vitest';
+import context from './module.ts';
+import contextPackage from './package.json' with { type: 'json' };
+import type { ContextService } from './public.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+it('gets its id, the configuration, its settings, the instance and the database from ctx', async () => {
+  const kernel = createKernel({
+    profile: { name: 'howto', modules: ['howto.context'] },
+    sources: [{ manifest: context, packageJson: contextPackage }],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  const service = kernel.services.get('howto.context') as ContextService;
+  expect(await service.report()).toEqual({
+    moduleId: 'howto.context',
+    profile: 'howto',
+    greeting: 'Hello',
+    modules: ['howto.context'],
+    permissions: ['howto.context.read'],
+    databaseAnswers: true,
+  });
+  await kernel.stop();
+});
+```
+
+```sh sample="howto-context"
+pnpm install
+pnpm test --filter @scorpion/howto-context
+```
+
+## Rules and pitfalls
+
+- **Inside a transaction, query through `tx`**, not `ctx.db`, or the query runs outside it. A `tx()` inside a `tx()` becomes a savepoint.
+- **Settings are not secrets.** Read a secret with `getSecret` of `core.settings`, which your module must then depend on.
+- **Without `core.settings` in the profile, `ctx.settings.get()` returns the schema's defaults**, as in the example. With it, an administrator's stored values apply; a stored value the schema no longer accepts falls back to its default.
+- **Log ids and counts, never personal data or secrets.** The logger redacts known secret fields, but it cannot know what your strings contain.
+
+## Reference links
+
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#ctx-what-a-module-receives), "ctx: what a module receives" and "Settings".
+- [ADR-0017](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0017-settings-port.md): the settings port. [ADR-0045](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0045-about-page-and-instance-info.md): `ctx.instance`.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("ctx: what a module receives", "Settings", transactions) and docs/adr/0017, 0045*/}

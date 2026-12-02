@@ -1,0 +1,174 @@
+---
+title: Declare jobs
+description: Run work in the background or on a schedule in a Scorpion module, with data, retries, a time limit and a kept result.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.5.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Run work outside a request: on a schedule, such as a nightly clean-up, or when code asks for it, such as a long count after an upload. [Jobs](/developer/architecture/jobs/) explains where jobs run.
+
+## How it works
+
+A job is an entry in the manifest's `jobs` list:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Starts with the module id. |
+| `schedule` | Optional. A cron expression in UTC; the job then runs on its own. |
+| `data` | Optional. A Zod schema for the data passed to `ctx.jobs.enqueue(name, data)`. Without it, the job takes no data. |
+| `handler(job, ctx)` | The work. `job.data`, `job.attempt` and `job.signal` describe the run. It may return a flat record of counts and flags, which the job history keeps. |
+| `retry` | `{ limit, delaySeconds, backoff? }` for failed attempts. |
+| `timeoutSeconds` | How long one attempt may run. |
+
+## Example
+
+```json title="modules/howto-jobs/package.json" sample="howto-jobs"
+{
+  "name": "@scorpion/howto-jobs",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  }
+}
+```
+
+```ts title="modules/howto-jobs/public.ts" sample="howto-jobs"
+export interface JobsService {
+  /** Queues a count of the words in `text`. Returns the job id. */
+  countWords(text: string): Promise<string>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.jobs': JobsService;
+  }
+}
+```
+
+```ts title="modules/howto-jobs/module.ts" sample="howto-jobs"
+import { defineModule } from '@scorpion/kernel';
+import { z } from 'zod';
+import type { JobsService } from './public.ts';
+
+const countWordsData = z.strictObject({ text: z.string().max(10_000) });
+
+export default defineModule<JobsService>({
+  id: 'howto.jobs',
+  version: '0.1.0',
+  jobs: [
+    {
+      // Started by code: the data is checked against `data` when it is queued.
+      name: 'howto.jobs.count-words',
+      data: countWordsData,
+      retry: { limit: 3, delaySeconds: 30, backoff: true },
+      timeoutSeconds: 60,
+      handler: async (job) => {
+        const { text } = job.data as z.output<typeof countWordsData>;
+        // A flat record of counts: the job history keeps it with the run.
+        return { words: text.split(/\s+/).filter(Boolean).length };
+      },
+    },
+    {
+      // Started by its schedule: a cron expression in UTC, here every day at 01:30.
+      name: 'howto.jobs.nightly',
+      schedule: '30 1 * * *',
+      retry: { limit: 1, delaySeconds: 300 },
+      timeoutSeconds: 600,
+      handler: async (job, ctx) => {
+        // Long work checks the signal: it is aborted at the time limit and at shutdown.
+        if (job.signal.aborted) return;
+        ctx.log.info('nightly run');
+      },
+    },
+  ],
+  services: (ctx) => ({
+    countWords: (text) => ctx.jobs.enqueue('howto.jobs.count-words', { text }),
+  }),
+});
+```
+
+The test starts the workers, queues a count and waits for the run to appear in the job history with its result:
+
+```ts title="modules/howto-jobs/module.test.ts" sample="howto-jobs"
+import { createKernel, createLogger, listJobRuns, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { sql } from 'drizzle-orm';
+import { afterAll, expect, it, vi } from 'vitest';
+import jobs from './module.ts';
+import jobsPackage from './package.json' with { type: 'json' };
+import type { JobsService } from './public.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+it('runs a queued job, keeps its result, and stores the schedule of the other', async () => {
+  const kernel = createKernel({
+    profile: { name: 'howto', modules: ['howto.jobs'] },
+    sources: [{ manifest: jobs, packageJson: jobsPackage }],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+    jobs: { pollingIntervalSeconds: 0.5, cronIntervalSeconds: 1 },
+  });
+  await kernel.start();
+  await kernel.startWorkers(); // jobs run only where the workers run
+  const service = kernel.services.get('howto.jobs') as JobsService;
+
+  const jobId = await service.countWords('services, indicators and their values');
+  await vi.waitFor(
+    async () => {
+      const [run] = await listJobRuns(kernel.db, {
+        jobName: 'howto.jobs.count-words',
+        status: 'succeeded',
+      });
+      expect(run?.jobId).toBe(jobId);
+      expect(run?.result).toEqual({ words: 5 });
+    },
+    { timeout: 20_000, interval: 250 },
+  );
+
+  const schedules = await kernel.db.execute<{ name: string; cron: string }>(
+    sql`select name, cron from pgboss.schedule`,
+  );
+  expect(schedules.rows).toEqual([{ name: 'howto.jobs.nightly', cron: '30 1 * * *' }]);
+  await kernel.stop();
+}, 30_000);
+```
+
+```sh sample="howto-jobs"
+pnpm install
+pnpm test --filter @scorpion/howto-jobs
+```
+
+## Rules and pitfalls
+
+- **Jobs run only where the workers run**: in the web process with `WORKER_MODE=inline`, or in `scorpion worker`. `enqueue` works from any process.
+- **A handler can run again** after a failure or a crash. Make it safe to repeat.
+- **A handler has no actor.** It calls the module's services like any other entry point. To reach your own service from a handler, keep it in a variable that `services` fills, as [the tutorial](/developer/module-authoring/build-a-module/#stage-3-an-event-a-job-and-a-registry-contribution) does.
+- **Honour `job.signal`** in long work. It is aborted at the time limit and when a shutdown takes too long.
+- **Return numbers and flags, never names, addresses or ids of people.** The result is kept and shown.
+- A schedule you remove from the manifest is removed from the database at the next start.
+
+## Reference links
+
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#jobs), "Jobs".
+- [ADR-0024](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0024-kernel-maintenance-job-results-and-export.md): the result of a job.
+
+{/*source: scorpion@v0.19.0 packages/kernel/src/manifest.ts (JobDef, JobRun), packages/kernel/README.md ("Jobs") and docs/adr/0024 (JobResult)*/}
