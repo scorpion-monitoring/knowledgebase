@@ -1,0 +1,47 @@
+---
+title: Registries
+description: The registries of the kernel and the core modules, with their contributors and entry schema. Generated from the docs export.
+pageType: reference
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The registries that the kernel and the core modules own. The rows are generated from the docs export of Scorpion `v0.19.0`, so they list exactly what that release has. The registries of an optional module belong to that module's section of this knowledge base.
+
+**Contributors** are the modules that add entries, with the number of entries each adds. **Entry** is the JSON Schema of one entry.
+
+## kernel
+
+<GeneratedTable file="registries.json" module="kernel" />
+
+## core.audit
+
+<GeneratedTable file="registries.json" module="core.audit" />
+
+## core.authz
+
+<GeneratedTable file="registries.json" module="core.authz" />
+
+## core.blob
+
+<GeneratedTable file="registries.json" module="core.blob" />
+
+## core.identity
+
+<GeneratedTable file="registries.json" module="core.identity" />
+
+## core.notifications
+
+<GeneratedTable file="registries.json" module="core.notifications" />
+
+## core.settings
+
+<GeneratedTable file="registries.json" module="core.settings" />
+
+## core.ui-shell
+
+<GeneratedTable file="registries.json" module="core.ui-shell" />

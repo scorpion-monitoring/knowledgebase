@@ -1,0 +1,47 @@
+---
+title: Events
+description: The events of the kernel and the core modules, with payload schema and subscribers. Generated from the docs export.
+pageType: reference
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The events that the kernel and the core modules emit. The rows are generated from the docs export of Scorpion `v0.19.0`, so they list exactly what that release has. The events of an optional module belong to that module's section of this knowledge base.
+
+**Payload** is the JSON Schema of the payload, shown as its properties and their types; "none" means the event declares no payload schema. **Subscribers** are the modules that subscribe to the event.
+
+## kernel
+
+<GeneratedTable file="events.json" module="kernel" />
+
+## core.audit
+
+<GeneratedTable file="events.json" module="core.audit" />
+
+## core.authz
+
+<GeneratedTable file="events.json" module="core.authz" />
+
+## core.blob
+
+<GeneratedTable file="events.json" module="core.blob" />
+
+## core.identity
+
+<GeneratedTable file="events.json" module="core.identity" />
+
+## core.notifications
+
+<GeneratedTable file="events.json" module="core.notifications" />
+
+## core.settings
+
+<GeneratedTable file="events.json" module="core.settings" />
+
+## core.ui-shell
+
+<GeneratedTable file="events.json" module="core.ui-shell" />

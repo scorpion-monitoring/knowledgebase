@@ -1,0 +1,49 @@
+---
+title: Jobs
+description: The jobs of the kernel and the core modules, with schedule, retries, timeout and data schema. Generated from the docs export.
+pageType: reference
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The jobs that the kernel and the core modules declare. The rows are generated from the docs export of Scorpion `v0.19.0`, so they list exactly what that release has. The jobs of an optional module belong to that module's section of this knowledge base.
+
+**Schedule** is a cron expression in UTC; "none" means the job has no schedule and runs when a module enqueues it. **Retries**, **Retry delay** and **Backoff** are the job's `retry` declaration (`limit`, `delaySeconds`, `backoff`), and **Timeout** is how long the handler may run.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md, "Jobs"*/} **Data** is the JSON Schema of the job's data.
+
+## kernel
+
+<GeneratedTable file="jobs.json" module="kernel" />
+
+## core.audit
+
+<GeneratedTable file="jobs.json" module="core.audit" />
+
+## core.authz
+
+<GeneratedTable file="jobs.json" module="core.authz" />
+
+## core.blob
+
+<GeneratedTable file="jobs.json" module="core.blob" />
+
+## core.identity
+
+<GeneratedTable file="jobs.json" module="core.identity" />
+
+## core.notifications
+
+<GeneratedTable file="jobs.json" module="core.notifications" />
+
+## core.settings
+
+<GeneratedTable file="jobs.json" module="core.settings" />
+
+## core.ui-shell
+
+<GeneratedTable file="jobs.json" module="core.ui-shell" />

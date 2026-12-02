@@ -53,7 +53,11 @@ export const developerPages = {
     'developer/module-authoring/generate-a-profile',
   ] as string[],
   api: [] as string[],
-  reference: [] as string[],
+  reference: [
+    'developer/reference/events',
+    'developer/reference/jobs',
+    'developer/reference/registries',
+  ] as string[],
 };
 /** Extra pages per module directory, besides `index` and `reference` (relative to modules/<dir>/). */
 export const modulePages: Record<string, string[]> = {};
