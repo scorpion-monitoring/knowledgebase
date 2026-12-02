@@ -108,8 +108,9 @@ describe('pnpm new', () => {
       'Reference links',
     ]);
     const nav = read(dir, 'src/data/navigation.ts');
+    // Appended to the section's list, after any page it already holds.
     expect(nav).toMatch(
-      /'module-authoring': \[\s*'developer\/module-authoring\/write-a-migration'/,
+      /'module-authoring': \[[^\]]*'developer\/module-authoring\/write-a-migration'\s*,?\s*\]/,
     );
     // The same key in adminPages is untouched.
     expect(nav).toMatch(/adminPages = \{[^}]*reference: \[\] as string\[\]/);
