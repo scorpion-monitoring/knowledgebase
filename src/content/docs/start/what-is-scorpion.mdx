@@ -1,9 +1,67 @@
 ---
 title: "What is Scorpion"
-description: "What Scorpion is, who uses it and how its modular design works."
+description: "What Scorpion is, who uses it, and how one application built from modules serves different research infrastructures."
 pageType: explanation
 audience: all
-draft: true
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
 ---
 
-This page is filled in KB milestone K2.
+import Term from '@components/Term.astro';
+
+Scorpion is a <Term id="service-registry" /> and <Term id="key-performance-indicator" /> tracker for <Term id="research-infrastructure">research infrastructures</Term> such as de.NBI and NFDI. It is open source under the ISC licence.
+
+## What it is for
+
+A research infrastructure offers many services, run by many providers. It has to know which services exist, who runs them, and how they perform over time. Scorpion keeps that in one place:
+
+- **The registry.** Organisations (service providers and consortia) and their services, with a description, a lifecycle stage, a licence and the people who may change them. Published services form a public catalogue.
+- **KPI tracking.** An administrator defines indicators and groups them into KPI sets. The members of a provider report the values of their services once a month, through a form, a file or the API.
+- **Analysis.** A dashboard shows the values of a service over time, with change, averages, running totals and a volatility score. Reviewers can read yearly figures for a whole consortium.
+- **Publications.** Some instances also list the publications of each service and count their citations.
+
+The words in this list have exact meanings in this knowledge base. The [Scorpion term map](/start/scorpion-terms/) links each Scorpion name to its definition.
+
+## Who uses it
+
+- **Users** sign in, find services, request membership in a provider, and report and read KPI values. Some users are **Reviewers**, who read the evaluation of consortia.
+- **Administrators** run an instance: they approve new accounts, assign roles, and set up indicators, vocabularies and settings.
+- **Developers** extend Scorpion with modules or connect other systems through its public API.
+
+The [knowledge base guide](/start/how-to-use-this-kb/) sends each of them to the right part of this site.
+
+## One application, built from modules
+
+Scorpion is a modular monolith. That means three things.
+
+**One application.** An instance of Scorpion is one application with one database. There are no separate services to install and connect. The only service it needs besides itself is a PostgreSQL database; email and file storage are optional.
+
+**Built from modules.** Inside, the application is split into modules. Each module brings one feature with everything it needs: its own data, screens, permissions and settings. Seven core modules provide what every instance needs, such as accounts, roles, settings, notifications and the audit log. Optional modules add the features above: organisations, services, KPIs, analytics, publications and more.
+
+**Chosen when it is built.** Which optional modules an instance has is decided when its software is built, not while it runs. The list of modules for one kind of deployment is called a profile. An instance built from the `registry` profile, for example, has organisations and services but no KPIs. Adding a module to a running instance means building and installing the software again with another profile. An administrator cannot switch a missing module on in the settings.
+
+```mermaid
+flowchart TB
+  subgraph Instance["One Scorpion instance"]
+    direction TB
+    Optional["Optional modules of its profile<br/>(for example services, KPIs, analytics)"]
+    Core["Seven core modules<br/>(accounts, roles, settings, notifications, audit log, files, web shell)"]
+    Optional --> Core
+  end
+  Instance --> DB[("PostgreSQL database")]
+```
+
+Some optional modules can still be switched off in the settings after they are installed. For example, the module that sends usage statistics to Matomo is in several profiles but does nothing until an administrator turns it on.
+
+## What this means for you
+
+- Two Scorpion instances can look different, because they can have different modules. A page of this knowledge base that needs an optional module says so under its title.
+- To find out which modules your instance has, see [Which modules does my instance have?](/start/which-modules/).
+- To see which modules each profile contains, see [Profiles](/start/profiles/).
+
+{/*source: scorpion@v0.19.0 README.md (service registry and KPI tracker for research infrastructures, modular monolith, profiles, ISC licence)*/}
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Architecture principles": one server and one database, Postgres the only required stateful dependency; A2 build-time composition; "Core modules"; "Plugin modules"; matomo "off until turned on")*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0001-modular-monolith-build-time-composition.md (modules are never loaded at runtime; adding or removing one means rebuilding the image)*/}

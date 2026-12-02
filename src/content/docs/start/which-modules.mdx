@@ -1,9 +1,52 @@
 ---
 title: "Which modules does my instance have?"
-description: "How to find out which optional modules your Scorpion instance runs."
-pageType: explanation
+description: "Find out the profile, the Scorpion version and the modules of the instance you use, on its About page."
+pageType: how-to
 audience: all
-draft: true
+modules: []
+since: v0.14.0
+verifiedAgainst: v0.19.0
 ---
 
-This page is filled in KB milestone K2.
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import ModuleBadge from '@components/ModuleBadge.astro';
+
+Every Scorpion instance has an **About** page. It names the profile the instance was built from, its Scorpion version and the modules it runs. Use it to find out which pages of this knowledge base apply to you.
+
+## Before you start
+
+You need an account on the instance and must be signed in. A visitor who is not signed in is sent to the sign-in page instead.
+
+## Open the About page
+
+<Steps>
+
+1. Sign in to your Scorpion instance.
+
+2. Choose **About** in the main navigation. The page **About this instance** opens.
+
+3. Read the profile and the version. **Profile** is the name of the profile, for example `full`. **Version** is the Scorpion release the instance runs.
+
+4. Read the modules. **Core modules** lists the core modules, which every instance has. **Optional modules** lists the optional modules of this instance. Each row has the module's name (**Module**), its id (**Id**) and its own version.
+
+</Steps>
+
+## Use the result in this knowledge base
+
+A page that needs an optional module shows a badge with the module's name under its title, for example <ModuleBadge id="kpi.ingestion" />. The page applies to your instance if that module is in the **Optional modules** list of your About page.
+
+- Compare a badge with the **Module** column: both show the same name.
+- The [Profiles](/start/profiles/) page shows which modules each profile has. If you know the profile name, you can look it up there too.
+- The version tells you whether this knowledge base matches your instance. This knowledge base describes Scorpion `v0.19.0`. If your instance runs an older release, some pages describe behaviour it does not have yet; see [What's new](/start/whats-new/).
+
+## If something goes wrong
+
+- **There is no About entry in the navigation.** You are not signed in, or your role does not have the permission <Permission id="core.ui-shell.about.read" />. The role User has it by default, but an administrator can take it from a role. Ask your administrator which profile and modules the instance has.
+- **A module is listed, but you do not see its pages.** A module can be installed and switched off in its settings, and most screens also need a role or permission. Ask your administrator.
+
+{/*source: scorpion@v0.19.0 docs/adr/0045-about-page-and-instance-info.md (who may see the page, what it shows)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/messages.ts and ui/routes.ts (About in the main navigation, About this instance, Profile, Version, Core modules, Optional modules, Module, Id)*/}
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/about.spec.ts (plain user sees the page through the main navigation; a visitor is sent to sign in)*/}
