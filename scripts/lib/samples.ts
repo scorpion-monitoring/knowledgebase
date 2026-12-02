@@ -10,7 +10,17 @@
 // Every fence in a runnable language on a developer page must belong to a group (`checkSamples`).
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frontmatterOf, listPages } from '../../src/data/pages';
@@ -246,20 +256,40 @@ function runCommand(dir: string, script: string, timeoutMs: number, log: (l: str
   });
 }
 
-function killGroup(child: ChildProcess): void {
-  if (child.pid === undefined || child.exitCode !== null) return;
+const groupAlive = (pid: number) => {
   try {
-    process.kill(-child.pid, 'SIGTERM');
+    process.kill(-pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid === undefined) return;
+  try {
+    process.kill(-child.pid, signal);
   } catch {
     /* already gone */
   }
-  setTimeout(() => {
-    try {
-      process.kill(-child.pid!, 'SIGKILL');
-    } catch {
-      /* already gone */
-    }
-  }, 10_000).unref();
+}
+
+/** Stops a command's whole process group and waits until it is gone (SIGKILL after `graceMs`). */
+async function stopGroup(child: ChildProcess, graceMs = 15_000): Promise<void> {
+  if (child.pid === undefined) return;
+  const pid = child.pid;
+  signalGroup(child, 'SIGTERM');
+  const end = Date.now() + graceMs;
+  while (groupAlive(pid) && Date.now() < end) await new Promise((r) => setTimeout(r, 250));
+  if (!groupAlive(pid)) return;
+  signalGroup(child, 'SIGKILL');
+  const hardEnd = Date.now() + 5_000;
+  while (groupAlive(pid) && Date.now() < hardEnd) await new Promise((r) => setTimeout(r, 250));
+}
+
+function killGroup(child: ChildProcess): void {
+  signalGroup(child, 'SIGTERM');
+  setTimeout(() => signalGroup(child, 'SIGKILL'), 10_000).unref();
 }
 
 async function waitForUrl(url: string, ms: number, alive: () => boolean): Promise<boolean> {
@@ -300,11 +330,15 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
       }
       log(`  $ ${step.script.split('\n').join('\n  $ ')}`);
       if (step.background) {
+        // The output goes to a file, so a failure can show what the command said.
+        const logFile = join(mkdtempSync(join(tmpdir(), 'kb-sample-')), 'background.log');
+        const out = openSync(logFile, 'a');
         const child = spawn('bash', ['-euo', 'pipefail', '-c', step.script], {
           cwd: dir,
           detached: true,
-          stdio: 'ignore',
+          stdio: ['ignore', out, out],
         });
+        closeSync(out);
         background.push(child);
         if (step.waitFor) {
           const up = await waitForUrl(
@@ -312,7 +346,15 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
             options.waitMs ?? 300_000,
             () => child.exitCode === null,
           );
-          if (!up) return fail(step.line, `${step.waitFor} did not answer`);
+          if (!up) {
+            const tail = readFileSync(logFile, 'utf8').split('\n').slice(-40).join('\n');
+            const state =
+              child.exitCode === null ? 'still running' : `exited with ${child.exitCode}`;
+            return fail(
+              step.line,
+              `${step.waitFor} did not answer (the command ${state})\n${tail}`,
+            );
+          }
         }
         continue;
       }
@@ -326,9 +368,8 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
     }
     return { group: group.name, ok: true };
   } finally {
-    for (const child of background) killGroup(child);
-    // Give background processes a moment to let go of their files before the reset.
-    if (background.length > 0) await new Promise((r) => setTimeout(r, 2_000));
+    // Wait until every background process has gone, so that the next group finds its ports free.
+    await Promise.all(background.map((child) => stopGroup(child)));
     reset(dir, created);
   }
 }
