@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-content.ts"]],"expect":"fail","message":"admin/operate/install.mdx:12: a `sh` code block on this page must be a tested sample"}

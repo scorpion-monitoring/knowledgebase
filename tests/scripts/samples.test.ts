@@ -109,6 +109,7 @@ describe('runGroup', () => {
       {
         name: 'ok',
         page,
+        workdir: 'scorpion',
         steps: [
           {
             kind: 'file',
@@ -137,6 +138,7 @@ describe('runGroup', () => {
       {
         name: 'clone',
         page,
+        workdir: 'scorpion',
         steps: [
           {
             kind: 'command',
@@ -157,6 +159,7 @@ describe('runGroup', () => {
       {
         name: 'broken',
         page,
+        workdir: 'scorpion',
         steps: [
           {
             kind: 'file',
@@ -185,6 +188,7 @@ describe('runGroup', () => {
       {
         name: 'bg',
         page,
+        workdir: 'scorpion',
         steps: [
           {
             kind: 'command',
@@ -214,6 +218,7 @@ describe('runGroup with a background command that dies', () => {
       {
         name: 'dies',
         page: 'src/content/docs/developer/a.mdx',
+        workdir: 'scorpion',
         steps: [
           {
             kind: 'command',
@@ -233,6 +238,88 @@ describe('runGroup with a background command that dies', () => {
     );
     expect(result.failure).toMatch(/port 3000 is already in use/);
   }, 20_000);
+});
+
+describe('administrator samples (ADR-0007 amendment)', () => {
+  it('requires samples on the install page only, and collects samples on other admin pages', () => {
+    const root = site({
+      'admin/operate/install.mdx':
+        fm() +
+        fence('yaml', 'title="compose.yaml" sample="install"', 'services: {}') +
+        fence('sh', 'sample="install"', 'docker compose config') +
+        fence('sh', 'sample="install" cleanup', 'docker compose down') +
+        fence('sh', '', 'echo not a sample'),
+      'admin/operate/proxy.mdx': fm() + fence('sh', '', 'echo checked by hand'),
+      'admin/operate/worker.mdx':
+        fm() + fence('sh', 'sample="worker"', 'true') + fence('yaml', '', 'a: 1'),
+    });
+    const { groups, problems } = collectSamples(root);
+    expect(problems.map((p) => p.file)).toEqual(['src/content/docs/admin/operate/install.mdx:16']);
+    expect(problems[0]!.message).toMatch(/must be a tested sample/);
+    const install = groups.find((g) => g.name === 'install')!;
+    expect(install.workdir).toBe('empty');
+    expect(install.steps.map((s) => s.kind === 'command' && s.cleanup)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(groups.find((g) => g.name === 'worker')!.workdir).toBe('empty');
+  });
+  it('does not count a cleanup step as the command that tests the group', () => {
+    const root = site({
+      'admin/operate/install.mdx': fm() + fence('sh', 'sample="install" cleanup', 'true'),
+    });
+    expect(collectSamples(root).problems[0]!.message).toMatch(/runs nothing/);
+  });
+  it('runs in a new empty directory, runs cleanup after a failure and removes the directory', async () => {
+    const marker = join(mkdtempSync(join(tmpdir(), 'kb-cleanup-')), 'ran');
+    const result = await runGroup(
+      {
+        name: 'admin',
+        page: 'src/content/docs/admin/operate/install.mdx',
+        workdir: 'empty',
+        steps: [
+          { kind: 'file', path: 'compose.yaml', content: 'services: {}\n', line: 1 },
+          {
+            kind: 'command',
+            script: `test "$(ls)" = compose.yaml\npwd > ${JSON.stringify(marker)}`,
+            background: false,
+            line: 2,
+          },
+          {
+            kind: 'command',
+            script: `echo cleaned >> ${JSON.stringify(marker)}`,
+            background: false,
+            cleanup: true,
+            line: 3,
+          },
+          { kind: 'command', script: 'exit 4', background: false, line: 4 },
+        ],
+      },
+      { scorpion: '/nonexistent' },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.failure).toMatch(/install\.mdx:4: exit code 4/);
+    const [workdir, cleaned] = readFileSync(marker, 'utf8').trim().split('\n');
+    expect(cleaned).toBe('cleaned');
+    expect(existsSync(workdir!)).toBe(false);
+  });
+  it('fails a group that passed when its cleanup fails', async () => {
+    const result = await runGroup(
+      {
+        name: 'admin',
+        page: 'src/content/docs/admin/operate/install.mdx',
+        workdir: 'empty',
+        steps: [
+          { kind: 'command', script: 'exit 5', background: false, cleanup: true, line: 7 },
+          { kind: 'command', script: 'true', background: false, line: 8 },
+        ],
+      },
+      { scorpion: '/nonexistent' },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.failure).toMatch(/install\.mdx:7: cleanup exit code 5/);
+  });
 });
 
 describe('runSamples', () => {
