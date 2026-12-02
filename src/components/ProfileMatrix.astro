@@ -26,6 +26,9 @@ const word = { included: 'included', optional: 'optional' } as const;
           <th scope="col">
             <code>{p.name}</code>
             {p.status === 'planned' && <span class="kb-planned"> (planned)</span>}
+            {p.status === 'exists' && !p.publishedImage && (
+              <span class="kb-planned"> (no published image)</span>
+            )}
           </th>
         ))}
       </tr>

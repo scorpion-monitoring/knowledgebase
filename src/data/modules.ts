@@ -1,9 +1,10 @@
-// HAND-MAINTAINED. Source: scorpion@v0.13.0 docs/architecture.md ("Core modules", "Plugin modules"),
-// profiles/*.ts and each released module's package.json (workspace dependencies).
+// HAND-MAINTAINED. Source: scorpion@v0.19.0 each module's manifest (`id`, `displayName`, dependencies) and
+// docs/architecture.md ("Core modules", "Plugin modules"), cross-checked against the v0.19.0 docs export
+// (modules.json: `firstRelease`, `dependencies`). `name` is the manifest's `displayName`, which the About page shows.
 // `dependsOn` lists only the other modules a module needs among those named here; core dependencies
 // of optional modules are implied. For modules not yet released, `dependsOn` follows the "Listens to"
 // column of architecture.md and is marked `released: false`.
-// To be replaced by generated data in K3 (`pnpm sync`).
+// To be replaced by generated data (`pnpm sync`) in the pull request after the v0.19.0 bump.
 
 export type ModuleKind = 'core' | 'optional';
 
@@ -52,25 +53,32 @@ function mod(
 }
 
 export const modules = [
-  mod('core.authz', 'Authorisation', 'core', []),
-  mod('core.settings', 'Settings', 'core', ['core.authz']),
-  mod('core.blob', 'Files', 'core', ['core.authz', 'core.settings']),
-  mod('core.notifications', 'Notifications', 'core', ['core.authz', 'core.settings']),
-  mod('core.identity', 'Identity', 'core', [
-    'core.authz',
-    'core.blob',
-    'core.notifications',
-    'core.settings',
-  ]),
-  mod('core.audit', 'Audit', 'core', ['core.authz', 'core.identity', 'core.settings']),
-  mod('core.ui-shell', 'User interface shell', 'core', ['core.authz', 'core.settings']),
+  mod('core.authz', 'Authorisation', 'core', [], 'v0.4.0'),
+  mod('core.settings', 'Settings', 'core', ['core.authz'], 'v0.4.0'),
+  mod('core.blob', 'Blob store', 'core', ['core.authz', 'core.settings'], 'v0.4.0'),
+  mod('core.notifications', 'Notifications', 'core', ['core.authz', 'core.settings'], 'v0.5.0'),
+  mod(
+    'core.identity',
+    'Identity',
+    'core',
+    ['core.authz', 'core.blob', 'core.notifications', 'core.settings'],
+    'v0.3.0',
+  ),
+  mod(
+    'core.audit',
+    'Audit log',
+    'core',
+    ['core.authz', 'core.identity', 'core.settings'],
+    'v0.5.0',
+  ),
+  mod('core.ui-shell', 'Web shell', 'core', ['core.authz', 'core.settings'], 'v0.7.0'),
   mod('registry.organisations', 'Organisations', 'optional', [], 'v0.8.0'),
   mod('registry.services', 'Services', 'optional', ['registry.organisations'], 'v0.9.0'),
   mod('public-api', 'Public API', 'optional', [], 'v0.10.0'),
   mod('kpi.framework', 'KPI framework', 'optional', ['registry.services'], 'v0.11.0'),
   mod(
     'kpi.ingestion',
-    'KPI ingestion',
+    'KPI data submission',
     'optional',
     ['kpi.framework', 'registry.organisations', 'registry.services'],
     'v0.12.0',
@@ -82,10 +90,29 @@ export const modules = [
     ['kpi.framework', 'kpi.ingestion', 'registry.services'],
     'v0.13.0',
   ),
-  mod('kpi.impact', 'KPI impact', 'optional', ['kpi.ingestion']),
+  mod(
+    'kpi.impact',
+    'KPI impact',
+    'optional',
+    [
+      'kpi.analytics',
+      'kpi.framework',
+      'kpi.ingestion',
+      'registry.organisations',
+      'registry.services',
+    ],
+    'v0.15.0',
+  ),
+  mod('matomo', 'Usage statistics (Matomo)', 'optional', [], 'v0.17.0'),
+  mod(
+    'bibliometrics',
+    'Publications and citations',
+    'optional',
+    ['kpi.framework', 'kpi.ingestion', 'registry.services'],
+    'v0.19.0',
+  ),
   mod('maturity', 'Maturity', 'optional', []),
   mod('onboarding', 'Onboarding', 'optional', ['registry.services', 'maturity']),
-  mod('bibliometrics', 'Bibliometrics', 'optional', ['registry.services']),
   mod('network-graph', 'Network graph', 'optional', []),
   mod('announcements', 'Announcements', 'optional', []),
   mod('backup', 'Backup', 'optional', []),

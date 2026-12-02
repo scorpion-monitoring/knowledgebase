@@ -12,9 +12,9 @@ import { buildSidebar } from '../../src/data/navigation';
 const unique = (xs: string[]) => new Set(xs).size === xs.length;
 
 describe('modules', () => {
-  it('has seven core and thirteen optional modules', () => {
+  it('has seven core and fourteen optional modules', () => {
     expect(coreModules).toHaveLength(7);
-    expect(optionalModules).toHaveLength(13);
+    expect(optionalModules).toHaveLength(14);
   });
   it('has unique ids and directories derived from the id', () => {
     expect(unique(modules.map((m) => m.id))).toBe(true);
@@ -32,16 +32,38 @@ describe('modules', () => {
 });
 
 describe('profiles', () => {
-  it('has core-only, registry and full as existing and two planned profiles', () => {
+  it('has five existing and two planned profiles', () => {
     expect(profiles.filter((p) => p.status === 'exists').map((p) => p.id)).toEqual([
-      'core-only',
-      'registry',
       'full',
+      'denbi',
+      'nfdi',
+      'registry',
+      'core-only',
     ]);
     expect(profiles.filter((p) => p.status === 'planned').map((p) => p.id)).toEqual([
       'nfdi-onboarding',
       'kpi-tracker',
     ]);
+  });
+  it('has denbi and nfdi as full without bibliometrics (ADR-0058)', () => {
+    const full = profiles.find((p) => p.id === 'full')!;
+    const { bibliometrics, ...rest } = full.modules;
+    expect(bibliometrics).toBe('included');
+    for (const id of ['denbi', 'nfdi']) {
+      expect(profiles.find((p) => p.id === id)!.modules).toEqual(rest);
+    }
+  });
+  it('lists only released modules in existing profiles', () => {
+    for (const p of profiles.filter((x) => x.status === 'exists')) {
+      for (const id of Object.keys(p.modules)) {
+        expect(modules.find((m) => m.id === id)?.released, `${p.id} ${id}`).toBe(true);
+      }
+    }
+  });
+  it('publishes no image for planned profiles', () => {
+    for (const p of profiles.filter((x) => x.status === 'planned')) {
+      expect(p.publishedImage, p.id).toBe(false);
+    }
   });
   it('includes every core module in every profile', () => {
     for (const p of profiles) {

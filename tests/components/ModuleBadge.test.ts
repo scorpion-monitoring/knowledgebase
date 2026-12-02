@@ -5,7 +5,7 @@ import { render } from './helpers';
 describe('ModuleBadge', () => {
   it('shows the module name', async () => {
     const html = await render(ModuleBadge, { props: { id: 'kpi.ingestion' } });
-    expect(html).toContain('KPI ingestion');
+    expect(html).toContain('KPI data submission');
     expect(html).toContain('data-module="kpi.ingestion"');
   });
   it('is a plain badge while the router page is a draft (production) or missing', async () => {
