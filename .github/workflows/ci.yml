@@ -65,7 +65,8 @@ jobs:
         if: steps.list.outputs.count != '0'
         # Samples are what a developer types on their own machine, where pnpm does not freeze the
         # lockfile. In CI it does by default, and `PROFILE=<other> pnpm dev` must update it. A
-        # sample that wants a frozen install says so (`pnpm install --frozen-lockfile`).
+        # sample that wants a frozen install says so (`pnpm install --frozen-lockfile`). `pnpm exec`,
+        # not `pnpm samples`: `pnpm run` blanks npm_config_frozen_lockfile for the processes it starts.
         env:
           npm_config_frozen_lockfile: 'false'
-        run: pnpm samples --scorpion scorpion
+        run: pnpm exec tsx scripts/samples.ts --scorpion scorpion
