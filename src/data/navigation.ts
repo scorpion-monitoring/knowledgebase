@@ -19,6 +19,7 @@ export const adminPages = {
     'admin/operate/deployment',
     'admin/operate/install',
     'admin/operate/configuration',
+    'admin/operate/reverse-proxy',
   ] as string[],
   administer: [] as string[],
   reference: [
