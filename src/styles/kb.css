@@ -68,3 +68,128 @@ a.kb-badge:hover {
 :root[data-theme='dark'] svg[id^='mermaid-'] {
   filter: invert(0.9) hue-rotate(180deg);
 }
+
+/* Generated reference tables (<GeneratedTable>). Each row has an anchor; the id cell links to it. */
+.kb-generated tr:target {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -2px;
+  background: var(--sl-color-accent-low);
+}
+.kb-generated tr {
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+}
+.kb-generated td {
+  vertical-align: top;
+}
+.kb-generated code.kb-pattern {
+  overflow-wrap: anywhere;
+}
+.kb-generated a.kb-row-link {
+  text-decoration: none;
+}
+.kb-generated ul,
+.kb-generated ol {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.1rem;
+}
+.kb-generated li + li {
+  margin-top: 0.125rem;
+}
+.kb-none,
+.kb-generated-empty {
+  color: var(--sl-color-gray-3);
+}
+/* Card layout: the same table, but each row is a box with the id as its heading and one labelled
+   line per column. Used for rows with long or nested cells, which do not fit the content column. At
+   phone width every generated table uses it. */
+.sl-markdown-content table.kb-generated--cards {
+  display: block;
+  border: 0;
+  overflow: visible;
+}
+.kb-generated--cards thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.kb-generated--cards tbody,
+.kb-generated--cards tr {
+  display: block;
+}
+.kb-generated--cards tr {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+}
+.sl-markdown-content .kb-generated--cards td {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  border: 0;
+  padding: 0.25rem 0;
+}
+.kb-generated--cards td::before {
+  content: attr(data-label);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+.sl-markdown-content .kb-generated--cards td.kb-id-cell {
+  display: block;
+  font-size: var(--sl-text-lg);
+  padding-bottom: 0.5rem;
+}
+.kb-generated--cards td.kb-id-cell::before,
+.kb-generated--cards td.kb-empty-cell {
+  display: none;
+}
+.kb-generated .kb-cell > ul:first-child,
+.kb-generated .kb-cell > ol:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 50rem) {
+  .sl-markdown-content table.kb-generated {
+    display: block;
+    border: 0;
+  }
+  .kb-generated thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .kb-generated tbody,
+  .kb-generated tr {
+    display: block;
+  }
+  .kb-generated tr {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .sl-markdown-content .kb-generated td,
+  .sl-markdown-content .kb-generated--cards td {
+    display: block;
+    border: 0;
+    padding: 0.25rem 0;
+  }
+  .kb-generated td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+  }
+  .kb-generated td.kb-id-cell::before,
+  .kb-generated td.kb-empty-cell {
+    display: none;
+  }
+}

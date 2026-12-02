@@ -1,14 +1,51 @@
 ---
 import { readGenerated } from '../lib/generated';
+import {
+  anchorOf,
+  formatCell,
+  kindOfFile,
+  kinds,
+  moduleFilter,
+  resolveColumns,
+  type FormatName,
+  type Layout,
+} from '../lib/reference';
 
 interface Props {
   /** File name inside src/data/generated/, a JSON array of objects. */
   file: string;
-  columns?: { key: string; label: string }[];
+  /**
+   * Columns to show, in order. A key alone takes the label and format defined for that file in
+   * src/lib/reference.ts; an object can set `label` and `format`. Default: the file's columns.
+   */
+  columns?: (string | { key: string; label?: string; format?: FormatName })[];
+  /** Only rows of these modules (`module`, or `owner` for registries). `core.*`: the core modules. */
+  module?: string | string[];
+  /**
+   * `cards`: each row is a box with the id as its heading and one labelled line per column, for rows
+   * with long or nested cells. `table`: a plain table. Default: the file's layout, else `table`.
+   */
+  layout?: Layout;
 }
-const { file, columns } = Astro.props;
-const rows = readGenerated(file);
-const cols = columns ?? Object.keys(rows?.[0] ?? {}).map((key) => ({ key, label: key }));
+const { file, columns, module, layout } = Astro.props;
+const where = `<GeneratedTable file="${file}">`;
+const all = readGenerated(file);
+const kind = kindOfFile(file);
+const keep = moduleFilter(module, where);
+const rows = all?.filter(keep);
+const cols = resolveColumns(kind, rows ?? [], columns);
+const def = kind ? kinds[kind] : undefined;
+const cards = (layout ?? def?.layout ?? 'table') === 'cards';
+
+const anchors = new Set<string>();
+const anchorFor = (row: Record<string, unknown>) => {
+  if (!def) return undefined;
+  const a = anchorOf(def.idOf(row));
+  if (anchors.has(a)) throw new Error(`${where}: two rows have the anchor #${a}.`);
+  anchors.add(a);
+  return a;
+};
+const filterText = Array.isArray(module) ? module.join(', ') : module;
 ---
 
 {rows === undefined ? (
@@ -23,8 +60,18 @@ const cols = columns ?? Object.keys(rows?.[0] ?? {}).map((key) => ({ key, label:
       </p>
     </div>
   </aside>
+) : rows.length === 0 ? (
+  <p class="kb-generated-empty">
+    {filterText ? (
+      <>
+        <code>{filterText}</code> has no {def?.noun ?? 'entries'} in this release.
+      </>
+    ) : (
+      <>This release has no {def?.noun ?? 'entries'}.</>
+    )}
+  </p>
 ) : (
-  <table class="kb-generated">
+  <table class:list={['kb-generated', { 'kb-generated--cards': cards }]}>
     <thead>
       <tr>
         {cols.map((c) => (
@@ -33,13 +80,24 @@ const cols = columns ?? Object.keys(rows?.[0] ?? {}).map((key) => ({ key, label:
       </tr>
     </thead>
     <tbody>
-      {rows.map((r) => (
-        <tr>
-          {cols.map((c) => (
-            <td>{String(r[c.key] ?? '')}</td>
-          ))}
-        </tr>
-      ))}
+      {rows.map((r) => {
+        const anchor = anchorFor(r);
+        return (
+          <tr id={anchor}>
+            {cols.map((c) =>
+              anchor && c.key === def?.idColumn ? (
+                <td class="kb-id-cell" data-label={c.label}>
+                  <a class="kb-row-link" href={`#${anchor}`} set:html={formatCell(c, r)} />
+                </td>
+              ) : (
+                <td class:list={{ 'kb-empty-cell': formatCell(c, r) === '' }} data-label={c.label}>
+                  <div class="kb-cell" set:html={formatCell(c, r)} />
+                </td>
+              ),
+            )}
+          </tr>
+        );
+      })}
     </tbody>
   </table>
 )}
