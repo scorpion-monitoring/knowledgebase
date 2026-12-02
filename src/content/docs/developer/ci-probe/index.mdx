@@ -1,0 +1,19 @@
+---
+title: CI probe
+description: Temporary page that proves the samples job; reverted in the next commit.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+```json title="modules/kb-probe/package.json" sample="ci-probe"
+{ "name": "@scorpion/kb-probe", "private": true }
+```
+
+```sh sample="ci-probe"
+test -f modules/kb-probe/package.json
+pnpm scorpion profile:generate full --check
+pnpm test --filter @scorpion/kernel src/guide-example.test.ts
+```
