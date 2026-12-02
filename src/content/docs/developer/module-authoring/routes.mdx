@@ -1,0 +1,243 @@
+---
+title: Define routes with createRoute()
+description: Declare Scorpion API routes with Zod schemas and a permission, register them, and keep their handlers thin.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Make a service of your module reachable over HTTP. Every route is declared once with `createRoute()` from `@scorpion/contracts`. The same declaration validates the request, describes the route in the API documentation, and states who may call it.
+
+## How it works
+
+- `createRoute({ method, path, permission, request, responses })`. Path parameters are written `{id}`. `request` holds Zod schemas for `params`, `query` and `body`; invalid input is answered with 422 before the handler runs.
+- **Every route declares its access**: a `permission` of its own module, or `public: true` with a `publicReason`. A route without either is a type error, and the kernel refuses it at start-up ([Deny by default](/developer/architecture/deny-by-default/)).
+- In the manifest, `routes(r)` registers the routes: `r.internal(route, handler)` under `/api/internal` for the web app, `r.public('v1', route, handler)` under `/api/v1` for the public API. `r.service<T>()` gives the handlers the module's own service.
+- Lists use `paginationQuery()`, `listEnvelope(item)` and `paginate(query, total, items)`: 0-based pages, `pageSize` at most 100, and the envelope `{ metadata, result }`.
+- Services throw the domain errors of `@scorpion/contracts` (`NotFound`, `Conflict`, `Forbidden`, `Invalid`, `Unauthorized`); the error mapper turns them into problem details with the right status.
+
+## Example
+
+```json title="modules/howto-routes/package.json" sample="howto-routes"
+{
+  "name": "@scorpion/howto-routes",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-routes/public.ts" sample="howto-routes"
+export interface Facility {
+  id: string;
+  name: string;
+}
+
+export interface FacilitiesService {
+  list(page: number, pageSize: number): { facilities: Facility[]; total: number };
+  /** Throws NotFound for an unknown id. */
+  get(id: string): Facility;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.routes': FacilitiesService;
+  }
+}
+```
+
+```ts title="modules/howto-routes/module.ts" sample="howto-routes"
+import {
+  createRoute,
+  listEnvelope,
+  NotFound,
+  paginate,
+  paginationQuery,
+  z,
+  type AppEnv,
+  type RouteHandler,
+} from '@scorpion/contracts';
+import { defineModule } from '@scorpion/kernel';
+import type { Facility, FacilitiesService } from './public.ts';
+
+const READ = 'howto.routes.facility.read';
+
+const facilitySchema = z.object({ id: z.string(), name: z.string() });
+
+// A list: 0-based pages, `pageSize` at most 100, the envelope { metadata, result }.
+const listFacilities = createRoute({
+  method: 'get',
+  path: '/howto/facilities',
+  permission: READ,
+  request: { query: paginationQuery() },
+  responses: {
+    200: {
+      description: 'A page of facilities, by name.',
+      content: { 'application/json': { schema: listEnvelope(facilitySchema) } },
+    },
+  },
+});
+
+// One item by id. An unknown id is a 404 problem, raised by the service as NotFound.
+const getFacility = createRoute({
+  method: 'get',
+  path: '/howto/facilities/{id}',
+  permission: READ,
+  request: { params: z.object({ id: z.string().max(64) }) },
+  responses: {
+    200: {
+      description: 'The facility.',
+      content: { 'application/json': { schema: facilitySchema } },
+    },
+    404: { description: 'No facility has this id.' },
+  },
+});
+
+// A public route needs a reason that a reviewer can check.
+const status = createRoute({
+  method: 'get',
+  path: '/howto/status',
+  public: true,
+  publicReason: 'A health probe for the facilities list; it returns no data.',
+  responses: {
+    200: {
+      description: 'The module answers.',
+      content: { 'application/json': { schema: z.object({ ok: z.boolean() }) } },
+    },
+  },
+});
+
+const facilities: Facility[] = [
+  { id: 'f1', name: 'Bioimaging core' },
+  { id: 'f2', name: 'Plant phenotyping' },
+  { id: 'f3', name: 'Sequencing centre' },
+];
+
+export default defineModule<FacilitiesService>({
+  id: 'howto.routes',
+  version: '0.1.0',
+  permissions: { [READ]: { description: 'Read the facilities' } },
+  services: () => ({
+    list: (page, pageSize) => ({
+      facilities: facilities.slice(page * pageSize, (page + 1) * pageSize),
+      total: facilities.length,
+    }),
+    get: (id) => {
+      const found = facilities.find((f) => f.id === id);
+      if (!found) throw new NotFound(`No facility has the id ${id}.`);
+      return found;
+    },
+  }),
+  routes: (r) => {
+    const service = r.service<FacilitiesService>();
+    r.internal(listFacilities, ((c) => {
+      const query = c.req.valid('query');
+      const { facilities: page, total } = service.list(query.page, query.pageSize);
+      return c.json(paginate(query, total, page), 200);
+    }) satisfies RouteHandler<typeof listFacilities, AppEnv>);
+    r.internal(getFacility, ((c) => {
+      return c.json(service.get(c.req.valid('param').id), 200);
+    }) satisfies RouteHandler<typeof getFacility, AppEnv>);
+    r.internal(status, ((c) => c.json({ ok: true }, 200)) satisfies RouteHandler<
+      typeof status,
+      AppEnv
+    >);
+  },
+});
+```
+
+The test checks how the routes were registered and that the kernel refuses a route without a permission:
+
+```ts title="modules/howto-routes/module.test.ts" sample="howto-routes"
+import { createRoute, NotFound, z } from '@scorpion/contracts';
+import { createKernel, createLogger, defineModule, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { afterAll, expect, it } from 'vitest';
+import routes from './module.ts';
+import routesPackage from './package.json' with { type: 'json' };
+import type { FacilitiesService } from './public.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+const kernelWith = async (manifest: typeof routes) =>
+  createKernel({
+    profile: { name: 'howto', modules: ['howto.routes'] },
+    sources: [{ manifest, packageJson: routesPackage }],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+
+it('registers each route with its permission, or as public', async () => {
+  const kernel = await kernelWith(routes);
+  await kernel.start();
+  expect(
+    kernel.routes.map(
+      (r) => `${r.surface} ${r.route.method} ${r.route.path} ${r.route.permission ?? 'public'}`,
+    ),
+  ).toEqual([
+    'internal get /howto/facilities howto.routes.facility.read',
+    'internal get /howto/facilities/{id} howto.routes.facility.read',
+    'internal get /howto/status public',
+  ]);
+  const service = kernel.services.get('howto.routes') as FacilitiesService;
+  expect(() => service.get('nope')).toThrow(NotFound);
+  await kernel.stop();
+});
+
+it('does not start with a route that declares no permission', async () => {
+  const unprotected = createRoute({
+    method: 'get',
+    path: '/howto/secret',
+    responses: { 200: { description: 'Anything.', content: { 'application/json': { schema: z.object({}) } } } },
+  } as never);
+  const broken = defineModule({
+    id: 'howto.routes',
+    version: '0.1.0',
+    routes: (r) => r.internal(unprotected, ((c: { json: (b: object) => Response }) => c.json({})) as never),
+  });
+  const kernel = await kernelWith(broken as typeof routes);
+  await expect(kernel.start()).rejects.toThrow(
+    /GET \/howto\/secret needs a permission \(or public: true with a publicReason\)/,
+  );
+});
+```
+
+```sh sample="howto-routes"
+pnpm install
+pnpm test --filter @scorpion/howto-routes
+```
+
+## Rules and pitfalls
+
+- **Keep handlers thin**: take the validated input, call one service method, map the result. Rules in a handler are missed by every other entry point.
+- **A route permission is not the whole check** for an action on one resource. The service checks again with the resource ([Deny by default](/developer/architecture/deny-by-default/#why-the-service-checks-again)).
+- **A permission id must belong to the module** that registers the route, and every method and path may be registered once.
+- **The request body is limited to 1 MiB.** An upload route raises its own limit with `maxBodyBytes` in `createRoute()`.
+- **The public API only grows.** A route under `r.public('v1', …)` may gain fields, never lose or narrow them; Scorpion's `pnpm openapi:diff` fails a breaking change.
+- Add `audit: true` to `createRoute()` for a route whose calls belong in the audit log.
+
+## Reference links
+
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#routes), "Routes" and "Audit".
+- [ADR-0005](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0005-deny-by-default-before-authz.md): every route declares its access.
+- [ADR-0037](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0037-public-api.md): the public API.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Routes", "Audit"), packages/contracts/src/index.ts (createRoute, listEnvelope, paginationQuery, paginate, domain errors), CLAUDE.md ("API rules")*/}

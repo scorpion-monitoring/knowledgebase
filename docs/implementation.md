@@ -92,7 +92,7 @@ A milestone is **done** when all its pull requests are done, its acceptance crit
 |---|---|---|---|---|
 | K0 | Site bootstrap, tooling, information architecture skeleton | S | none | none |
 | K1 | Terminology section | M | K0 | none |
-| K2 | Start here + developer guide: kernel and module authoring | M | K0 | v0.2.0 (M1): **released**, write against `v0.19.0` |
+| K2 | Start here + developer guide: kernel and module authoring | M | K0 | v0.2.0 (M1): **released**, written against `v0.19.0`; **done** with the last K2 pull request (2026-12-02) |
 | K3 | Core guides: identity, access, settings, operations | L | K1, K2 | Gate 1 (M2–M5): **conditionally passed**, released in `v0.3.0`–`v0.7.0`; R1–R5 released in `v0.14.0` |
 | K4 | Registry: organisations, services, public API | M | K3 | Gate 2 (M6–M8): **passed**, released in `v0.8.0`–`v0.10.0` |
 | K5a | KPIs, part 1: framework, ingestion, analytics | L | K4 | M9–M11: **released** in `v0.11.0`–`v0.13.0` |

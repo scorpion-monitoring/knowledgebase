@@ -1,0 +1,201 @@
+---
+title: Declare module dependencies
+description: Make one Scorpion module depend on another, required or optional, and reach its service through ctx.deps.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## Goal or concept
+
+Let your module use another module: call its public service, contribute to its registries or subscribe to its events. A module may do any of these only for a module it declares as a dependency.
+
+## How it works
+
+A module has one list of dependencies, in its `package.json` ([ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md)). The manifest has none.
+
+- A **required** dependency is a `@scorpion/*` module package in `dependencies`. A profile without it does not start.
+- An **optional** dependency is a module package in `peerDependencies`, marked `"optional": true` in `peerDependenciesMeta`. When it is not in the profile, `ctx.deps` has `undefined` for it.
+- Code imports the other module only as `@scorpion/<package>/public`. The type arguments of `defineModule` name the dependencies, so that `ctx.deps` is typed: the second one the required, the third the optional ones.
+
+The loader, the linter and the profile check all read the same list, so what you declare is what the server wires. [The public.ts rule](/developer/architecture/public-ts/) explains why.
+
+## Example
+
+Two modules: `howto.library` offers a service, and `howto.reader` requires it and can use `core.notifications` when the profile has it.
+
+```json title="modules/howto-library/package.json" sample="howto-dependencies"
+{
+  "name": "@scorpion/howto-library",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-library/public.ts" sample="howto-dependencies"
+export interface LibraryService {
+  title(): string;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.library': LibraryService;
+  }
+}
+```
+
+```ts title="modules/howto-library/module.ts" sample="howto-dependencies"
+import { defineModule } from '@scorpion/kernel';
+import type { LibraryService } from './public.ts';
+
+export default defineModule<LibraryService>({
+  id: 'howto.library',
+  version: '0.1.0',
+  services: () => ({ title: () => 'Research infrastructure monitoring' }),
+});
+```
+
+The reader declares the library in `dependencies` and `core.notifications` as an optional peer:
+
+```json title="modules/howto-reader/package.json" sample="howto-dependencies"
+{
+  "name": "@scorpion/howto-reader",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/howto-library": "workspace:*",
+    "@scorpion/kernel": "workspace:*"
+  },
+  "peerDependencies": {
+    "@scorpion/core-notifications": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@scorpion/core-notifications": { "optional": true }
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-reader/public.ts" sample="howto-dependencies"
+export interface ReaderService {
+  describe(): { title: string; canNotify: boolean };
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.reader': ReaderService;
+  }
+}
+```
+
+```ts title="modules/howto-reader/module.ts" sample="howto-dependencies"
+import { defineModule } from '@scorpion/kernel';
+import '@scorpion/howto-library/public';
+import type { ReaderService } from './public.ts';
+
+// The second type argument names the required dependencies, the third the optional ones.
+// Both come from package.json; these arguments only type `ctx.deps`.
+export default defineModule<ReaderService, 'howto.library', 'core.notifications'>({
+  id: 'howto.reader',
+  version: '0.1.0',
+  services: (ctx) => ({
+    describe: () => ({
+      title: ctx.deps['howto.library'].title(),
+      // An optional dependency that is not in the profile is undefined.
+      canNotify: ctx.deps['core.notifications'] !== undefined,
+    }),
+  }),
+});
+```
+
+The test starts the two modules together, and then the reader alone:
+
+```ts title="modules/howto-reader/module.test.ts" sample="howto-dependencies"
+import library from '@scorpion/howto-library/module';
+import libraryPackage from '@scorpion/howto-library/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig } from '@scorpion/kernel';
+import { startPostgres } from '@scorpion/testing';
+import { afterAll, expect, it } from 'vitest';
+import reader from './module.ts';
+import readerPackage from './package.json' with { type: 'json' };
+import type { ReaderService } from './public.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+const sources = [
+  { manifest: library, packageJson: libraryPackage },
+  { manifest: reader, packageJson: readerPackage },
+];
+
+const kernelFor = async (modules: string[]) =>
+  createKernel({
+    profile: { name: 'howto', modules },
+    sources,
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+
+it('reaches its required dependency, and sees that the optional one is absent', async () => {
+  const kernel = await kernelFor(['howto.library', 'howto.reader']);
+  await kernel.start();
+  const service = kernel.services.get('howto.reader') as ReaderService;
+  expect(service.describe()).toEqual({
+    title: 'Research infrastructure monitoring',
+    canNotify: false,
+  });
+  await kernel.stop();
+});
+
+it('does not start when the profile lacks a required dependency', async () => {
+  await expect(async () => {
+    const kernel = await kernelFor(['howto.reader']);
+    await kernel.start();
+  }).rejects.toThrow(/howto\.reader → howto\.library \(not in profile "howto"\)/);
+});
+```
+
+```sh sample="howto-dependencies"
+pnpm install
+pnpm test --filter @scorpion/howto-reader
+```
+
+## Rules and pitfalls
+
+- Run `pnpm install` after you change the dependencies, so that the workspace links the packages.
+- Every profile that lists your module must list its required dependencies too. The loader adds none and names the missing one: `howto.reader → howto.library (not in profile "howto")`.
+- `devDependencies` do not count as module dependencies. A module needed at run time belongs in `dependencies`.
+- `ctx.deps` throws for any module that is not a declared dependency, also for a dependency of a dependency.
+- Dependencies may not form a cycle. When two modules need each other, decide which one knows nothing of the other; [The seven core modules](/developer/architecture/core-modules/) shows how Scorpion decided for its core.
+- A test that imports another module's manifest, as this one does, must be listed in `manifestImporters` in `eslint.config.js` to pass the linter; see [Build your first module](/developer/module-authoring/build-a-module/#next-steps).
+
+## Reference links
+
+- [ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md): module dependencies come from `package.json`.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#dependencies-come-from-packagejson), "Dependencies come from package.json".
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Dependencies come from package.json", "ctx", "Start-up errors") and docs/adr/0002*/}

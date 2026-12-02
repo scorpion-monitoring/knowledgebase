@@ -36,7 +36,17 @@ export const developerPages = {
     'developer/architecture/events-and-outbox',
     'developer/architecture/jobs',
   ] as string[],
-  'module-authoring': ['developer/module-authoring/build-a-module'] as string[],
+  'module-authoring': [
+    'developer/module-authoring/build-a-module',
+    'developer/module-authoring/declare-dependencies',
+    'developer/module-authoring/use-ctx',
+    'developer/module-authoring/migrations',
+    'developer/module-authoring/routes',
+    'developer/module-authoring/events',
+    'developer/module-authoring/jobs',
+    'developer/module-authoring/registries',
+    'developer/module-authoring/generate-a-profile',
+  ] as string[],
   api: [] as string[],
   reference: [] as string[],
 };
