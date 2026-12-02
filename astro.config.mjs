@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import mdx from '@astrojs/mdx';
 import starlightLinksValidator from 'starlight-links-validator';
 import { unified } from '@astrojs/markdown-remark';
 import rehypeMermaid from 'rehype-mermaid';
@@ -48,5 +49,10 @@ export default defineConfig({
       },
       plugins: [starlightLinksValidator()],
     }),
+    // Registered here so that Starlight does not add mdx({ optimize: true }). The optimisation
+    // serialises static subtrees after @astrojs/markdown-remark has moved every <style> body into a
+    // `set:html` property, so the inline SVG of a Mermaid diagram ends up with an empty <style> and
+    // its shapes render black (@astrojs/markdown-remark 7.3.5). Remove when that is fixed upstream.
+    mdx({ optimize: false }),
   ],
 });
