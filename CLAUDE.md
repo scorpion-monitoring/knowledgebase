@@ -158,7 +158,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 
 **Journeys**
 
-- Each journey has an id `jNN` from `src/data/journeys.ts` and mirrors one Scorpion Playwright journey spec. The `<Steps>` on the page match the spec's `test.step` titles one to one, in order. `pnpm check` compares them once the Scorpion docs export contains the step list. Until Scorpion names its specs `jNN-<slug>.spec.ts`, the spec each journey mirrors is recorded in `src/data/journeys.ts`.
+- Each journey has an id `jNN` from `src/data/journeys.ts` and mirrors one Scorpion Playwright journey spec. The `<Steps>` on the page match the spec's `test.step` titles one to one, in order. `pnpm check` compares them once the Scorpion docs export contains the step list. Scorpion's journey specs are `apps/web/e2e/journeys/jNN-<slug>.spec.ts` (since v0.14.0); the spec each journey mirrors, or none yet, is recorded in `src/data/journeys.ts`.
 - A journey states its actors (for example "Applicant" and "Reviewer"), preconditions, the result, and what can go wrong. Steps done by a different actor say so in the step heading.
 - Screenshots appear only in journeys and only for steps where the screen is not obvious from the text.
 
@@ -186,13 +186,13 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 
 - `pnpm sync --ref vX.Y.Z` downloads the Scorpion docs export for that release (module manifests, env schema, CLI help, OpenAPI spec, journey step lists, journey screenshots) into `src/data/generated/` and updates `scorpion.json`.
 - Never edit files in `src/data/generated/`. If generated data is wrong, fix it in Scorpion.
-- Until the Scorpion export exists, `src/data/modules.ts` and `profiles.ts` are maintained by hand from Scorpion's `docs/architecture.md` (profile matrix) and `profiles/*.ts`, and marked as such in a header comment. Profiles that exist are `core-only`, `registry` and `full`; `nfdi-onboarding` and `kpi-tracker` are planned only and are marked planned, never documented as deployable.
+- Until the Scorpion export exists, `src/data/modules.ts` and `profiles.ts` are maintained by hand from Scorpion's `docs/architecture.md` (profile matrix) and `profiles/*.ts`, and marked as such in a header comment. Profiles that exist are `full`, `denbi`, `nfdi`, `registry` and `core-only` (`registry` has no published image since v0.19.0); `nfdi-onboarding` and `kpi-tracker` are planned only and are marked planned, never documented as deployable.
 - The same applies to reference tables: take them from the module `README.md` files at the release tag and cite the source in an MDX comment.
 
 ## Screenshots
 
 - Preferred source: the screenshots Scorpion's journey specs produce in its release CI, pulled in by `pnpm sync`.
-- Fallback until then: `pnpm screenshots` starts the released Scorpion image of the given profile with Postgres and Mailpit via Docker Compose, creates the first administrator with `scorpion create-admin`, fills data through the public API or the UI (Scorpion has no `scorpion seed` command yet), and captures each step in light and dark mode at a fixed viewport into `src/assets/screenshots/<journey>/`.
+- Fallback until then: `pnpm screenshots` starts the released Scorpion image of the given profile with Postgres and Mailpit via Docker Compose, creates the first administrator with `scorpion create-admin`, fills data with `scorpion seed --demo` (since v0.14.0), the public API or the UI, and captures each step in light and dark mode at a fixed viewport into `src/assets/screenshots/<journey>/`.
 - Screenshots never show real personal data. Use only data created for the screenshots.
 
 ## Checks
