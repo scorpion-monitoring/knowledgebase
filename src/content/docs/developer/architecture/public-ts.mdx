@@ -1,0 +1,60 @@
+---
+title: The public.ts rule
+description: How one module may use another, through its public.ts and a declared dependency, and what it may never do.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## The rule
+
+A module may use another module in exactly one way: by importing that module's `public.ts`, and only if its own `package.json` declares the other module as a dependency. `public.ts` holds the service interface and its types, and nothing else. Everything else in a module (its services' code, its tables, its routes) is private.
+
+```mermaid
+flowchart LR
+  subgraph A["kpi.ingestion"]
+    AS[service/]
+  end
+  subgraph B["kpi.framework"]
+    BP["public.ts<br/>service interface, types"]
+    BS[service/]
+    BD[(kpif_ tables)]
+    BP -.implemented by.-> BS
+    BS --> BD
+  end
+  AS -->|"ctx.deps['kpi.framework']"| BP
+  AS -.->|"never"| BD
+```
+
+## How it is enforced
+
+Three checks hold the rule from different sides:
+
+- **The linter.** An ESLint boundaries rule allows an import of another module only as `@scorpion/<module>/public`, and only for a module declared in `package.json`. It computes the dependencies with the same function the loader uses, so what the linter allows is what the loader wires.
+- **The kernel.** At run time a module reaches other modules only through `ctx.deps`, which holds the public services of its declared dependencies. Asking for any other module throws, even for a dependency of a dependency.
+- **The database.** Every table starts with its module's prefix, which the kernel checks during migration. A foreign key may point only to a core table or to a table of a declared dependency.
+
+## Why
+
+A module that reads another module's tables couples itself to that module's storage, skips its rules and its permission checks, and breaks when the other module is not in the profile. Going through the public service keeps every rule in one place ([Layers inside a module](/developer/architecture/module-layers/)) and makes the dependency visible in `package.json`, where the loader, the linter and the profile check can see it.
+
+Events follow the same direction. A module may subscribe to its own events and to those of its dependencies, never to those of a module that depends on it ([Events and the outbox](/developer/architecture/events-and-outbox/)). So when two modules need each other, one of them must be made independent of the other. [The seven core modules](/developer/architecture/core-modules/) shows how Scorpion decided the direction for authorisation and notifications.
+
+## Rules and pitfalls
+
+- A module that wants to know whether another one is loaded can read `ctx.instance.modules`, but that does not let it import the module. Only a declared dependency does.
+- An optional dependency is declared as an optional peer dependency in `package.json`. When the module is not in the profile, `ctx.deps['<id>']` is `undefined`; check for it.
+- `devDependencies` do not count. A module needed at run time is a dependency.
+- Some public services offer methods that check no permission, named `…AsSystem`. They are for trusted code only; see [Trusted calls](/developer/architecture/trusted-calls/).
+
+## Read more
+
+- [ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md): module dependencies come from `package.json`.
+- [ADR-0004](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0004-migration-journal-and-locking.md): the table-prefix rule.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#dependencies-come-from-packagejson): dependencies and `ctx.deps`.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Dependencies come from package.json", "ctx: what a module receives", "Database and migrations") and CLAUDE.md ("Module rules" 1 to 3)*/}
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Enforced boundaries", "Data architecture": cross-module references) and docs/adr/0045-about-page-and-instance-info.md (ctx.instance.modules)*/}

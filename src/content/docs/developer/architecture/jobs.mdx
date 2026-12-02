@@ -1,0 +1,62 @@
+---
+title: Jobs
+description: How Scorpion modules run work on a schedule or in the background, where that work runs, and what a job handler must handle.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+Some work does not belong in a request: the monthly reporting reminder, the monthly refresh of citation counts, the nightly removal of old audit entries. Modules declare such work as **jobs** in their manifest. The queue and the schedule run on PostgreSQL through pg-boss, so Scorpion needs no other service for them, in line with the architecture's rule that PostgreSQL is the only required stateful dependency.
+
+## What a job is
+
+A job has a name that starts with its module's id (`kpi.ingestion.reporting-reminder`), a handler, a retry policy and a time limit. It can also have:
+
+- a **schedule**, a cron expression in UTC. The job then runs by itself, for example `0 4 1-7 * *` for 04:00 on the first seven days of each month;
+- a **data schema**, when other code puts the job in the queue with its own data through `ctx.jobs.enqueue()`, for example "check the citations of this service now".
+
+A schedule removed from the manifest is removed from the database at the next start, and a new schedule also runs once right after it is created.
+
+## Where jobs run
+
+```mermaid
+flowchart LR
+  subgraph inline["WORKER_MODE=inline (default)"]
+    W1["scorpion start<br/>HTTP, jobs and the event dispatcher"]
+  end
+  subgraph separate["WORKER_MODE=separate"]
+    W2["scorpion start<br/>HTTP only"]
+    W3["scorpion worker<br/>jobs and the event dispatcher"]
+  end
+  Q[("PostgreSQL<br/>pg-boss queue")]
+  W1 <--> Q
+  W2 -->|enqueue| Q
+  W3 <--> Q
+```
+
+Any process can put a job in the queue, but jobs run only where the workers run. A small instance runs them in the web process. A larger one runs `scorpion worker` next to the web process, so that long jobs do not compete with requests. The event dispatcher of [Events and the outbox](/developer/architecture/events-and-outbox/) runs in the same place.
+
+On shutdown, the server stops taking new jobs, lets running ones finish for up to 30 seconds, and only then closes its database connections.
+
+## What a job handler must handle
+
+- **It runs again.** A failed attempt is retried according to the job's retry policy. Write the handler so that a second run does no harm, as for event handlers.
+- **It has no actor.** No one is signed in. A job calls its module's services like any other entry point, and where it must act for nobody, it uses methods meant for that (see [Trusted calls](/developer/architecture/trusted-calls/)).
+- **It can be stopped.** The handler gets an abort signal that fires at its time limit and at the end of a shutdown that takes too long. Long work must honour it.
+- **Its result is kept.** Every attempt writes a row to the job-run history with its status, duration and error. A handler may return a flat record of counts and flags, which is kept with a successful run. Return numbers, never names or addresses ([ADR-0024](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0024-kernel-maintenance-job-results-and-export.md)).
+
+The history is cleaned by a job of `core.audit`, which also hosts the maintenance of the outbox.
+
+## Read more
+
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#jobs), "Jobs".
+- [ADR-0024](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0024-kernel-maintenance-job-results-and-export.md): kernel maintenance in `core.audit`, and the result of a job.
+- Scorpion [architecture](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/architecture.md#jobs-events-and-external-adapters), "Jobs, events and external adapters".
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Jobs": name, schedule in UTC, data, retry, timeoutSeconds, signal, kernel_job_run, JobResult, enqueue from any process, WORKER_MODE, SIGTERM and 30 s)*/}
+
+{/*source: scorpion@v0.19.0 README.md ("Running it": WORKER_MODE, scorpion worker), docs/architecture.md (pg-boss, Postgres the only required dependency) and the docs export jobs.json (kpi.ingestion.reporting-reminder, and the schedule of bibliometrics.citations.refresh)*/}

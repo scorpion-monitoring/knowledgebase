@@ -1,0 +1,53 @@
+---
+title: Layers inside a module
+description: The four layers of a Scorpion module, what each may call, and why the service layer is the only way to change data.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+Every module is built the same way: four layers, and each layer calls only the one below it. The rule exists because the legacy application wrote the same data in several places, for example once for a form and once for the API, and the copies drifted apart. In the rebuild there is one place where a change to data is decided.
+
+```mermaid
+flowchart TB
+  UI["UI (ui/)<br/>pages and widgets; calls the API through the typed client"]
+  R["Routes (routes.ts, routes-v1.ts)<br/>Zod schemas, a permission; parse, call one service method, map the result"]
+  S["Services (service/)<br/>business rules, permission checks, transactions, events"]
+  D["Persistence (db/schema.ts, migrations/)<br/>the module's own tables"]
+  UI --> R --> S --> D
+  J["Jobs, event handlers,<br/>CLI commands, other modules"] --> S
+```
+
+## What each layer does
+
+- **UI.** The module's pages and dashboard widgets, contributed to the web shell through a registry. They reach the server only through the generated API client, never with a hand-written URL.
+- **Routes.** Each route is declared with `createRoute()`: Zod schemas for the input and output, and a permission. A handler is thin: it parses (Zod has done that), calls one service method and maps the result or the domain error to HTTP. It holds no rule of its own.
+- **Services.** The business rules. A service checks resource-scoped permissions itself, runs every write that touches more than one row in one transaction, and emits its events inside that transaction.
+- **Persistence.** Drizzle tables with the module's prefix, and their migrations. Nothing outside the module reads or writes them.
+
+The architecture document names the route layer `routes/`. In the released modules it is a file, `routes.ts`, and modules with a public API add `routes-v1.ts`; the [repository tour](/developer/get-started/repository-tour/#inside-a-module) lists the files.
+
+## The service is the only write path
+
+Everything that changes data goes through the service layer: the internal API for the web app, the public API, jobs, file imports and the legacy migration tool. Two entry points therefore cannot apply different rules. Measurements are the clearest example: the form, a CSV or XLSX file and `POST /api/v1/measurements` all end in one service method, which enforces one value per service, indicator and month ([ADR-0041](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0041-measurement-model.md)).
+
+New behaviour is added the same way. A new value type, file format, exporter or widget is a contribution to a registry that the owning module reads, not an `if` branch in the owner.
+
+## Rules and pitfalls
+
+- A route handler that contains a rule is a defect, even if it works: the next entry point will miss it.
+- A permission on a route is not enough for a resource-scoped action. The service must check again with the resource; see [Deny by default](/developer/architecture/deny-by-default/).
+- Reaching another module's data means calling its public service, never its tables; see [The public.ts rule](/developer/architecture/public-ts/).
+
+## Read more
+
+- Scorpion [architecture](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/architecture.md#inside-a-module), "Inside a module".
+- Scorpion [CLAUDE.md](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/CLAUDE.md#module-rules-hard-rules), module rules 4 to 7.
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Inside a module", "Architecture principles" 3) and CLAUDE.md ("Module rules" 4 to 7, "API rules")*/}
+
+{/*source: scorpion@v0.19.0 the modules folder (released modules use routes.ts and routes-v1.ts, not routes/)*/}

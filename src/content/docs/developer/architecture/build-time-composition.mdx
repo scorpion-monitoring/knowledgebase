@@ -1,0 +1,65 @@
+---
+title: Build-time composition
+description: How a profile becomes a server that contains exactly its modules, and what the kernel does when it starts.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+Scorpion is one server built from many modules. Which modules a deployment has is decided when the server is **built**, not while it runs. There is no plugin folder that the server scans and no switch in the settings that loads a module. [ADR-0001](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0001-modular-monolith-build-time-composition.md) records the choice and the alternatives it rejected.
+
+The price is a rebuild and a restart to add or remove a module. What you get in return is that the type checker, the dependency check and the image contain only what the deployment really runs, and that nobody can load code into a running instance.
+
+## From profile to image
+
+A profile is a file `profiles/<name>.ts` with a `defineProfile({ name, modules })` call. The module ids in it are checked against the modules of the workspace; `pnpm modules:sync` keeps that list current.
+
+```mermaid
+flowchart LR
+  P["profiles/full.ts<br/>defineProfile"] --> G["pnpm scorpion profile:generate full"]
+  G --> F["apps/server/src/generated/profile.ts<br/>static imports of each manifest"]
+  G --> J["apps/server/package.json<br/>depends on exactly these modules"]
+  F --> S[Server build]
+  J --> S
+  S --> I["Image scorpion:&lt;version&gt;-full"]
+```
+
+`profile:generate` writes two things: a file of static imports, one per module manifest, and the server's `package.json` dependencies. The server imports modules only through that generated file. The file is committed for `full`. The Docker build generates it again for its `PROFILE`, installs the server's dependencies for that profile and copies only that closure into the image, and Scorpion's CI checks that the image holds no other module. [Set up a development environment](/developer/get-started/dev-environment/#run-another-profile) shows what this means on your machine.
+
+A module's dependencies are not listed in the profile or in the manifest. They come from the module's `package.json` ([ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md)). The profile must list every module that its modules need; the loader does not add any.
+
+## What the kernel does at start-up
+
+When the server starts, the kernel turns the list of manifests into a running application, in this order:
+
+```mermaid
+flowchart TB
+  A["1. Resolve the profile<br/>dependency order; stop on a missing module or a cycle"] --> B["2. Register<br/>permissions, settings schemas, events, registries"]
+  B --> C["3. Validate contributions<br/>owner or dependency; each entry against its schema"]
+  C --> D["4. Migrate<br/>each module in dependency order, under one lock;<br/>check the table prefixes"]
+  D --> E["5. Build the services<br/>in dependency order, each with its own ctx"]
+  E --> F["6. Mount routes, subscribe event handlers,<br/>call system.ready; start jobs and the dispatcher"]
+```
+
+Steps 2 and 3 only read manifests, so the kernel runs them before it touches the database: a broken manifest never leaves a half-migrated database. Start-up stops with the complete list of problems, not only the first one. The kernel README lists every start-up error and its cause.
+
+## What this means for a module author
+
+- A module that is not in the profile does not exist for the server: its routes, jobs, permissions and pages are absent, and its tables are not created.
+- An **optional** dependency that is not in the profile reads as `undefined`, and contributions or subscriptions that may belong to it are skipped. A required one that is missing stops the start.
+- Adding a module to a deployment means adding it to a profile and rebuilding. [Profiles](/start/profiles/) lists the profiles that exist.
+
+## Read more
+
+- [ADR-0001](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0001-modular-monolith-build-time-composition.md): modular monolith with build-time composition.
+- [ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md): dependencies come from `package.json`.
+- [ADR-0004](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0004-migration-journal-and-locking.md): migration journal, locking and the table-prefix rule.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#how-start-up-works): how start-up works, profiles, start-up errors.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("How start-up works", "Profiles", "Start-up errors", "Dependencies come from package.json")*/}
+
+{/*source: scorpion@v0.19.0 docs/architecture.md ("Module system": lifecycle, "Profiles and code generation") and docs/adr/0001, 0002, 0004*/}

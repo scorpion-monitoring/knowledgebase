@@ -1,0 +1,62 @@
+---
+title: Events and the outbox
+description: How Scorpion modules tell each other that something happened, why events are written in the same transaction, and what at least once means.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+## The idea
+
+When something happens in one module that another module cares about, the first module emits a domain event, for example `measurement.recorded@1` when a KPI value is stored. The other module subscribes to it. Neither calls the other for this.
+
+Two things must hold. An event must not exist if the change that caused it was rolled back, and it must not be lost if the server stops between saving the change and telling the subscribers. Scorpion gets both with a **transactional outbox** ([ADR-0003](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0003-transactional-outbox-and-dispatcher.md)).
+
+## How an event travels
+
+```mermaid
+sequenceDiagram
+  participant S as Service of the emitting module
+  participant DB as PostgreSQL
+  participant D as Dispatcher
+  participant H as Handler of a subscriber
+  S->>DB: begin transaction
+  S->>DB: write the change
+  S->>DB: ctx.events.emit: one outbox row,<br/>one delivery row per subscriber
+  S->>DB: commit (wakes the dispatcher)
+  D->>DB: claim due deliveries
+  D->>H: call the handler
+  alt the handler succeeds
+    D->>DB: mark the delivery delivered
+  else the handler throws
+    D->>DB: record the error, try again later
+  end
+```
+
+- **Emit inside the transaction.** `ctx.events.emit()` only works inside `ctx.db.tx()`. It validates the payload against the schema the module declared, and writes the event and one delivery row per subscribing module in the caller's transaction. A rollback removes them with the change; a commit makes them permanent.
+- **Delivery after the commit.** A dispatcher picks up due deliveries. It wakes on PostgreSQL's notification at commit and also polls, so a missed notification or a retry that comes due is never stuck. It runs where the jobs run (see [Jobs](/developer/architecture/jobs/)), and two processes can run one each without delivering twice at the same time.
+- **Per subscriber.** Each subscriber has its own delivery row. A failing subscriber is retried on its own, with a growing delay, and the others are not called again. After the last attempt its delivery is marked dead, and an operator can see and requeue it.
+
+The [kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#events) gives the exact retry schedule and the maintenance functions.
+
+## What this means for a module author
+
+- **Handlers must be idempotent.** Delivery is at least once: after a crash or a timeout, a handler can be called again for an event it already handled. It must also not depend on the order of events.
+- **Names are versioned.** An event is declared with a name such as `service.created@1` and a schema. A change that is not compatible is a new event, `@2`, not a changed schema.
+- **Subscribe in the right direction.** A module may subscribe to its own events and to those of its dependencies, never to those of a module that depends on it. The loader checks it.
+- **Late subscribers miss the past.** Delivery rows are created when the event is emitted, so a module added in a later release does not receive events from before.
+- **No secrets in payloads.** Events are stored, logged and shown to auditors. A token or a reset link never travels in an event ([ADR-0012](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0012-mail-tokens-and-mail-ordering.md)); this is one reason why `core.identity` calls the notification service directly instead of publishing an event for it ([ADR-0019](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0019-module-graph-and-notifications-port.md)).
+
+`system.ready` is not an outbox event. The kernel calls its handlers once per process, after the services are built.
+
+## Read more
+
+- [ADR-0003](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0003-transactional-outbox-and-dispatcher.md): transactional outbox and per-subscriber dispatcher.
+- [ADR-0024](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0024-kernel-maintenance-job-results-and-export.md): the maintenance of the outbox, hosted in `core.audit`.
+- [Kernel README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#events), "Events".
+
+{/*source: scorpion@v0.19.0 docs/adr/0003-transactional-outbox-and-dispatcher.md (emit in the transaction, delivery rows per subscriber, at least once, backoff and dead, LISTEN/NOTIFY and polling, late subscribers, system.ready)*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Events": requeueDelivery, listDeadDeliveries) and docs/adr/0012, 0019 (no secret in an event)*/}
