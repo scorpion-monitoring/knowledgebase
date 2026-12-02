@@ -1,0 +1,87 @@
+---
+title: Deployment overview
+description: What a Scorpion instance is made of, the container image of each profile, and what an instance needs to run.
+pageType: explanation
+audience: admin
+modules: []
+since: v0.19.0
+verifiedAgainst: v0.19.0
+---
+
+import EnvVar from '@components/EnvVar.astro';
+import CliCommand from '@components/CliCommand.astro';
+import Setting from '@components/Setting.astro';
+
+A Scorpion instance is one container image, a PostgreSQL database, and a mail relay for the mail it sends. This page explains how these parts fit together and which image to run. [Install with Docker Compose](/admin/operate/install/) sets up the first two on one machine.
+
+## One image per profile
+
+Scorpion is built from modules, and a [profile](/start/profiles/) is the list of modules one kind of deployment contains. The modules are chosen when the image is built, not while the instance runs, so each profile has its own image. To get the modules of another profile, you run that profile's image; a setting cannot add a module. A module that is in the image can still be switched off in its own settings.
+
+Scorpion publishes an image of four profiles for every release, in the GitHub container registry:
+
+| Profile | Image of release `v0.19.0` |
+| --- | --- |
+| `full` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-full` |
+| `denbi` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-denbi` |
+| `nfdi` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-nfdi` |
+| `core-only` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-core-only` |
+
+The tag is the release without its `v`, followed by the profile. The `registry` profile still exists, but Scorpion stopped publishing its image in `v0.19.0`. To run it, build the image yourself from a checkout of the release, with Scorpion's `docker/Dockerfile` and `registry` as the profile build argument.
+
+An image holds exactly the modules of its profile, and it refuses to start when <EnvVar name="PROFILE" /> names another profile. Leave <EnvVar name="PROFILE" /> unset: its default is the profile of the build.
+
+[Profiles](/start/profiles/) lists the modules of each profile. On a running instance, the **About** page names its profile and modules: see [Which modules does my instance have?](/start/which-modules/).
+
+## What runs in the container
+
+```mermaid
+flowchart LR
+  browser[Browser or API client] -->|HTTPS| proxy[Reverse proxy]
+  proxy -->|HTTP, port 3000| web[Web server]
+  subgraph container[Scorpion container]
+    web -->|"/api, /healthz, /readyz"| api[API, port 3001]
+  end
+  api --> db[(PostgreSQL)]
+  worker[Worker container, optional] --> db
+  api -->|SMTP| relay[Mail relay]
+  worker -->|SMTP| relay
+```
+
+A container of a profile with a user interface (every published profile) runs two processes:
+
+- **The web server** listens on port 3000. It is the only address of the instance that people and clients use: it serves the pages and passes every request under `/api`, and `/healthz` and `/readyz`, on to the API. Publish this port, or put a reverse proxy in front of it.
+- **The API** listens on port 3001 inside the container. Only the web server talks to it, and it serves the Prometheus metrics. Do not publish it.
+
+If one process stops, the container stops the other and exits, so a container never runs half an instance.
+
+By default the API also runs the background jobs and delivers events and mail. You can move that work into a separate worker container: see [Run a separate worker](/admin/operate/worker/).
+
+## What an instance needs
+
+- **A container runtime**, such as Docker with the Compose plugin. The image runs as an unprivileged user and has a health check.
+- **PostgreSQL 16.** Scorpion keeps all its data in one database, given by <EnvVar name="DATABASE_URL" />. Each module creates its own tables there when the instance starts: see [Migrations](/admin/operate/migrations/).
+- **A secrets key.** <EnvVar name="SECRETS_KEY" /> encrypts the secrets the instance stores. Back it up together with the database: see [Secrets and key rotation](/admin/operate/secrets/).
+- **A mail relay (SMTP).** Scorpion sends mail for registration, password resets, approvals and notifications. The relay is not configured through the environment but in the settings of the instance, after installation. Until an administrator sets <Setting module="core.notifications" key="emailTransport" />, mail is recorded and dropped.
+- **HTTPS for any address other than `localhost`.** The session cookie is only sent over HTTPS, so people can sign in over plain HTTP only on the machine itself. Put a reverse proxy with TLS in front of the instance: see [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/).
+- **A first administrator.** A new instance has none. Create one with <CliCommand name="create-admin" /> or the one-time token: see [The first administrator](/admin/operate/first-administrator/).
+
+## Related pages
+
+- [Configuration](/admin/operate/configuration/): what goes in the environment, what in settings.
+- [Upgrade to a new release](/admin/operate/upgrade/).
+- [Environment variables](/admin/reference/environment/).
+
+{/*source: scorpion@v0.19.0 .github/workflows/ci.yml (publish job: images of full, core-only, denbi and nfdi as ghcr.io/scorpion-monitoring/scorpion:<x.y.z>-<profile> on a release tag)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0058-denbi-and-nfdi-profiles.md (registry image no longer published)*/}
+
+{/*source: scorpion@v0.19.0 docker/Dockerfile (build argument PROFILE, two processes with core.ui-shell, /metrics not proxied, USER node, HEALTHCHECK)*/}
+
+{/*source: scorpion@v0.19.0 scripts/image-run.ts (API on API_PORT 3001, web on PORT 3000, one ending stops the other)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0027-web-shell-catch-all-proxy-and-typed-client.md ("One public origin, two processes")*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Start-up errors": Wrong profile) and README.md ("Running it": PostgreSQL 16)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0007-session-cookie-and-csrf.md and a 0.19.0-full instance (the __Host-session cookie is Secure)*/}
