@@ -150,7 +150,7 @@ function checkJourneySteps(root: string, pages: Page[], report: ContentReport): 
   const file = join(root, 'src/data/generated/journey-steps.json');
   if (!existsSync(file)) {
     report.notices.push(
-      'SKIPPED journey step check: src/data/generated/journey-steps.json does not exist (no Scorpion docs export yet, R1 and R2).',
+      'SKIPPED journey step check: src/data/generated/journey-steps.json does not exist. Run pnpm sync.',
     );
     return;
   }

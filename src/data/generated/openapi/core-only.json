@@ -1,0 +1,27 @@
+{
+  "components": {
+    "parameters": {},
+    "schemas": {},
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "The same token, in the header `X-API-Key`, for a client that cannot set `Authorization`.",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
+      "HTTPBearer": {
+        "description": "A personal access token, made on the profile page, with the scope each route names. Sent as `Authorization: Bearer <token>`.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The public API, version 1.",
+    "title": "Public API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {},
+  "webhooks": {}
+}

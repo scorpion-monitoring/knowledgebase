@@ -1,0 +1,370 @@
+[
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings",
+      "kpi.framework",
+      "kpi.ingestion",
+      "registry.services"
+    ],
+    "displayName": "Publications and citations",
+    "firstRelease": "0.19.0",
+    "id": "bibliometrics",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/bibliometrics",
+    "profiles": [
+      "full"
+    ],
+    "tablePrefix": "biblio_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.identity",
+      "core.settings"
+    ],
+    "displayName": "Audit log",
+    "firstRelease": "0.5.0",
+    "id": "core.audit",
+    "kind": "core",
+    "optionalDependencies": [
+      "core.notifications",
+      "core.ui-shell",
+      "kpi.framework",
+      "registry.organisations",
+      "registry.services"
+    ],
+    "package": "@scorpion/core-audit",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "audit_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [],
+    "displayName": "Authorisation",
+    "firstRelease": "0.4.0",
+    "id": "core.authz",
+    "kind": "core",
+    "optionalDependencies": [],
+    "package": "@scorpion/core-authz",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "authz_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings"
+    ],
+    "displayName": "Blob store",
+    "firstRelease": "0.4.0",
+    "id": "core.blob",
+    "kind": "core",
+    "optionalDependencies": [],
+    "package": "@scorpion/core-blob",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "blob_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.blob",
+      "core.notifications",
+      "core.settings"
+    ],
+    "displayName": "Identity",
+    "firstRelease": "0.3.0",
+    "id": "core.identity",
+    "kind": "core",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/core-identity",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "identity_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings"
+    ],
+    "displayName": "Notifications",
+    "firstRelease": "0.5.0",
+    "id": "core.notifications",
+    "kind": "core",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/core-notifications",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "notify_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz"
+    ],
+    "displayName": "Settings",
+    "firstRelease": "0.4.0",
+    "id": "core.settings",
+    "kind": "core",
+    "optionalDependencies": [],
+    "package": "@scorpion/core-settings",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "settings_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings"
+    ],
+    "displayName": "Web shell",
+    "firstRelease": "0.7.0",
+    "id": "core.ui-shell",
+    "kind": "core",
+    "optionalDependencies": [],
+    "package": "@scorpion/core-ui-shell",
+    "profiles": [
+      "core-only",
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": null,
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings",
+      "kpi.framework",
+      "kpi.ingestion",
+      "registry.services"
+    ],
+    "displayName": "KPI analytics",
+    "firstRelease": "0.13.0",
+    "id": "kpi.analytics",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/kpi-analytics",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi"
+    ],
+    "tablePrefix": null,
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings",
+      "registry.services"
+    ],
+    "displayName": "KPI framework",
+    "firstRelease": "0.11.0",
+    "id": "kpi.framework",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/kpi-framework",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi"
+    ],
+    "tablePrefix": "kpif_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.settings",
+      "kpi.analytics",
+      "kpi.framework",
+      "kpi.ingestion",
+      "registry.organisations",
+      "registry.services"
+    ],
+    "displayName": "KPI impact",
+    "firstRelease": "0.15.0",
+    "id": "kpi.impact",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/kpi-impact",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi"
+    ],
+    "tablePrefix": null,
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.identity",
+      "core.notifications",
+      "core.settings",
+      "kpi.framework",
+      "registry.organisations",
+      "registry.services"
+    ],
+    "displayName": "KPI data submission",
+    "firstRelease": "0.12.0",
+    "id": "kpi.ingestion",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/kpi-ingestion",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi"
+    ],
+    "tablePrefix": "kpii_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.settings",
+      "core.ui-shell"
+    ],
+    "displayName": "Usage statistics (Matomo)",
+    "firstRelease": "0.17.0",
+    "id": "matomo",
+    "kind": "optional",
+    "optionalDependencies": [],
+    "package": "@scorpion/matomo",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi"
+    ],
+    "tablePrefix": null,
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.settings"
+    ],
+    "displayName": "Public API",
+    "firstRelease": "0.10.0",
+    "id": "public-api",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.audit",
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/public-api",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": null,
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.blob",
+      "core.identity",
+      "core.notifications",
+      "core.settings"
+    ],
+    "displayName": "Organisations",
+    "firstRelease": "0.8.0",
+    "id": "registry.organisations",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/registry-organisations",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "org_",
+    "version": "0.1.0"
+  },
+  {
+    "dependencies": [
+      "core.authz",
+      "core.blob",
+      "core.identity",
+      "core.notifications",
+      "core.settings",
+      "registry.organisations"
+    ],
+    "displayName": "Services",
+    "firstRelease": "0.9.0",
+    "id": "registry.services",
+    "kind": "optional",
+    "optionalDependencies": [
+      "core.ui-shell"
+    ],
+    "package": "@scorpion/registry-services",
+    "profiles": [
+      "denbi",
+      "full",
+      "nfdi",
+      "registry"
+    ],
+    "tablePrefix": "svc_",
+    "version": "0.1.0"
+  }
+]

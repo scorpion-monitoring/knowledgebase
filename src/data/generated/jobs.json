@@ -1,0 +1,146 @@
+[
+  {
+    "dataSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "runIds": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "serviceIds": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
+        },
+        "since": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "trigger": {
+          "enum": [
+            "schedule",
+            "manual"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "trigger"
+      ],
+      "type": "object"
+    },
+    "module": "bibliometrics",
+    "name": "bibliometrics.citations.refresh",
+    "retryBackoff": false,
+    "retryDelaySeconds": 900,
+    "retryLimit": 2,
+    "schedule": "0 4 1-7 * *",
+    "timeoutSeconds": 1800
+  },
+  {
+    "dataSchema": null,
+    "module": "core.audit",
+    "name": "core.audit.retention",
+    "retryBackoff": false,
+    "retryDelaySeconds": 300,
+    "retryLimit": 2,
+    "schedule": "37 3 * * *",
+    "timeoutSeconds": 1800
+  },
+  {
+    "dataSchema": null,
+    "module": "core.audit",
+    "name": "core.audit.system.job-run-retention",
+    "retryBackoff": false,
+    "retryDelaySeconds": 300,
+    "retryLimit": 2,
+    "schedule": "57 3 * * *",
+    "timeoutSeconds": 1800
+  },
+  {
+    "dataSchema": null,
+    "module": "core.audit",
+    "name": "core.audit.system.outbox-retention",
+    "retryBackoff": false,
+    "retryDelaySeconds": 300,
+    "retryLimit": 2,
+    "schedule": "47 3 * * *",
+    "timeoutSeconds": 1800
+  },
+  {
+    "dataSchema": null,
+    "module": "core.blob",
+    "name": "core.blob.cleanup",
+    "retryBackoff": false,
+    "retryDelaySeconds": 60,
+    "retryLimit": 2,
+    "schedule": "30 * * * *",
+    "timeoutSeconds": 300
+  },
+  {
+    "dataSchema": null,
+    "module": "core.identity",
+    "name": "core.identity.cleanup",
+    "retryBackoff": false,
+    "retryDelaySeconds": 60,
+    "retryLimit": 2,
+    "schedule": "0 * * * *",
+    "timeoutSeconds": 300
+  },
+  {
+    "dataSchema": null,
+    "module": "core.identity",
+    "name": "core.identity.login-failures",
+    "retryBackoff": false,
+    "retryDelaySeconds": 60,
+    "retryLimit": 2,
+    "schedule": "*/5 * * * *",
+    "timeoutSeconds": 300
+  },
+  {
+    "dataSchema": null,
+    "module": "core.notifications",
+    "name": "core.notifications.deliver",
+    "retryBackoff": false,
+    "retryDelaySeconds": 30,
+    "retryLimit": 2,
+    "schedule": "* * * * *",
+    "timeoutSeconds": 300
+  },
+  {
+    "dataSchema": null,
+    "module": "core.notifications",
+    "name": "core.notifications.retention",
+    "retryBackoff": false,
+    "retryDelaySeconds": 300,
+    "retryLimit": 2,
+    "schedule": "17 3 * * *",
+    "timeoutSeconds": 600
+  },
+  {
+    "dataSchema": null,
+    "module": "kpi.ingestion",
+    "name": "kpi.ingestion.reporting-reminder",
+    "retryBackoff": false,
+    "retryDelaySeconds": 600,
+    "retryLimit": 3,
+    "schedule": "0 6 * * *",
+    "timeoutSeconds": 900
+  }
+]

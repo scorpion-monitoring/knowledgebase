@@ -1,0 +1,1352 @@
+{
+  "components": {
+    "parameters": {},
+    "schemas": {
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "properties": {
+                "in": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "requestId": {
+            "description": "Quote this when you report a problem.",
+            "type": "string"
+          },
+          "status": {
+            "maximum": 599,
+            "minimum": 400,
+            "type": "integer"
+          },
+          "title": {
+            "example": "Not Found",
+            "type": "string"
+          },
+          "type": {
+            "description": "A URI reference that identifies the problem type.",
+            "example": "about:blank",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "The same token, in the header `X-API-Key`, for a client that cannot set `Authorization`.",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
+      "HTTPBearer": {
+        "description": "A personal access token, made on the profile page, with the scope each route names. Sent as `Authorization: Bearer <token>`.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "The public API, version 1.",
+    "title": "Public API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "description": "The OpenAPI 3.1 document of the public API (v1) of this instance, built from the routes that are loaded. The server URL is the address this request came to.",
+        "public": true,
+        "publicReason": "The description of the public API (routes, schemas, permission names) is documentation: it is committed to the repository and shown on the public page /docs, and holds no record.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The OpenAPI document."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "summary": "The OpenAPI description of this API",
+        "x-public": true
+      }
+    },
+    "/providers": {
+      "get": {
+        "audit": true,
+        "description": "All providers, or with `is_member` the ones the owner of the token is an approved member of (`true`) or all the others (`false`). Sorted by abbreviation without case, then by id; pages count from 0 and `pageSize` is at most 100 (default 100). `totalCount` is the size of the filtered set. The contact point of a provider is never part of this API.\n\nNeeds the scope `registry.organisations.v1.read`.",
+        "parameters": [
+          {
+            "description": "Page number, counted from 0.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Page number, counted from 0.",
+              "pattern": "^\\d{1,9}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items per page, 1 to 100.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Items per page, 1 to 100.",
+              "pattern": "^\\d{1,9}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "`true`: the providers the token owner is an approved member of. `false`: all the others. Absent: all providers.",
+            "in": "query",
+            "name": "is_member",
+            "required": false,
+            "schema": {
+              "description": "`true`: the providers the token owner is an approved member of. `false`: all the others. Absent: all providers.",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "permission": "registry.organisations.v1.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "metadata": {
+                    "currentPage": 0,
+                    "pageSize": 100,
+                    "totalCount": 1,
+                    "totalPages": 1
+                  },
+                  "result": [
+                    {
+                      "abbreviation": "EXAMPLE-ORG",
+                      "description": "An example research institute.",
+                      "id": "0198f3a2-7c1e-7b52-9d3a-4e1f6a2b8c10",
+                      "isMember": true,
+                      "name": "Example Research Institute",
+                      "rorId": "02skbsp27",
+                      "sameAs": [
+                        "https://www.wikidata.org/wiki/Q42"
+                      ],
+                      "website": "https://www.example.org"
+                    }
+                  ]
+                },
+                "schema": {
+                  "properties": {
+                    "metadata": {
+                      "properties": {
+                        "currentPage": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "pageSize": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "totalCount": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "currentPage",
+                        "pageSize",
+                        "totalCount",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    },
+                    "result": {
+                      "items": {
+                        "properties": {
+                          "abbreviation": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "description": "Plain text.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "description": "The id of the provider (a UUID).",
+                            "type": "string"
+                          },
+                          "isMember": {
+                            "description": "Whether the owner of the token is an approved member of the provider (a manager is a member).",
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "rorId": {
+                            "description": "The bare ROR id, for example `02skbsp27`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sameAs": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "website": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "abbreviation",
+                          "name",
+                          "description",
+                          "website",
+                          "rorId",
+                          "sameAs",
+                          "isMember"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "metadata",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A page of providers."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not allowed."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The input is not valid."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List the providers",
+        "x-permission": "registry.organisations.v1.read"
+      }
+    },
+    "/providers/{id}": {
+      "get": {
+        "audit": true,
+        "description": "One provider by id, as it is listed by `GET /providers` (the ids are there). An organisation that is not a provider is 404. The contact point of a provider is never part of this API.\n\nNeeds the scope `registry.organisations.v1.read`.",
+        "parameters": [
+          {
+            "description": "The id of the provider.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The id of the provider.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "permission": "registry.organisations.v1.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "abbreviation": "EXAMPLE-ORG",
+                  "description": "An example research institute.",
+                  "id": "0198f3a2-7c1e-7b52-9d3a-4e1f6a2b8c10",
+                  "isMember": true,
+                  "name": "Example Research Institute",
+                  "rorId": "02skbsp27",
+                  "sameAs": [
+                    "https://www.wikidata.org/wiki/Q42"
+                  ],
+                  "website": "https://www.example.org"
+                },
+                "schema": {
+                  "properties": {
+                    "abbreviation": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "description": "Plain text.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "description": "The id of the provider (a UUID).",
+                      "type": "string"
+                    },
+                    "isMember": {
+                      "description": "Whether the owner of the token is an approved member of the provider (a manager is a member).",
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rorId": {
+                      "description": "The bare ROR id, for example `02skbsp27`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sameAs": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "website": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "abbreviation",
+                    "name",
+                    "description",
+                    "website",
+                    "rorId",
+                    "sameAs",
+                    "isMember"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The provider."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such provider."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The input is not valid."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get one provider",
+        "x-permission": "registry.organisations.v1.read"
+      }
+    },
+    "/services": {
+      "get": {
+        "audit": true,
+        "description": "The services, each once, whatever the number of its consortia (`[]` for none). A service that is not public is listed too, with `public: false`. Filters are combined with AND; a comma-separated list inside one filter is OR, compared without case (at most 50 values); a filter may also be repeated (`provider=A&provider=B`), and then each occurrence is one value as it is, so an abbreviation with a comma is given that way. An abbreviation that names no service or provider, a stage or licence that names nothing and a category that is no KPI set name is 422. Sorted by abbreviation without case, then by id; pages count from 0 and `pageSize` is at most 100 (default 100). `totalCount` is the size of the filtered set. The contact point of a service is never part of this API.\n\nNeeds the scope `registry.services.v1.read`.",
+        "parameters": [
+          {
+            "description": "Page number, counted from 0.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Page number, counted from 0.",
+              "pattern": "^\\d{1,9}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items per page, 1 to 100.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Items per page, 1 to 100.",
+              "pattern": "^\\d{1,9}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Abbreviations of services, comma-separated or repeated.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 3250,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 65,
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Abbreviations of services, comma-separated or repeated."
+            }
+          },
+          {
+            "description": "Abbreviations of providers, comma-separated or repeated: the services they provide.",
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 3250,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 65,
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Abbreviations of providers, comma-separated or repeated: the services they provide."
+            }
+          },
+          {
+            "description": "Keys of the `stage` vocabulary, comma-separated or repeated.",
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 3250,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 65,
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Keys of the `stage` vocabulary, comma-separated or repeated."
+            }
+          },
+          {
+            "description": "SPDX licence ids, comma-separated or repeated.",
+            "in": "query",
+            "name": "license",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 3250,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 65,
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "SPDX licence ids, comma-separated or repeated."
+            }
+          },
+          {
+            "description": "Names of KPI sets, comma-separated or repeated: the services that use one of them.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 3250,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 65,
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ],
+              "description": "Names of KPI sets, comma-separated or repeated: the services that use one of them."
+            }
+          }
+        ],
+        "permission": "registry.services.v1.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "metadata": {
+                    "currentPage": 0,
+                    "pageSize": 100,
+                    "totalCount": 1,
+                    "totalPages": 1
+                  },
+                  "result": [
+                    {
+                      "abbreviation": "EXAMPLE-SVC",
+                      "category": "Data resources",
+                      "consortia": [
+                        "EXAMPLE-CONS-A",
+                        "EXAMPLE-CONS-B"
+                      ],
+                      "consortiaIds": [
+                        "0198f3a3-02b9-7a14-8c6d-5b7e1f9a3d20",
+                        "0198f3a3-5e87-7c90-b2f4-6a1d8e0c4b31"
+                      ],
+                      "id": "0198f3a5-1d44-7e08-a6b1-93c2d0f47e55",
+                      "license": "Apache-2.0",
+                      "name": "Example Data Portal",
+                      "provider": "EXAMPLE-ORG",
+                      "providerId": "0198f3a2-7c1e-7b52-9d3a-4e1f6a2b8c10",
+                      "public": false,
+                      "stage": "PROD"
+                    }
+                  ]
+                },
+                "schema": {
+                  "properties": {
+                    "metadata": {
+                      "properties": {
+                        "currentPage": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "pageSize": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "totalCount": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "currentPage",
+                        "pageSize",
+                        "totalCount",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    },
+                    "result": {
+                      "items": {
+                        "properties": {
+                          "abbreviation": {
+                            "description": "The current slug of the service.",
+                            "type": "string"
+                          },
+                          "category": {
+                            "description": "The name of the KPI set of the service (the legacy `category`); `null` for a service without one.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "consortia": {
+                            "description": "The abbreviations of the consortia, by name; `[]` for none.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "consortiaIds": {
+                            "description": "The ids of the consortia, in the order of `consortia`.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "id": {
+                            "description": "The id of the service (a UUID).",
+                            "type": "string"
+                          },
+                          "license": {
+                            "description": "An SPDX licence id.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "description": "The abbreviation of the provider.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "providerId": {
+                            "description": "The id of the provider, as in `GET /providers`.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "public": {
+                            "description": "Whether anonymous readers may see the service on the public pages.",
+                            "type": "boolean"
+                          },
+                          "stage": {
+                            "description": "The key of a term of the `stage` vocabulary.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "abbreviation",
+                          "name",
+                          "stage",
+                          "license",
+                          "public",
+                          "provider",
+                          "providerId",
+                          "consortia",
+                          "consortiaIds",
+                          "category"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "metadata",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A page of services."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not allowed."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The input is not valid."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List the services",
+        "x-permission": "registry.services.v1.read"
+      }
+    },
+    "/services/{id}": {
+      "get": {
+        "audit": true,
+        "description": "One service by id: the fields of the list and the description, the address and the `sameAs` links. A service that is not public is returned too, with `public: false`. The contact point is never part of this API.\n\nNeeds the scope `registry.services.v1.read`.",
+        "parameters": [
+          {
+            "description": "The id of the service.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The id of the service.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "permission": "registry.services.v1.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "abbreviation": "EXAMPLE-SVC",
+                  "category": "Data resources",
+                  "consortia": [
+                    "EXAMPLE-CONS-A",
+                    "EXAMPLE-CONS-B"
+                  ],
+                  "consortiaIds": [
+                    "0198f3a3-02b9-7a14-8c6d-5b7e1f9a3d20",
+                    "0198f3a3-5e87-7c90-b2f4-6a1d8e0c4b31"
+                  ],
+                  "description": "A portal for example data.",
+                  "id": "0198f3a5-1d44-7e08-a6b1-93c2d0f47e55",
+                  "license": "Apache-2.0",
+                  "name": "Example Data Portal",
+                  "provider": "EXAMPLE-ORG",
+                  "providerId": "0198f3a2-7c1e-7b52-9d3a-4e1f6a2b8c10",
+                  "public": false,
+                  "sameAs": [],
+                  "stage": "PROD",
+                  "url": "https://portal.example.org"
+                },
+                "schema": {
+                  "properties": {
+                    "abbreviation": {
+                      "description": "The current slug of the service.",
+                      "type": "string"
+                    },
+                    "category": {
+                      "description": "The name of the KPI set of the service (the legacy `category`); `null` for a service without one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "consortia": {
+                      "description": "The abbreviations of the consortia, by name; `[]` for none.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "consortiaIds": {
+                      "description": "The ids of the consortia, in the order of `consortia`.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": {
+                      "description": "Plain text.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "description": "The id of the service (a UUID).",
+                      "type": "string"
+                    },
+                    "license": {
+                      "description": "An SPDX licence id.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "provider": {
+                      "description": "The abbreviation of the provider.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "providerId": {
+                      "description": "The id of the provider, as in `GET /providers`.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "public": {
+                      "description": "Whether anonymous readers may see the service on the public pages.",
+                      "type": "boolean"
+                    },
+                    "sameAs": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "stage": {
+                      "description": "The key of a term of the `stage` vocabulary.",
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "abbreviation",
+                    "name",
+                    "stage",
+                    "license",
+                    "public",
+                    "provider",
+                    "providerId",
+                    "consortia",
+                    "consortiaIds",
+                    "category",
+                    "description",
+                    "url",
+                    "sameAs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The service."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such service."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The input is not valid."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get one service",
+        "x-permission": "registry.services.v1.read"
+      }
+    },
+    "/services/{id}/schema-org": {
+      "get": {
+        "audit": true,
+        "description": "The service as a Schema.org `Service` (JSON-LD), built as the instance builds it for its own pages: the same properties, no contact point and no stage. A service that is not public is returned too.\n\nNeeds the scope `registry.services.v1.read`.",
+        "parameters": [
+          {
+            "description": "The id of the service.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The id of the service.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "permission": "registry.services.v1.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/ld+json": {
+                "example": {
+                  "@context": "https://schema.org",
+                  "@id": "https://registry.example.org/services/0198f3a5-1d44-7e08-a6b1-93c2d0f47e55",
+                  "@type": "Service",
+                  "alternateName": "EXAMPLE-SVC",
+                  "name": "Example Data Portal",
+                  "url": "https://portal.example.org"
+                },
+                "schema": {
+                  "properties": {
+                    "@context": {
+                      "enum": [
+                        "https://schema.org"
+                      ],
+                      "type": "string"
+                    },
+                    "@id": {
+                      "description": "The absolute URL of the service by id; stable across a rename of the slug.",
+                      "type": "string"
+                    },
+                    "@type": {
+                      "enum": [
+                        "Service"
+                      ],
+                      "type": "string"
+                    },
+                    "alternateName": {
+                      "description": "The slug.",
+                      "type": "string"
+                    },
+                    "areaServed": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "audience": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "brand": {
+                      "description": "The consortia.",
+                      "items": {
+                        "properties": {
+                          "@id": {
+                            "type": "string"
+                          },
+                          "@type": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "@type",
+                          "@id",
+                          "name",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "category": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "license": {
+                      "description": "The SPDX licence page, for an id the list knows.",
+                      "type": "string"
+                    },
+                    "logo": {
+                      "properties": {
+                        "@type": {
+                          "enum": [
+                            "ImageObject"
+                          ],
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "provider": {
+                      "properties": {
+                        "@id": {
+                          "type": "string"
+                        },
+                        "@type": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@id",
+                        "name",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "sameAs": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "serviceOutput": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "serviceType": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "slogan": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "termsOfService": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "url": {
+                      "description": "The service's own address.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@context",
+                    "@type",
+                    "@id",
+                    "name",
+                    "alternateName"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The Schema.org profile."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such service."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The input is not valid."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unexpected error."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get one service as Schema.org",
+        "x-permission": "registry.services.v1.read"
+      }
+    }
+  },
+  "webhooks": {}
+}

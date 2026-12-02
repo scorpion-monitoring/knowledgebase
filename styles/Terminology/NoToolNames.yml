@@ -6,12 +6,12 @@ scope: raw
 ignorecase: false
 # Module ids that are plain English words are matched only in code form (backticks), see gen-vale.ts.
 tokens:
-  - '\bcore\.authz\b'
-  - '\bcore\.settings\b'
-  - '\bcore\.blob\b'
-  - '\bcore\.notifications\b'
   - '\bcore\.identity\b'
+  - '\bcore\.authz\b'
+  - '\bcore\.blob\b'
+  - '\bcore\.settings\b'
   - '\bcore\.audit\b'
+  - '\bcore\.notifications\b'
   - '\bcore\.ui-shell\b'
   - '\bregistry\.organisations\b'
   - '\bregistry\.services\b'

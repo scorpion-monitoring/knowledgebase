@@ -1,0 +1,1934 @@
+[
+  {
+    "contributors": [
+      {
+        "entries": 4,
+        "module": "kpi.analytics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "apply": {},
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "apply"
+      ],
+      "type": "object"
+    },
+    "name": "analytics.aggregate",
+    "owner": "kpi.analytics"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "kpi.analytics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "extension": {
+          "pattern": "^[a-z0-9]{1,8}$",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "mediaType": {
+          "pattern": "^[a-z]+\\/[a-z0-9.+-]+(; charset=[a-z0-9-]+)?$",
+          "type": "string"
+        },
+        "write": {}
+      },
+      "required": [
+        "id",
+        "labels",
+        "extension",
+        "mediaType",
+        "write"
+      ],
+      "type": "object"
+    },
+    "name": "analytics.exporter",
+    "owner": "kpi.analytics"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "kpi.analytics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "compute": {},
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "compute"
+      ],
+      "type": "object"
+    },
+    "name": "analytics.score",
+    "owner": "kpi.analytics"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.identity"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "decide": {},
+        "description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "decide"
+      ],
+      "type": "object"
+    },
+    "name": "auth.approvalPolicy",
+    "owner": "core.identity"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "bibliometrics"
+      },
+      {
+        "entries": 1,
+        "module": "core.authz"
+      },
+      {
+        "entries": 1,
+        "module": "core.blob"
+      },
+      {
+        "entries": 1,
+        "module": "core.identity"
+      },
+      {
+        "entries": 1,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 1,
+        "module": "core.settings"
+      },
+      {
+        "entries": 1,
+        "module": "core.ui-shell"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.analytics"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.impact"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      },
+      {
+        "entries": 2,
+        "module": "registry.organisations"
+      },
+      {
+        "entries": 2,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "permissions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "role": {
+          "pattern": "^[a-z][a-z0-9-]{0,62}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "permissions"
+      ],
+      "type": "object"
+    },
+    "name": "authz.defaultRole",
+    "owner": "core.authz"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "bibliometrics"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      },
+      {
+        "entries": 1,
+        "module": "registry.organisations"
+      },
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "allows": {},
+        "resourceType": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "resourceType",
+        "allows"
+      ],
+      "type": "object"
+    },
+    "name": "authz.resourcePolicy",
+    "owner": "core.authz"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "bibliometrics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {},
+        "fetchCounts": {},
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "enabled",
+        "fetchCounts"
+      ],
+      "type": "object"
+    },
+    "name": "biblio.citationSource",
+    "owner": "bibliometrics"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 3,
+        "module": "kpi.ingestion"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "accepts": {
+          "additionalProperties": false,
+          "properties": {
+            "extensions": {
+              "items": {
+                "pattern": "^[a-z0-9]{1,8}$",
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            "mediaTypes": {
+              "items": {
+                "pattern": "^[a-z]+\\/[a-z0-9.+-]+(; ?[a-z-]+=[a-z0-9-]+)?$",
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            }
+          },
+          "required": [
+            "extensions",
+            "mediaTypes"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "input": {
+          "enum": [
+            "file",
+            "values"
+          ],
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "parse": {},
+        "sniff": {},
+        "template": {
+          "additionalProperties": false,
+          "properties": {
+            "contentType": {
+              "pattern": "^[a-z]+\\/[a-z0-9.+-]+(; ?[a-z-]+=[a-z0-9-]+)?$",
+              "type": "string"
+            },
+            "extension": {
+              "pattern": "^[a-z0-9]{1,8}$",
+              "type": "string"
+            },
+            "write": {}
+          },
+          "required": [
+            "extension",
+            "contentType",
+            "write"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "input",
+        "accepts",
+        "parse"
+      ],
+      "type": "object"
+    },
+    "name": "ingestion.adapter",
+    "owner": "kpi.ingestion"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.audit"
+      }
+    ],
+    "entrySchema": null,
+    "name": "kernel.auditSink",
+    "owner": "kernel"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.identity"
+      }
+    ],
+    "entrySchema": null,
+    "name": "kernel.authenticator",
+    "owner": "kernel"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.authz"
+      }
+    ],
+    "entrySchema": null,
+    "name": "kernel.authorizer",
+    "owner": "kernel"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.settings"
+      }
+    ],
+    "entrySchema": null,
+    "name": "kernel.settingsStore",
+    "owner": "kernel"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "bibliometrics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "locked": {},
+        "module": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "locked"
+      ],
+      "type": "object"
+    },
+    "name": "kpi.indicatorLock",
+    "owner": "kpi.ingestion"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {},
+        "module": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "what": {
+          "maxLength": 32,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "what",
+        "count"
+      ],
+      "type": "object"
+    },
+    "name": "kpi.indicatorUsage",
+    "owner": "kpi.framework"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 5,
+        "module": "kpi.framework"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregates": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "display": {},
+        "format": {},
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "hint": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "number",
+                "text"
+              ],
+              "type": "string"
+            },
+            "pattern": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                {
+                  "const": "any",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "numeric": {
+          "type": "boolean"
+        },
+        "parse": {},
+        "range": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "schema": {}
+      },
+      "required": [
+        "id",
+        "labels",
+        "numeric",
+        "aggregates",
+        "parse",
+        "format",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "name": "kpi.valueType",
+    "owner": "kpi.framework"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.identity"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "addressOf": {},
+        "id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "addressOf"
+      ],
+      "type": "object"
+    },
+    "name": "notify.recipientAddress",
+    "owner": "core.notifications"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 8,
+        "module": "core.identity"
+      },
+      {
+        "entries": 3,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      },
+      {
+        "entries": 4,
+        "module": "registry.organisations"
+      },
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "catalogue": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "en": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "en",
+            "de"
+          ],
+          "type": "object"
+        },
+        "category": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "categoryDescription": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "de"
+          ],
+          "type": "object"
+        },
+        "key": {
+          "maxLength": 100,
+          "minLength": 3,
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+          "type": "string"
+        },
+        "mandatory": {
+          "type": "boolean"
+        },
+        "render": {},
+        "renderInApp": {},
+        "schema": {},
+        "sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "schema",
+        "sensitive",
+        "category",
+        "mandatory",
+        "catalogue",
+        "render"
+      ],
+      "type": "object"
+    },
+    "name": "notify.template",
+    "owner": "core.notifications"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 3,
+        "module": "core.notifications"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "email",
+            "webhook"
+          ],
+          "type": "string"
+        },
+        "create": {},
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "channel",
+        "create"
+      ],
+      "type": "object"
+    },
+    "name": "notify.transport",
+    "owner": "core.notifications"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "list": {}
+      },
+      "required": [
+        "id",
+        "list"
+      ],
+      "type": "object"
+    },
+    "name": "org.publicReference",
+    "owner": "registry.organisations"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "registry.organisations"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "membership": {
+          "type": "boolean"
+        },
+        "order": {
+          "maximum": 100000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "schemaType": {
+          "default": "Organization",
+          "enum": [
+            "Organization",
+            "ResearchOrganization",
+            "FundingAgency",
+            "NGO",
+            "GovernmentOrganization",
+            "EducationalOrganization"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "membership",
+        "order"
+      ],
+      "type": "object"
+    },
+    "name": "org.type",
+    "owner": "registry.organisations"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {},
+        "id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "count"
+      ],
+      "type": "object"
+    },
+    "name": "org.usage",
+    "owner": "registry.organisations"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 4,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "emptyLabel": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "labelsOf": {},
+        "order": {
+          "maximum": 100000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "unknownOf": {},
+        "v1": {
+          "additionalProperties": false,
+          "properties": {
+            "field": {
+              "enum": [
+                "category"
+              ],
+              "type": "string"
+            },
+            "keysOf": {},
+            "valuesOf": {}
+          },
+          "required": [
+            "field",
+            "valuesOf",
+            "keysOf"
+          ],
+          "type": "object"
+        },
+        "values": {},
+        "where": {}
+      },
+      "required": [
+        "id",
+        "labels",
+        "order",
+        "where",
+        "values"
+      ],
+      "type": "object"
+    },
+    "name": "service.facet",
+    "owner": "registry.services"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 6,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {},
+        "choices": {},
+        "configSchema": {},
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "jsonSchema": {},
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "schema": {},
+        "schemaOrg": {
+          "type": "boolean"
+        },
+        "storages": {
+          "items": {
+            "enum": [
+              "column",
+              "organisations",
+              "value",
+              "icon",
+              "module"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "store": {},
+        "toValue": {},
+        "widget": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "widget",
+        "storages",
+        "configSchema",
+        "schema",
+        "jsonSchema"
+      ],
+      "type": "object"
+    },
+    "name": "service.fieldType",
+    "owner": "registry.services"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": false,
+          "properties": {
+            "de": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "en": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "type": "object"
+        },
+        "max": {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "min": {
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "order": {
+          "maximum": 100000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "orgTypes": {
+          "items": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "labels",
+        "orgTypes",
+        "min",
+        "max",
+        "order"
+      ],
+      "type": "object"
+    },
+    "name": "service.orgRole",
+    "owner": "registry.services"
+  },
+  {
+    "contributors": [],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "contribute": {},
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "contribute"
+      ],
+      "type": "object"
+    },
+    "name": "service.profileContributor",
+    "owner": "registry.services"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "kpi.framework"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "applies": {},
+        "component": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "fields": {
+          "default": [],
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "config": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "default": {},
+              "help": {
+                "maxLength": 120,
+                "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9-]+)+$",
+                "type": "string"
+              },
+              "key": {
+                "maxLength": 64,
+                "pattern": "^[a-z][A-Za-z0-9]*$",
+                "type": "string"
+              },
+              "label": {
+                "maxLength": 120,
+                "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9-]+)+$",
+                "type": "string"
+              },
+              "path": {
+                "maxLength": 120,
+                "pattern": "^(\\/[A-Za-z][A-Za-z0-9]*)+$",
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "schemaOrg": {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              "showIf": {
+                "additionalProperties": false,
+                "properties": {
+                  "equals": {},
+                  "oneOf": {
+                    "items": {},
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "path": {
+                    "maxLength": 120,
+                    "pattern": "^(\\/[A-Za-z][A-Za-z0-9]*)+$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "storage": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "column",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "column"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "organisations",
+                        "type": "string"
+                      },
+                      "role": {
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "role"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "value",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "icon",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "module",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "type": {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "path",
+              "type",
+              "label",
+              "storage"
+            ],
+            "type": "object"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "intro": {
+          "default": [],
+          "items": {
+            "maxLength": 120,
+            "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9-]+)+$",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "order": {
+          "maximum": 100000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "showIf": {
+          "additionalProperties": false,
+          "properties": {
+            "equals": {},
+            "oneOf": {
+              "items": {},
+              "maxItems": 50,
+              "minItems": 1,
+              "type": "array"
+            },
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(\\/[A-Za-z][A-Za-z0-9]*)+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "type": "object"
+        },
+        "title": {
+          "maxLength": 120,
+          "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9-]+)+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "title"
+      ],
+      "type": "object"
+    },
+    "name": "service.wizardStep",
+    "owner": "registry.services"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "bibliometrics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {},
+        "module": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "check"
+      ],
+      "type": "object"
+    },
+    "name": "settings.check",
+    "owner": "core.settings"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 1,
+        "module": "core.ui-shell"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.analytics"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+          "type": "string"
+        },
+        "schema": {}
+      },
+      "required": [
+        "key",
+        "description",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "name": "settings.userPreference",
+    "owner": "core.settings"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "core.audit"
+      },
+      {
+        "entries": 3,
+        "module": "core.identity"
+      },
+      {
+        "entries": 3,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 5,
+        "module": "core.ui-shell"
+      },
+      {
+        "entries": 2,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.impact"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      },
+      {
+        "entries": 3,
+        "module": "registry.organisations"
+      },
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9.-]*$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "order": {
+          "default": 100,
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "permission": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "public": {
+          "const": true,
+          "type": "boolean"
+        },
+        "section": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "path",
+        "section"
+      ],
+      "type": "object"
+    },
+    "name": "ui.nav",
+    "owner": "core.ui-shell"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 3,
+        "module": "core.audit"
+      },
+      {
+        "entries": 11,
+        "module": "core.identity"
+      },
+      {
+        "entries": 3,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 10,
+        "module": "core.ui-shell"
+      },
+      {
+        "entries": 6,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.impact"
+      },
+      {
+        "entries": 1,
+        "module": "kpi.ingestion"
+      },
+      {
+        "entries": 7,
+        "module": "registry.organisations"
+      },
+      {
+        "entries": 5,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "permission": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "public": {
+          "const": true,
+          "type": "boolean"
+        },
+        "publicReason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "ui.routes",
+    "owner": "core.ui-shell"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 2,
+        "module": "core.ui-shell"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "colorScheme": {
+          "enum": [
+            "light",
+            "dark"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "colorScheme"
+      ],
+      "type": "object"
+    },
+    "name": "ui.theme",
+    "owner": "core.ui-shell"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 1,
+        "module": "core.identity"
+      },
+      {
+        "entries": 2,
+        "module": "core.notifications"
+      },
+      {
+        "entries": 5,
+        "module": "kpi.analytics"
+      },
+      {
+        "entries": 1,
+        "module": "matomo"
+      },
+      {
+        "entries": 1,
+        "module": "registry.organisations"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "configSchema": {},
+        "description": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "grid": {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "additionalProperties": false,
+              "properties": {
+                "h": {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "w": {
+                  "maximum": 12,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "x": {
+                  "maximum": 11,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "y": {
+                  "maximum": 1000,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "w",
+                "h"
+              ],
+              "type": "object"
+            },
+            "h": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxH": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxW": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minH": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minW": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "singleton": {
+              "type": "boolean"
+            },
+            "w": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "w",
+            "h"
+          ],
+          "type": "object"
+        },
+        "icon": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9.-]*$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "order": {
+          "default": 100,
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "permission": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "public": {
+          "const": true,
+          "type": "boolean"
+        },
+        "slot": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "slot",
+        "component"
+      ],
+      "type": "object"
+    },
+    "name": "ui.widget",
+    "owner": "core.ui-shell"
+  },
+  {
+    "contributors": [
+      {
+        "entries": 7,
+        "module": "kpi.framework"
+      },
+      {
+        "entries": 1,
+        "module": "registry.services"
+      }
+    ],
+    "entrySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$",
+          "type": "string"
+        },
+        "terms": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                "type": "string"
+              },
+              "labels": {
+                "additionalProperties": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "sortOrder": {
+                "maximum": 1000000,
+                "minimum": -1000000,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "key",
+              "labels"
+            ],
+            "type": "object"
+          },
+          "maxItems": 500,
+          "type": "array"
+        },
+        "usage": {}
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "vocabulary",
+    "owner": "core.settings"
+  }
+]

@@ -1,0 +1,1624 @@
+[
+  {
+    "default": true,
+    "description": "On: the title, authors and date of a DOI are looked up at doi.org when a publication is added, and citation counts are fetched from OpenAlex. Both are free and need no account. Off: the instance makes no request to them.",
+    "key": "enabled",
+    "module": "bibliometrics",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "On: the title, authors and date of a DOI are looked up at doi.org when a publication is added, and citation counts are fetched from OpenAlex. Both are free and need no account. Off: the instance makes no request to them.",
+      "order": 1,
+      "title": "Look up publications",
+      "type": "boolean"
+    },
+    "title": "Look up publications"
+  },
+  {
+    "default": {},
+    "description": null,
+    "key": "kpi",
+    "module": "bibliometrics",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {},
+      "order": 2,
+      "properties": {
+        "citationsIndicatorId": {
+          "description": "A numeric indicator in the category Bibliographic that every citation refresh fills with the new citations of the month: the citation total of the service minus what the indicator holds for earlier months (the whole total the first time), so the months add up to the total. Empty: not written.",
+          "format": "uuid",
+          "order": 1,
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "title": "Citations KPI",
+          "type": "string",
+          "widget": "bibliometrics-indicator"
+        },
+        "publicationsIndicatorId": {
+          "description": "A numeric indicator in the category Bibliographic that every citation refresh fills with the number of publications issued in each month, from the first publication to now. A service with a publication whose month is not known is skipped until a member of its provider gives it. Empty: not written.",
+          "format": "uuid",
+          "order": 2,
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "title": "Publications KPI",
+          "type": "string",
+          "widget": "bibliometrics-indicator"
+        }
+      },
+      "title": "KPI",
+      "type": "object"
+    },
+    "title": "KPI"
+  },
+  {
+    "default": 90,
+    "description": "Calls of the API; it grows faster than the rest.",
+    "key": "apiRetentionDays",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 90,
+      "description": "Calls of the API; it grows faster than the rest.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep the request log for (days)",
+      "type": "integer"
+    },
+    "title": "Keep the request log for (days)"
+  },
+  {
+    "default": {
+      "admin": true,
+      "api": true
+    },
+    "description": "Which actions are logged. Role, approval, token, settings and secret changes are always logged.",
+    "key": "channels",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "admin": true,
+        "api": true
+      },
+      "description": "Which actions are logged. Role, approval, token, settings and secret changes are always logged.",
+      "properties": {
+        "admin": {
+          "default": true,
+          "type": "boolean"
+        },
+        "api": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "title": "Channels",
+      "type": "object"
+    },
+    "title": "Channels"
+  },
+  {
+    "default": 50000,
+    "description": null,
+    "key": "csvMaxRows",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 50000,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Largest CSV export (rows)",
+      "type": "integer"
+    },
+    "title": "Largest CSV export (rows)"
+  },
+  {
+    "default": 30,
+    "description": "The address of a row is cut to a network prefix (/24 for IPv4, /48 for IPv6).",
+    "key": "ipTruncateAfterDays",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 30,
+      "description": "The address of a row is cut to a network prefix (/24 for IPv4, /48 for IPv6).",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Shorten client addresses after (days)",
+      "type": "integer"
+    },
+    "title": "Shorten client addresses after (days)"
+  },
+  {
+    "default": 90,
+    "description": null,
+    "key": "jobRunRetentionDays",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 90,
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep finished job runs for (days)",
+      "type": "integer"
+    },
+    "title": "Keep finished job runs for (days)"
+  },
+  {
+    "default": 14,
+    "description": "Events with every delivery done are deleted from the outbox after this long.",
+    "key": "outboxRetentionDays",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 14,
+      "description": "Events with every delivery done are deleted from the outbox after this long.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep delivered events for (days)",
+      "type": "integer"
+    },
+    "title": "Keep delivered events for (days)"
+  },
+  {
+    "default": 365,
+    "description": "Entries from events and recorded actions.",
+    "key": "retentionDays",
+    "module": "core.audit",
+    "required": false,
+    "schema": {
+      "default": 365,
+      "description": "Entries from events and recorded actions.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep audit entries for (days)",
+      "type": "integer"
+    },
+    "title": "Keep audit entries for (days)"
+  },
+  {
+    "default": 2097152,
+    "description": "Before and after processing. It cannot be raised above 8 MB.",
+    "key": "maxBytes",
+    "module": "core.blob",
+    "required": false,
+    "schema": {
+      "default": 2097152,
+      "description": "Before and after processing. It cannot be raised above 8 MB.",
+      "maximum": 8388608,
+      "minimum": 1024,
+      "title": "Largest file (bytes)",
+      "type": "integer"
+    },
+    "title": "Largest file (bytes)"
+  },
+  {
+    "default": 2048,
+    "description": "A larger image is scaled down to fit, never up.",
+    "key": "maxDimension",
+    "module": "core.blob",
+    "required": false,
+    "schema": {
+      "default": 2048,
+      "description": "A larger image is scaled down to fit, never up.",
+      "maximum": 8192,
+      "minimum": 16,
+      "title": "Largest image side (pixels)",
+      "type": "integer"
+    },
+    "title": "Largest image side (pixels)"
+  },
+  {
+    "default": 40000000,
+    "description": "The header is checked before anything is decoded, against decompression bombs.",
+    "key": "maxPixels",
+    "module": "core.blob",
+    "required": false,
+    "schema": {
+      "default": 40000000,
+      "description": "The header is checked before anything is decoded, against decompression bombs.",
+      "maximum": 100000000,
+      "minimum": 1000,
+      "title": "Most pixels in an image",
+      "type": "integer"
+    },
+    "title": "Most pixels in an image"
+  },
+  {
+    "default": 24,
+    "description": "A file nothing refers to is removed by the cleanup after this long.",
+    "key": "unreferencedGraceHours",
+    "module": "core.blob",
+    "required": false,
+    "schema": {
+      "default": 24,
+      "description": "A file nothing refers to is removed by the cleanup after this long.",
+      "maximum": 720,
+      "minimum": 1,
+      "title": "Keep unused files for (hours)",
+      "type": "integer"
+    },
+    "title": "Keep unused files for (hours)"
+  },
+  {
+    "default": "manual",
+    "description": "How a new account becomes active. \"manual\" means an administrator approves it.",
+    "key": "approvalPolicy",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "default": "manual",
+      "description": "How a new account becomes active. \"manual\" means an administrator approves it.",
+      "minLength": 1,
+      "title": "Approval policy",
+      "type": "string"
+    },
+    "title": "Approval policy"
+  },
+  {
+    "default": true,
+    "description": "Whether people may register and sign in with a password. Turn it off to allow only the sign-in providers below.",
+    "key": "localAccounts",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "Whether people may register and sign in with a password. Turn it off to allow only the sign-in providers below.",
+      "title": "Password accounts",
+      "type": "boolean"
+    },
+    "title": "Password accounts"
+  },
+  {
+    "default": {
+      "auditMaxUnknownNames": 200,
+      "auditWindowSeconds": 3600,
+      "baseDelaySeconds": 15,
+      "forgetAfterSeconds": 3600,
+      "freeAttempts": 5,
+      "freeAttemptsPerAccount": 20,
+      "maxDelaySeconds": 900
+    },
+    "description": "After a few free failures a further one blocks that account and network for a delay that doubles up to a maximum. Nothing locks an account for good. The failures of one name in one audit window are written to the audit trail as one entry with a count when the window closes; names that are no account are counted one by one only up to a limit per window, then together.",
+    "key": "loginThrottle",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "auditMaxUnknownNames": 200,
+        "auditWindowSeconds": 3600,
+        "baseDelaySeconds": 15,
+        "forgetAfterSeconds": 3600,
+        "freeAttempts": 5,
+        "freeAttemptsPerAccount": 20,
+        "maxDelaySeconds": 900
+      },
+      "description": "After a few free failures a further one blocks that account and network for a delay that doubles up to a maximum. Nothing locks an account for good. The failures of one name in one audit window are written to the audit trail as one entry with a count when the window closes; names that are no account are counted one by one only up to a limit per window, then together.",
+      "properties": {
+        "auditMaxUnknownNames": {
+          "default": 200,
+          "maximum": 100000,
+          "minimum": 10,
+          "type": "integer"
+        },
+        "auditWindowSeconds": {
+          "default": 3600,
+          "maximum": 86400,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "baseDelaySeconds": {
+          "default": 15,
+          "maximum": 3600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "forgetAfterSeconds": {
+          "default": 3600,
+          "maximum": 604800,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "freeAttempts": {
+          "default": 5,
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "freeAttemptsPerAccount": {
+          "default": 20,
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "maxDelaySeconds": {
+          "default": 900,
+          "maximum": 86400,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "Throttle on failed sign-ins",
+      "type": "object"
+    },
+    "title": "Throttle on failed sign-ins"
+  },
+  {
+    "default": {
+      "perAddress": {
+        "burst": 3,
+        "perHour": 3
+      },
+      "perUser": {
+        "burst": 5,
+        "perHour": 5
+      }
+    },
+    "description": "How many mails one address can be sent (reset and confirmation links) and how many confirmation mails one signed-in user can ask for. They protect the owner of an address from a flood.",
+    "key": "mailBudgets",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "perAddress": {
+          "burst": 3,
+          "perHour": 3
+        },
+        "perUser": {
+          "burst": 5,
+          "perHour": 5
+        }
+      },
+      "description": "How many mails one address can be sent (reset and confirmation links) and how many confirmation mails one signed-in user can ask for. They protect the owner of an address from a flood.",
+      "properties": {
+        "perAddress": {
+          "additionalProperties": false,
+          "default": {
+            "burst": 3,
+            "perHour": 3
+          },
+          "properties": {
+            "burst": {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "perHour": {
+              "maximum": 10000,
+              "minimum": 0.1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "burst",
+            "perHour"
+          ],
+          "type": "object"
+        },
+        "perUser": {
+          "additionalProperties": false,
+          "default": {
+            "burst": 5,
+            "perHour": 5
+          },
+          "properties": {
+            "burst": {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "perHour": {
+              "maximum": 10000,
+              "minimum": 0.1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "burst",
+            "perHour"
+          ],
+          "type": "object"
+        }
+      },
+      "title": "Mail limits",
+      "type": "object"
+    },
+    "title": "Mail limits"
+  },
+  {
+    "default": [],
+    "description": "The OpenID Connect providers people may sign in with. None turns it off. The client secret of a provider is stored under Secrets, not here.",
+    "key": "oidcProviders",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "default": [],
+      "description": "The OpenID Connect providers people may sign in with. None turns it off. The client secret of a provider is stored under Secrets, not here.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "clientId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client ID",
+            "type": "string"
+          },
+          "displayName": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name shown on the button",
+            "type": "string"
+          },
+          "iconHash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Icon",
+            "type": "string",
+            "widget": "logo"
+          },
+          "id": {
+            "maxLength": 32,
+            "pattern": "^[a-z][a-z0-9-]{0,62}$",
+            "type": "string"
+          },
+          "issuer": {
+            "description": "Discovery is <issuer>/.well-known/openid-configuration.",
+            "maxLength": 500,
+            "title": "Issuer URL",
+            "type": "string"
+          },
+          "scopes": {
+            "default": [
+              "openid",
+              "email",
+              "profile"
+            ],
+            "items": {
+              "pattern": "^[\\x21\\x23-\\x5B\\x5D-\\x7E]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "issuer",
+          "clientId"
+        ],
+        "type": "object"
+      },
+      "maxItems": 20,
+      "title": "Sign-in providers (OIDC)",
+      "type": "array"
+    },
+    "title": "Sign-in providers (OIDC)"
+  },
+  {
+    "default": true,
+    "description": "Only the first 5 characters of the SHA-1 of a password are sent to the Have I Been Pwned range API. Turn it off for an installation that may not call out.",
+    "key": "passwordBreachCheck",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "Only the first 5 characters of the SHA-1 of a password are sent to the Have I Been Pwned range API. Turn it off for an installation that may not call out.",
+      "title": "Check new passwords against known breaches",
+      "type": "boolean"
+    },
+    "title": "Check new passwords against known breaches"
+  },
+  {
+    "default": {
+      "purgeAfterDays": 30,
+      "purgeBatch": 500,
+      "tokenGraceDays": 30
+    },
+    "description": "How long the hourly cleanup keeps rejected accounts, expired tokens and how many accounts it removes at once.",
+    "key": "retention",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "purgeAfterDays": 30,
+        "purgeBatch": 500,
+        "tokenGraceDays": 30
+      },
+      "description": "How long the hourly cleanup keeps rejected accounts, expired tokens and how many accounts it removes at once.",
+      "properties": {
+        "purgeAfterDays": {
+          "default": 30,
+          "maximum": 3650,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "purgeBatch": {
+          "default": 500,
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tokenGraceDays": {
+          "default": 30,
+          "maximum": 3650,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "Retention",
+      "type": "object"
+    },
+    "title": "Retention"
+  },
+  {
+    "default": {
+      "absoluteDays": 30,
+      "inactivityDays": 7,
+      "recentAuthSeconds": 300
+    },
+    "description": "A session ends after this many days without use, and at the latest after the absolute limit. The recent-authentication window is how recently someone must have signed in for a sensitive change. A changed value applies to new sessions.",
+    "key": "sessions",
+    "module": "core.identity",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "absoluteDays": 30,
+        "inactivityDays": 7,
+        "recentAuthSeconds": 300
+      },
+      "description": "A session ends after this many days without use, and at the latest after the absolute limit. The recent-authentication window is how recently someone must have signed in for a sensitive change. A changed value applies to new sessions.",
+      "properties": {
+        "absoluteDays": {
+          "default": 30,
+          "maximum": 365,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "inactivityDays": {
+          "default": 7,
+          "maximum": 365,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "recentAuthSeconds": {
+          "default": 300,
+          "maximum": 3600,
+          "minimum": 30,
+          "type": "integer"
+        }
+      },
+      "title": "Sessions",
+      "type": "object"
+    },
+    "title": "Sessions"
+  },
+  {
+    "default": "en",
+    "description": "For a message that names no language.",
+    "key": "defaultLocale",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "default": "en",
+      "description": "For a message that names no language.",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$",
+      "title": "Default language",
+      "type": "string"
+    },
+    "title": "Default language"
+  },
+  {
+    "default": "none",
+    "description": "\"smtp\" sends through the relay below; \"none\" sends nothing (mail is recorded and marked sent).",
+    "key": "emailTransport",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "default": "none",
+      "description": "\"smtp\" sends through the relay below; \"none\" sends nothing (mail is recorded and marked sent).",
+      "enum": [
+        "smtp",
+        "none"
+      ],
+      "title": "Mail transport",
+      "type": "string"
+    },
+    "title": "Mail transport"
+  },
+  {
+    "default": 90,
+    "description": "Counted from the moment an item was read. Unread items are kept.",
+    "key": "inboxRetentionDays",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "default": 90,
+      "description": "Counted from the moment an item was read. Unread items are kept.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep read inbox items for (days)",
+      "type": "integer"
+    },
+    "title": "Keep read inbox items for (days)"
+  },
+  {
+    "default": {
+      "global": 200,
+      "perUser": 3
+    },
+    "description": "Limits for the open connections that keep the unread count in the header up to date.",
+    "key": "inboxStream",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "global": 200,
+        "perUser": 3
+      },
+      "description": "Limits for the open connections that keep the unread count in the header up to date.",
+      "properties": {
+        "global": {
+          "default": 200,
+          "description": "Each is an open connection. More are refused (the page then checks every minute instead).",
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Live inbox streams per server process",
+          "type": "integer"
+        },
+        "perUser": {
+          "default": 3,
+          "description": "One is open for each browser tab. More are refused until one closes.",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Live inbox streams per person",
+          "type": "integer"
+        }
+      },
+      "title": "Live inbox count",
+      "type": "object"
+    },
+    "title": "Live inbox count"
+  },
+  {
+    "default": 8,
+    "description": "Attempts before a delivery is marked dead.",
+    "key": "maxAttempts",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "default": 8,
+      "description": "Attempts before a delivery is marked dead.",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Delivery attempts",
+      "type": "integer"
+    },
+    "title": "Delivery attempts"
+  },
+  {
+    "default": 90,
+    "description": "How long sent and dead deliveries are kept.",
+    "key": "retentionDays",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "default": 90,
+      "description": "How long sent and dead deliveries are kept.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Keep deliveries for (days)",
+      "type": "integer"
+    },
+    "title": "Keep deliveries for (days)"
+  },
+  {
+    "default": {
+      "host": "",
+      "port": 587,
+      "timeoutSeconds": 10,
+      "tls": "starttls",
+      "user": ""
+    },
+    "description": "The password of the relay is the secret notifications.smtp.password (see Secrets).",
+    "key": "smtp",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "host": "",
+        "port": 587,
+        "timeoutSeconds": 10,
+        "tls": "starttls",
+        "user": ""
+      },
+      "description": "The password of the relay is the secret notifications.smtp.password (see Secrets).",
+      "properties": {
+        "host": {
+          "default": "",
+          "maxLength": 253,
+          "type": "string"
+        },
+        "port": {
+          "default": 587,
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "default": 10,
+          "maximum": 120,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tls": {
+          "default": "starttls",
+          "enum": [
+            "starttls",
+            "tls",
+            "none"
+          ],
+          "type": "string"
+        },
+        "user": {
+          "default": "",
+          "maxLength": 254,
+          "type": "string"
+        }
+      },
+      "title": "Mail relay (SMTP)",
+      "type": "object"
+    },
+    "title": "Mail relay (SMTP)"
+  },
+  {
+    "default": {
+      "allowPrivateTargets": false,
+      "enabled": false,
+      "url": ""
+    },
+    "description": "The signing secret is the secret notifications.webhook.secret (see Secrets).",
+    "key": "webhook",
+    "module": "core.notifications",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "allowPrivateTargets": false,
+        "enabled": false,
+        "url": ""
+      },
+      "description": "The signing secret is the secret notifications.webhook.secret (see Secrets).",
+      "properties": {
+        "allowPrivateTargets": {
+          "default": false,
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 2048,
+          "type": "string"
+        }
+      },
+      "title": "Webhook",
+      "type": "object"
+    },
+    "title": "Webhook"
+  },
+  {
+    "default": {},
+    "description": null,
+    "key": "branding",
+    "module": "core.settings",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "colors": {
+          "additionalProperties": false,
+          "default": {},
+          "description": "The colours of the light and the dark theme. Leave a colour empty to keep the built-in one; leave a text colour empty to have black or white chosen for you. Every text must stay readable (WCAG AA, 4.5:1; 3:1 for focus rings): a set that fails is refused and the pair is named.",
+          "properties": {
+            "dark": {
+              "additionalProperties": false,
+              "default": {},
+              "properties": {
+                "accent": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Accent",
+                  "type": "string"
+                },
+                "accent-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on accent",
+                  "type": "string"
+                },
+                "base-100": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Page",
+                  "type": "string"
+                },
+                "base-200": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Cards",
+                  "type": "string"
+                },
+                "base-300": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Raised parts and borders",
+                  "type": "string"
+                },
+                "base-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on the page",
+                  "type": "string"
+                },
+                "error": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Error",
+                  "type": "string"
+                },
+                "error-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on error",
+                  "type": "string"
+                },
+                "info": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Info",
+                  "type": "string"
+                },
+                "info-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on info",
+                  "type": "string"
+                },
+                "neutral": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Neutral",
+                  "type": "string"
+                },
+                "neutral-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on neutral",
+                  "type": "string"
+                },
+                "primary": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Primary",
+                  "type": "string"
+                },
+                "primary-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on primary",
+                  "type": "string"
+                },
+                "secondary": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Secondary",
+                  "type": "string"
+                },
+                "secondary-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on secondary",
+                  "type": "string"
+                },
+                "success": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Success",
+                  "type": "string"
+                },
+                "success-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on success",
+                  "type": "string"
+                },
+                "warning": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Warning",
+                  "type": "string"
+                },
+                "warning-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on warning",
+                  "type": "string"
+                }
+              },
+              "title": "Dark theme",
+              "type": "object"
+            },
+            "light": {
+              "additionalProperties": false,
+              "default": {},
+              "properties": {
+                "accent": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Accent",
+                  "type": "string"
+                },
+                "accent-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on accent",
+                  "type": "string"
+                },
+                "base-100": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Page",
+                  "type": "string"
+                },
+                "base-200": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Cards",
+                  "type": "string"
+                },
+                "base-300": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Raised parts and borders",
+                  "type": "string"
+                },
+                "base-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on the page",
+                  "type": "string"
+                },
+                "error": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Error",
+                  "type": "string"
+                },
+                "error-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on error",
+                  "type": "string"
+                },
+                "info": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Info",
+                  "type": "string"
+                },
+                "info-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on info",
+                  "type": "string"
+                },
+                "neutral": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Neutral",
+                  "type": "string"
+                },
+                "neutral-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on neutral",
+                  "type": "string"
+                },
+                "primary": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Primary",
+                  "type": "string"
+                },
+                "primary-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on primary",
+                  "type": "string"
+                },
+                "secondary": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Secondary",
+                  "type": "string"
+                },
+                "secondary-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on secondary",
+                  "type": "string"
+                },
+                "success": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Success",
+                  "type": "string"
+                },
+                "success-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on success",
+                  "type": "string"
+                },
+                "warning": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Warning",
+                  "type": "string"
+                },
+                "warning-content": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "title": "Text on warning",
+                  "type": "string"
+                }
+              },
+              "title": "Light theme",
+              "type": "object"
+            }
+          },
+          "title": "Colours",
+          "type": "object",
+          "widget": "themeColors"
+        },
+        "contactEmail": {
+          "description": "Shown in the footer and in mails to people who need to reach someone.",
+          "format": "email",
+          "group": "Contact",
+          "maxLength": 254,
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+          "title": "Contact address",
+          "type": "string"
+        },
+        "imprintUrl": {
+          "description": "Where the imprint lives when it is not written below. http or https.",
+          "format": "uri",
+          "group": "Contact",
+          "maxLength": 500,
+          "title": "Imprint address",
+          "type": "string"
+        },
+        "instanceName": {
+          "description": "What this instance calls itself (headers, mails). Falls back to the product name.",
+          "group": "Names",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Instance name",
+          "type": "string"
+        },
+        "legal": {
+          "additionalProperties": false,
+          "default": {},
+          "description": "Markdown, shown on the legal pages. Start at level 2 headings (##): the page title is the first heading. Raw HTML shows as text. The privacy text should say that the id of a deleted account stays in the audit trail until the retention period ends.",
+          "properties": {
+            "imprint": {
+              "maxLength": 100000,
+              "type": "string"
+            },
+            "privacy": {
+              "maxLength": 100000,
+              "type": "string"
+            },
+            "terms": {
+              "maxLength": 100000,
+              "type": "string"
+            }
+          },
+          "title": "Legal texts",
+          "type": "object"
+        },
+        "logos": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "dark": {
+              "description": "Optional. Without one the light logo is used.",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Logo for the dark theme",
+              "type": "string",
+              "widget": "logo"
+            },
+            "light": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Logo for the light theme",
+              "type": "string",
+              "widget": "logo"
+            }
+          },
+          "title": "Logos",
+          "type": "object"
+        },
+        "mailFrom": {
+          "description": "The From address of mails. Without one, no real mail relay will accept them.",
+          "group": "Contact",
+          "maxLength": 254,
+          "minLength": 3,
+          "title": "Sender address of mails",
+          "type": "string"
+        },
+        "productName": {
+          "default": "Scorpion",
+          "description": "The software's name, shown as \"Powered by …\" and used where no instance name is set.",
+          "group": "Names",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Product name",
+          "type": "string"
+        }
+      },
+      "title": "Branding",
+      "type": "object"
+    },
+    "title": "Branding"
+  },
+  {
+    "default": {
+      "default": {
+        "burst": 120,
+        "perMinute": 120
+      },
+      "strict": {
+        "burst": 10,
+        "perMinute": 10
+      }
+    },
+    "description": "Requests per client address (and per credential, and per signed-in session) for each route group. \"strict\" is for routes an attacker gains from by repeating them: sign-in, registration, token use and creation.",
+    "key": "rateLimits",
+    "module": "core.settings",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "default": {
+          "burst": 120,
+          "perMinute": 120
+        },
+        "strict": {
+          "burst": 10,
+          "perMinute": 10
+        }
+      },
+      "description": "Requests per client address (and per credential, and per signed-in session) for each route group. \"strict\" is for routes an attacker gains from by repeating them: sign-in, registration, token use and creation.",
+      "properties": {
+        "default": {
+          "additionalProperties": false,
+          "default": {
+            "burst": 120,
+            "perMinute": 120
+          },
+          "properties": {
+            "burst": {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "perMinute": {
+              "maximum": 1000000,
+              "minimum": 0.1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "burst",
+            "perMinute"
+          ],
+          "type": "object"
+        },
+        "strict": {
+          "additionalProperties": false,
+          "default": {
+            "burst": 10,
+            "perMinute": 10
+          },
+          "properties": {
+            "burst": {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "perMinute": {
+              "maximum": 1000000,
+              "minimum": 0.1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "burst",
+            "perMinute"
+          ],
+          "type": "object"
+        }
+      },
+      "title": "Rate limits",
+      "type": "object"
+    },
+    "title": "Rate limits"
+  },
+  {
+    "default": {
+      "thresholds": {
+        "high": 0.8,
+        "low": 0.4
+      }
+    },
+    "description": null,
+    "key": "volatility",
+    "module": "kpi.analytics",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "thresholds": {
+          "high": 0.8,
+          "low": 0.4
+        }
+      },
+      "properties": {
+        "thresholds": {
+          "additionalProperties": false,
+          "default": {
+            "high": 0.8,
+            "low": 0.4
+          },
+          "description": "Where the bands of the volatility bars change. The volatility of a KPI is the mean absolute percentage deviation of its values from their mean.",
+          "properties": {
+            "high": {
+              "default": 0.8,
+              "description": "A KPI whose values deviate from their mean by this fraction or more is shown as high volatility; between the two limits it is medium. Greater than the low limit and at most 5.",
+              "exclusiveMinimum": 0,
+              "maximum": 5,
+              "title": "High volatility from",
+              "type": "number"
+            },
+            "low": {
+              "default": 0.4,
+              "description": "A KPI whose values deviate from their mean by less than this fraction (0.4 is 40 %) is shown as low volatility. Greater than 0, at most 5 and below the high limit; a value outside is refused, not corrected.",
+              "exclusiveMinimum": 0,
+              "maximum": 5,
+              "title": "Low volatility below",
+              "type": "number"
+            }
+          },
+          "title": "Volatility bands",
+          "type": "object"
+        }
+      },
+      "title": "Volatility",
+      "type": "object"
+    },
+    "title": "Volatility"
+  },
+  {
+    "default": "",
+    "description": "The URL that the identifiers of indicators, KPI sets, units, means of measurement and tools are built on, for example https://kpi.example.org. Leave it empty to use the address this server is reached at. Set it before you share the identifiers: changing it later changes every identifier.",
+    "key": "iriBase",
+    "module": "kpi.framework",
+    "required": false,
+    "schema": {
+      "default": "",
+      "description": "The URL that the identifiers of indicators, KPI sets, units, means of measurement and tools are built on, for example https://kpi.example.org. Leave it empty to use the address this server is reached at. Set it before you share the identifiers: changing it later changes every identifier.",
+      "maxLength": 200,
+      "title": "Base of the indicator IRIs",
+      "type": "string"
+    },
+    "title": "Base of the indicator IRIs"
+  },
+  {
+    "default": {
+      "dayOfMonth": 6,
+      "enabled": true
+    },
+    "description": "The monthly mail that asks a provider’s members for the mandatory indicators that have no value for the previous month. A member who switched the reminders category off in their notification preferences is not mailed.",
+    "key": "reminders",
+    "module": "kpi.ingestion",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "dayOfMonth": 6,
+        "enabled": true
+      },
+      "description": "The monthly mail that asks a provider’s members for the mandatory indicators that have no value for the previous month. A member who switched the reminders category off in their notification preferences is not mailed.",
+      "properties": {
+        "dayOfMonth": {
+          "default": 6,
+          "description": "The day of the month, from 1 to 28, from which the reminder for the previous month is sent: on that day, or on the first run after it if the job did not run, and once per provider and month. The day is counted in UTC: the job checks it every day at 06:00 UTC. A value outside 1 to 28 is refused.",
+          "maximum": 28,
+          "minimum": 1,
+          "title": "Reminder day of the month",
+          "type": "integer"
+        },
+        "enabled": {
+          "default": true,
+          "description": "On: once a month, the approved members of a provider who may report are mailed a list of the services that still lack a value for a mandatory indicator of the previous month. Off: nobody is mailed.",
+          "title": "Send reporting reminders",
+          "type": "boolean"
+        }
+      },
+      "title": "Reporting reminder",
+      "type": "object"
+    },
+    "title": "Reporting reminder"
+  },
+  {
+    "default": true,
+    "description": "Matomo sets no cookie. Visitors are then recognised by a hash of their address and browser: unique visitors per day are a good estimate, over a week or a month they are too high.",
+    "key": "cookieless",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "Matomo sets no cookie. Visitors are then recognised by a hash of their address and browser: unique visitors per day are a good estimate, over a week or a month they are too high.",
+      "order": 4,
+      "title": "Without cookies",
+      "type": "boolean"
+    },
+    "title": "Without cookies"
+  },
+  {
+    "default": false,
+    "description": "Every page view of this instance is sent to the Matomo instance below: the page as its pattern (/services/:slug), never the address with its ids, query or fragment. Mention it in the privacy policy.",
+    "key": "enabled",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "default": false,
+      "description": "Every page view of this instance is sent to the Matomo instance below: the page as its pattern (/services/:slug), never the address with its ids, query or fragment. Mention it in the privacy policy.",
+      "order": 1,
+      "title": "Track usage with Matomo",
+      "type": "boolean"
+    },
+    "title": "Track usage with Matomo"
+  },
+  {
+    "default": false,
+    "description": "For a signed-in person, send a keyed hash of their account as the Matomo user id, so unique users are exact over any period. Needs the secret matomo.user-id-key (pnpm scorpion set-secret matomo.user-id-key). Pseudonymous personal data: name it in the privacy policy.",
+    "key": "pseudonymousUserId",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "default": false,
+      "description": "For a signed-in person, send a keyed hash of their account as the Matomo user id, so unique users are exact over any period. Needs the secret matomo.user-id-key (pnpm scorpion set-secret matomo.user-id-key). Pseudonymous personal data: name it in the privacy policy.",
+      "order": 6,
+      "title": "Count signed-in people exactly",
+      "type": "boolean"
+    },
+    "title": "Count signed-in people exactly"
+  },
+  {
+    "default": true,
+    "description": "Nothing is sent from a browser that asks not to be tracked (Do Not Track or Global Privacy Control).",
+    "key": "respectDoNotTrack",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "Nothing is sent from a browser that asks not to be tracked (Do Not Track or Global Privacy Control).",
+      "order": 5,
+      "title": "Respect Do Not Track",
+      "type": "boolean"
+    },
+    "title": "Respect Do Not Track"
+  },
+  {
+    "default": null,
+    "description": "The id Matomo gave this instance (Administration → Websites).",
+    "key": "siteId",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "description": "The id Matomo gave this instance (Administration → Websites).",
+      "maximum": 2147483647,
+      "minimum": 1,
+      "order": 3,
+      "title": "Site id",
+      "type": "integer"
+    },
+    "title": "Site id"
+  },
+  {
+    "default": null,
+    "description": "The base address of the Matomo instance, where matomo.js and matomo.php are.",
+    "key": "url",
+    "module": "matomo",
+    "required": false,
+    "schema": {
+      "description": "The base address of the Matomo instance, where matomo.js and matomo.php are.",
+      "maxLength": 200,
+      "order": 2,
+      "title": "Matomo address",
+      "type": "string"
+    },
+    "title": "Matomo address"
+  },
+  {
+    "default": null,
+    "description": "Shown in /api/v1/openapi.json.",
+    "key": "contactEmail",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "description": "Shown in /api/v1/openapi.json.",
+      "format": "email",
+      "maxLength": 254,
+      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      "title": "Contact email",
+      "type": "string"
+    },
+    "title": "Contact email"
+  },
+  {
+    "default": null,
+    "description": "Who to ask about the API, shown in /api/v1/openapi.json.",
+    "key": "contactName",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "description": "Who to ask about the API, shown in /api/v1/openapi.json.",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Contact name",
+      "type": "string"
+    },
+    "title": "Contact name"
+  },
+  {
+    "default": null,
+    "description": "A page about the API, shown in /api/v1/openapi.json.",
+    "key": "contactUrl",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "description": "A page about the API, shown in /api/v1/openapi.json.",
+      "format": "uri",
+      "maxLength": 2048,
+      "title": "Contact URL",
+      "type": "string"
+    },
+    "title": "Contact URL"
+  },
+  {
+    "default": [],
+    "description": "Web pages on these origins may call the public API (/api/v1) from the browser. Empty means same origin only. A change takes effect at once. Credentials (cookies) are never allowed; a call carries a token.",
+    "key": "corsOrigins",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "default": [],
+      "description": "Web pages on these origins may call the public API (/api/v1) from the browser. Empty means same origin only. A change takes effect at once. Credentials (cookies) are never allowed; a call carries a token.",
+      "items": {
+        "maxLength": 255,
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Allowed origins for browsers",
+      "type": "array"
+    },
+    "title": "Allowed origins for browsers"
+  },
+  {
+    "default": null,
+    "description": "The description in /api/v1/openapi.json. Default: \"The public API, version 1.\"",
+    "key": "specDescription",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "description": "The description in /api/v1/openapi.json. Default: \"The public API, version 1.\"",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Description of the API",
+      "type": "string"
+    },
+    "title": "Description of the API"
+  },
+  {
+    "default": null,
+    "description": "The title in /api/v1/openapi.json. Default: \"Public API\".",
+    "key": "specTitle",
+    "module": "public-api",
+    "required": false,
+    "schema": {
+      "description": "The title in /api/v1/openapi.json. Default: \"Public API\".",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Title of the API description",
+      "type": "string"
+    },
+    "title": "Title of the API description"
+  },
+  {
+    "default": true,
+    "description": "An organisation may enter a shared contact address (not a person’s). On: every signed-in person sees it on the organisation and in its Schema.org profile. Off: only administrators and the managers of that organisation do.",
+    "key": "exposeContactPoint",
+    "module": "registry.organisations",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "An organisation may enter a shared contact address (not a person’s). On: every signed-in person sees it on the organisation and in its Schema.org profile. Off: only administrators and the managers of that organisation do.",
+      "title": "Show organisation contact points",
+      "type": "boolean"
+    },
+    "title": "Show organisation contact points"
+  },
+  {
+    "default": {
+      "maxManagersPerOrganisation": 20,
+      "maxPendingPerUser": 10,
+      "membersVisibleToMembers": true
+    },
+    "description": "Who may ask to join an organisation, how often, and who sees the members.",
+    "key": "membership",
+    "module": "registry.organisations",
+    "required": false,
+    "schema": {
+      "additionalProperties": false,
+      "default": {
+        "maxManagersPerOrganisation": 20,
+        "maxPendingPerUser": 10,
+        "membersVisibleToMembers": true
+      },
+      "description": "Who may ask to join an organisation, how often, and who sees the members.",
+      "properties": {
+        "maxManagersPerOrganisation": {
+          "default": 20,
+          "description": "The most managers one organisation may have. A promotion over the limit is refused. Every manager is mailed when somebody asks to join, so the limit bounds that mail.",
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Managers per organisation",
+          "type": "integer"
+        },
+        "maxPendingPerUser": {
+          "default": 10,
+          "description": "How many requests a person may have waiting at once. A request over the limit is refused until one is decided or withdrawn.",
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Open membership requests per person",
+          "type": "integer"
+        },
+        "membersVisibleToMembers": {
+          "default": true,
+          "description": "On: an approved member sees the usernames and join dates of the other members of their organisation. Managers and administrators always do. Never an email address.",
+          "title": "Members see each other",
+          "type": "boolean"
+        }
+      },
+      "title": "Membership",
+      "type": "object"
+    },
+    "title": "Membership"
+  },
+  {
+    "default": true,
+    "description": "On: Reviewers and administrators may make a service public, and anybody may then read its name, description, links, provider and consortia. Off: every public address answers “not found” and publishing is refused. Services already marked public stay marked, and are served again when this is switched back on.",
+    "key": "allowPublic",
+    "module": "registry.services",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "On: Reviewers and administrators may make a service public, and anybody may then read its name, description, links, provider and consortia. Off: every public address answers “not found” and publishing is refused. Services already marked public stay marked, and are served again when this is switched back on.",
+      "title": "Allow public services",
+      "type": "boolean"
+    },
+    "title": "Allow public services"
+  },
+  {
+    "default": "combined",
+    "description": "How the search and the filters of the service catalogues look. “combined”: one box for the name and the filters; the chosen filters are chips inside it, and clicking into it lists the filters. “bar”: a search box with a row of filter buttons that open a list, and the chosen filters as chips. “sidebar”: the filters as lists of checkboxes beside the table. All three search as one types and behave the same; the choice applies to the signed-in and the public catalogue. Instances that existed before this setting keep “sidebar”.",
+    "key": "catalogueFilters",
+    "module": "registry.services",
+    "required": false,
+    "schema": {
+      "default": "combined",
+      "description": "How the search and the filters of the service catalogues look. “combined”: one box for the name and the filters; the chosen filters are chips inside it, and clicking into it lists the filters. “bar”: a search box with a row of filter buttons that open a list, and the chosen filters as chips. “sidebar”: the filters as lists of checkboxes beside the table. All three search as one types and behave the same; the choice applies to the signed-in and the public catalogue. Instances that existed before this setting keep “sidebar”.",
+      "enum": [
+        "sidebar",
+        "bar",
+        "combined"
+      ],
+      "title": "Look of the catalogue filters",
+      "type": "string"
+    },
+    "title": "Look of the catalogue filters"
+  },
+  {
+    "default": true,
+    "description": "A service may enter a shared contact address (not a person’s). On: every signed-in person sees it on the service page. Off: only administrators and the members of the provider do. It is never public and never part of the Schema.org profile.",
+    "key": "exposeContactPoint",
+    "module": "registry.services",
+    "required": false,
+    "schema": {
+      "default": true,
+      "description": "A service may enter a shared contact address (not a person’s). On: every signed-in person sees it on the service page. Off: only administrators and the members of the provider do. It is never public and never part of the Schema.org profile.",
+      "title": "Show service contact points",
+      "type": "boolean"
+    },
+    "title": "Show service contact points"
+  }
+]

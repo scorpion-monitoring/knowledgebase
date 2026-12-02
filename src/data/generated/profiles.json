@@ -1,0 +1,432 @@
+[
+  {
+    "modules": [
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      }
+    ],
+    "name": "core-only",
+    "status": "defined"
+  },
+  {
+    "modules": [
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.analytics",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.framework",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.impact",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.ingestion",
+        "inclusion": "included"
+      },
+      {
+        "id": "matomo",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "denbi",
+    "status": "defined"
+  },
+  {
+    "modules": [
+      {
+        "id": "bibliometrics",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.analytics",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.framework",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.impact",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.ingestion",
+        "inclusion": "included"
+      },
+      {
+        "id": "matomo",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "full",
+    "status": "defined"
+  },
+  {
+    "modules": [
+      {
+        "id": "announcements",
+        "inclusion": "optional"
+      },
+      {
+        "id": "backup",
+        "inclusion": "included"
+      },
+      {
+        "id": "bibliometrics",
+        "inclusion": "optional"
+      },
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.analytics",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.framework",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.impact",
+        "inclusion": "optional"
+      },
+      {
+        "id": "kpi.ingestion",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "kpi-tracker",
+    "status": "planned"
+  },
+  {
+    "modules": [
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.analytics",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.framework",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.impact",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.ingestion",
+        "inclusion": "included"
+      },
+      {
+        "id": "matomo",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "nfdi",
+    "status": "defined"
+  },
+  {
+    "modules": [
+      {
+        "id": "announcements",
+        "inclusion": "optional"
+      },
+      {
+        "id": "backup",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "kpi.analytics",
+        "inclusion": "optional"
+      },
+      {
+        "id": "kpi.framework",
+        "inclusion": "optional"
+      },
+      {
+        "id": "kpi.ingestion",
+        "inclusion": "optional"
+      },
+      {
+        "id": "maturity",
+        "inclusion": "included"
+      },
+      {
+        "id": "onboarding",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "optional"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "nfdi-onboarding",
+    "status": "planned"
+  },
+  {
+    "modules": [
+      {
+        "id": "core.audit",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.authz",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.blob",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.identity",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.notifications",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.settings",
+        "inclusion": "included"
+      },
+      {
+        "id": "core.ui-shell",
+        "inclusion": "included"
+      },
+      {
+        "id": "public-api",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.organisations",
+        "inclusion": "included"
+      },
+      {
+        "id": "registry.services",
+        "inclusion": "included"
+      }
+    ],
+    "name": "registry",
+    "status": "defined"
+  }
+]

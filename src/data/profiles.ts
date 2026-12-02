@@ -1,11 +1,14 @@
-// HAND-MAINTAINED. Source: scorpion@v0.19.0 profiles/{full,denbi,nfdi,registry,core-only}.ts for the five
-// profiles that exist, and docs/architecture.md ("Deployment profiles and operations") for the two planned ones.
-// An existing profile lists exactly the modules of its profile file, so `full` has no unreleased module; the
-// planned profiles show the architecture's plan. Cross-checked against the v0.19.0 docs export (profiles.json).
-// Published images: scorpion@v0.19.0 docs/adr/0058-denbi-and-nfdi-profiles.md.
-// To be replaced by generated data (`pnpm sync`) in the pull request after the v0.19.0 bump.
+// Deployment profiles. The profiles, their status and their modules come from the Scorpion docs export
+// (`pnpm sync`, src/data/generated/profiles.json): a `defined` profile lists exactly the modules of its
+// profiles/<name>.ts, a `planned` one the plan of Scorpion's docs/architecture.md. Never edit the
+// generated file; fix the data in Scorpion.
+//
+// HAND-MAINTAINED: the column order below, and which profiles have a published image, which the export
+// does not carry. Source: scorpion@v0.19.0 docs/adr/0058-denbi-and-nfdi-profiles.md (CI publishes
+// `full`, `denbi`, `nfdi` and `core-only`; `registry` is no longer published).
 
-import { modules, type ModuleId } from './modules';
+import exported from './generated/profiles.json' with { type: 'json' };
+import { getModule } from './modules';
 
 /** ● included, ○ optional. A missing entry means the module is not part of the profile. */
 export type Inclusion = 'included' | 'optional';
@@ -17,113 +20,62 @@ export interface Profile {
   status: 'exists' | 'planned';
   /** Scorpion CI publishes an image `scorpion:<version>-<id>` for this profile. */
   publishedImage: boolean;
-  modules: Partial<Record<ModuleId, Inclusion>>;
+  modules: Partial<Record<string, Inclusion>>;
 }
 
-const I = 'included' as const;
-const O = 'optional' as const;
+interface ExportedProfile {
+  name: string;
+  status: string;
+  modules: { id: string; inclusion: string }[];
+}
 
-const core = Object.fromEntries(
-  modules.filter((m) => m.kind === 'core').map((m) => [m.id, I]),
-) as Partial<Record<ModuleId, Inclusion>>;
+/** Column order in the profile matrix. Every exported profile must be listed (tests check it). */
+export const profileOrder = [
+  'full',
+  'denbi',
+  'nfdi',
+  'registry',
+  'core-only',
+  'nfdi-onboarding',
+  'kpi-tracker',
+] as const;
 
-const kpi = {
-  'kpi.framework': I,
-  'kpi.ingestion': I,
-  'kpi.analytics': I,
-  'kpi.impact': I,
-} as const;
+/** Profiles whose image Scorpion's CI publishes (HAND-MAINTAINED, see the header). */
+export const publishedImages: readonly string[] = ['full', 'denbi', 'nfdi', 'core-only'];
 
-/** `denbi` and `nfdi`: every module of `full` except `bibliometrics` (ADR-0058). */
-const fullWithoutBibliometrics = {
-  ...core,
-  'registry.organisations': I,
-  'registry.services': I,
-  ...kpi,
-  'public-api': I,
-  matomo: I,
-} as const;
+function fromExport(p: ExportedProfile): Profile {
+  if (p.status !== 'defined' && p.status !== 'planned') {
+    throw new Error(`profiles.json: ${p.name} has an unknown status "${p.status}"`);
+  }
+  const modules: Partial<Record<string, Inclusion>> = {};
+  for (const m of p.modules) {
+    if (m.inclusion !== 'included' && m.inclusion !== 'optional') {
+      throw new Error(`profiles.json: ${p.name} has an unknown inclusion "${m.inclusion}"`);
+    }
+    if (!getModule(m.id)) {
+      throw new Error(
+        `profiles.json: ${p.name} names ${m.id}, which src/data/modules.ts does not know. Add it to \`planned\` there.`,
+      );
+    }
+    modules[m.id] = m.inclusion;
+  }
+  return {
+    id: p.name,
+    name: p.name,
+    status: p.status === 'defined' ? 'exists' : 'planned',
+    publishedImage: p.status === 'defined' && publishedImages.includes(p.name),
+    modules,
+  };
+}
 
-export const profiles: readonly Profile[] = [
-  {
-    id: 'full',
-    name: 'full',
-    status: 'exists',
-    publishedImage: true,
-    modules: { ...fullWithoutBibliometrics, bibliometrics: I },
-  },
-  {
-    id: 'denbi',
-    name: 'denbi',
-    status: 'exists',
-    publishedImage: true,
-    modules: { ...fullWithoutBibliometrics },
-  },
-  {
-    id: 'nfdi',
-    name: 'nfdi',
-    status: 'exists',
-    publishedImage: true,
-    modules: { ...fullWithoutBibliometrics },
-  },
-  {
-    id: 'registry',
-    name: 'registry',
-    status: 'exists',
-    publishedImage: false,
-    modules: {
-      ...core,
-      'registry.organisations': I,
-      'registry.services': I,
-      'public-api': I,
-    },
-  },
-  {
-    id: 'core-only',
-    name: 'core-only',
-    status: 'exists',
-    publishedImage: true,
-    modules: { ...core },
-  },
-  {
-    id: 'nfdi-onboarding',
-    name: 'nfdi-onboarding',
-    status: 'planned',
-    publishedImage: false,
-    modules: {
-      ...core,
-      'registry.organisations': I,
-      'registry.services': I,
-      'kpi.framework': O,
-      'kpi.ingestion': O,
-      'kpi.analytics': O,
-      maturity: I,
-      onboarding: I,
-      announcements: O,
-      backup: I,
-      'public-api': O,
-    },
-  },
-  {
-    id: 'kpi-tracker',
-    name: 'kpi-tracker',
-    status: 'planned',
-    publishedImage: false,
-    modules: {
-      ...core,
-      'registry.organisations': I,
-      'registry.services': I,
-      'kpi.framework': I,
-      'kpi.ingestion': I,
-      'kpi.analytics': I,
-      'kpi.impact': O,
-      bibliometrics: O,
-      announcements: O,
-      backup: I,
-      'public-api': I,
-    },
-  },
-];
+const rank = (id: string) => {
+  const i = (profileOrder as readonly string[]).indexOf(id);
+  return i === -1 ? profileOrder.length : i;
+};
+
+export const profiles: readonly Profile[] = (exported as ExportedProfile[])
+  .map(fromExport)
+  .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
 
 export function getProfile(id: string): Profile | undefined {
   return profiles.find((p) => p.id === id);

@@ -1,1 +1,4 @@
-{ "documents": "v0.19.0" }
+{
+  "documents": "v0.19.0",
+  "exportSha256": "37232fb996a655878b0d4fe08e30732caf87126cae394c03d7553c3098d71d98"
+}

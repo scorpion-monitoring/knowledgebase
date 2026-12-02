@@ -14,4 +14,6 @@ Reference pages are generated from a Scorpion docs export through `pnpm sync` in
 
 ## Consequences
 
-The KB is correct by construction once the export exists. Until then the source comments keep the debt visible, and `sync` and `screenshots` only print that they are not available until K3.
+The KB is correct by construction once the export exists.
+
+Amended 2026-12-02: the export exists since Scorpion `v0.14.0` (R1). `pnpm sync` is implemented, moved forward from K3 to K2; it pins the archive's SHA-256 in `scorpion.json`, and CI runs `pnpm sync --check`. `modules.ts` and `profiles.ts` read the generated files and keep by hand only what the export does not carry. Until then the source comments keep the debt visible, and `sync` and `screenshots` only print that they are not available until K3.
