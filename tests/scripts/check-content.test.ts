@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { pageSteps, runContentChecks } from '../../scripts/lib/check-content';
+import { inlineCode, pageSteps, runContentChecks } from '../../scripts/lib/check-content';
 import { optionalModules } from '../../src/data/modules';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
@@ -119,6 +119,63 @@ describe('content checks', () => {
       },
     );
     expect(messages(bad).some((x) => x.includes('steps differ'))).toBe(true);
+  });
+  describe('hand-typed env variables and setting keys under admin/', () => {
+    const generated = {
+      'src/data/generated/env.json': JSON.stringify([{ name: 'PORT', module: 'kernel' }]),
+      'src/data/generated/settings.json': JSON.stringify([
+        {
+          module: 'core.notifications',
+          key: 'smtp',
+          schema: { type: 'object', properties: { host: { type: 'string' } } },
+        },
+        { module: 'core.identity', key: 'enabled', schema: { type: 'boolean' } },
+      ]),
+    };
+    const adminPage = (body: string) =>
+      messages(site({ 'admin/operate/x.mdx': page('pageType: how-to', body) }, generated)).filter(
+        (m) => m.includes('hand-typed'),
+      );
+
+    it('flags an env variable in inline code, also as $NAME and NAME=value, with its line', () => {
+      const m = adminPage('Set `PORT`.\n\nOr `$PORT`, `${PORT}` and `PORT=8080`.');
+      expect(m).toHaveLength(4);
+      expect(m[0]).toMatch(/admin\/operate\/x\.mdx:6: hand-typed env variable in `PORT`/);
+      expect(m[0]).toContain('<EnvVar name="PORT" />');
+    });
+    it('flags a qualified setting key and a path into it', () => {
+      const m = adminPage(
+        'Set `core.notifications.smtp` and <code>core.notifications.smtp.host</code>.',
+      );
+      expect(m).toHaveLength(2);
+      expect(m[1]).toContain('<Setting module="core.notifications" key="smtp.host" />');
+    });
+    it('leaves plain words, components, fences, comments and other folders alone', () => {
+      const body = [
+        'Turn `enabled` on, set `smtp`, see <EnvVar name="PORT" /> and `port`.',
+        '```sh',
+        'PORT=8080 scorpion start',
+        '```',
+        '{/* source: `PORT` in the kernel */}',
+        '<Aside title={`PORT`}>x</Aside>',
+      ].join('\n');
+      expect(adminPage(body)).toEqual([]);
+      const elsewhere = messages(
+        site({ 'developer/x.mdx': page('pageType: how-to', 'Set `PORT`.') }, generated),
+      );
+      expect(elsewhere.filter((x) => x.includes('hand-typed'))).toEqual([]);
+    });
+    it('skips with a notice while there is no generated data', () => {
+      const r = runContentChecks(site({ 'admin/x.mdx': page('pageType: how-to', '`PORT`') }));
+      expect(r.notices.some((n) => n.includes('SKIPPED hand-typed key check'))).toBe(true);
+    });
+    it('finds inline code with its line', () => {
+      expect(inlineCode('a `x`\n\n``y ` z`` <code>w</code>')).toEqual([
+        { text: 'x', line: 1 },
+        { text: 'y ` z', line: 3 },
+        { text: 'w', line: 3 },
+      ]);
+    });
   });
   it('extracts step titles', () => {
     expect(pageSteps('<Steps>\n1. **A.**\n2. B\n</Steps>')).toEqual(['A', 'B']);
