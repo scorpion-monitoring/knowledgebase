@@ -112,8 +112,12 @@ describe('pnpm new', () => {
     expect(nav).toMatch(
       /'module-authoring': \[[^\]]*'developer\/module-authoring\/write-a-migration'\s*,?\s*\]/,
     );
-    // The same key in adminPages is untouched.
-    expect(nav).toMatch(/adminPages = \{[^}]*reference: \[\] as string\[\]/);
+    // adminPages, which has section keys of its own, is untouched.
+    const adminPages = (source: string) => /adminPages = \{[^}]*\}/.exec(source)?.[0];
+    expect(adminPages(nav)).toBeDefined();
+    expect(adminPages(nav)).toBe(
+      adminPages(readFileSync(join(repo, 'src/data/navigation.ts'), 'utf8')),
+    );
   });
 
   it('refuses to overwrite a page', () => {

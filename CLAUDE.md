@@ -148,7 +148,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 - Document only behaviour of the release in `scorpion.json`. Content about anything later is `draft: true` (excluded from production builds) until that release exists.
 - Never document a defect from Scorpion's `FEATURES.md` §5 or a legacy-app behaviour as current behaviour.
 - Never invent a permission id, setting key, env variable, CLI flag, event name or API field. Take them from `src/data/generated/` through `<GeneratedTable>`, `<Permission>` and similar components. Until the generated data exists for an item, cite its source in an MDX comment, for example `{/* source: scorpion@v0.2.0 packages/kernel/README.md */}`, so the check can find it later.
-- When you are unsure how the released app behaves, check it on a running instance (`pnpm screenshots` starts one) or ask. Do not guess.
+- When you are unsure how the released app behaves, check it on a running instance (a Scorpion checkout at the tag with `pnpm dev` and `scorpion seed --demo`, in its own Compose project) or ask. Do not guess.
 - Update `verifiedAgainst` whenever you check a page against a newer release.
 
 **Terminology section (tool-agnostic)**
@@ -193,7 +193,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 ## Screenshots
 
 - Preferred source: the screenshots Scorpion's journey specs produce in its release CI, pulled in by `pnpm sync`.
-- Fallback until then: `pnpm screenshots` starts the released Scorpion image of the given profile with Postgres and Mailpit via Docker Compose, creates the first administrator with `scorpion create-admin`, fills data with `scorpion seed --demo` (since v0.14.0), the public API or the UI, and captures each step in light and dark mode at a fixed viewport into `src/assets/screenshots/<journey>/`.
+- Fallback (not built; in `docs/backlog.md` since K3, question Q2): `pnpm screenshots` would start the released Scorpion image of the given profile with Postgres and Mailpit via Docker Compose, create the first administrator with `scorpion create-admin`, fill data with `scorpion seed --demo` (since v0.14.0), the public API or the UI, and capture each step in light and dark mode at a fixed viewport into `src/assets/screenshots/<journey>/`.
 - Screenshots never show real personal data. Use only data created for the screenshots.
 
 ## Checks

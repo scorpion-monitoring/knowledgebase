@@ -10,6 +10,7 @@ import { modules, optionalModules } from '../../src/data/modules';
 import { terms } from '../../src/data/terms';
 import { frontmatterOf, listPages } from '../../src/data/pages';
 import { collectSamples } from './samples';
+import { qualifiedSettingKeys, rowsOf } from '../../src/lib/reference';
 
 export interface Issue {
   file: string;
@@ -29,6 +30,8 @@ interface Page {
   slug: string;
   data: Record<string, unknown>;
   body: string;
+  /** Lines before the body (the frontmatter), to turn body lines into file lines. */
+  bodyOffset: number;
 }
 
 function readPages(root: string): Page[] {
@@ -36,12 +39,14 @@ function readPages(root: string): Page[] {
   return listPages(docs).map((p) => {
     const source = readFileSync(p.file, 'utf8');
     const fm = frontmatterOf(source);
+    const start = source.indexOf('---', 3) + 3;
     return {
       file: p.file,
       rel: relative(root, p.file),
       slug: p.slug,
       data: (parse(fm) ?? {}) as Record<string, unknown>,
-      body: source.slice(source.indexOf('---', 3) + 3),
+      body: source.slice(start),
+      bodyOffset: source.slice(0, start).split('\n').length - 1,
     };
   });
 }
@@ -135,7 +140,67 @@ export function runContentChecks(root: string): ContentReport {
 
   // 8. Code samples of the developer guide (ADR-0007).
   for (const p of collectSamples(root).problems) err(p.file, p.message);
+
+  // 9. No hand-typed env variable or setting key under admin/ (K3 acceptance).
+  checkHandTypedKeys(root, pages, report);
   return report;
+}
+
+/** Replaces a match by spaces of the same length, keeping newlines, so offsets stay valid. */
+const blank = (m: string) => m.replace(/[^\n]/g, ' ');
+
+/**
+ * The inline code of an MDX body, with its line numbers: Markdown code spans and hand-written
+ * `<code>` elements. Fenced blocks, MDX comments and JSX expression attributes are not prose and
+ * are skipped; a component such as <EnvVar> has no code span in the source at all.
+ */
+export function inlineCode(body: string): { text: string; line: number }[] {
+  const prose = body
+    .replace(/^(\s*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\s*\2[^\n]*$/gm, blank)
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, blank)
+    .replace(/=\{[^}]*\}/g, blank);
+  const lineAt = (i: number) => prose.slice(0, i).split('\n').length;
+  const out: { text: string; line: number }[] = [];
+  for (const m of prose.matchAll(/(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g)) {
+    out.push({ text: m[2]!.trim(), line: lineAt(m.index) });
+  }
+  for (const m of prose.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/g)) {
+    out.push({ text: m[1]!.trim(), line: lineAt(m.index) });
+  }
+  return out;
+}
+
+function checkHandTypedKeys(root: string, pages: Page[], report: ContentReport): void {
+  const generated = join(root, 'src/data/generated');
+  const envNames = new Set((rowsOf('env', generated) ?? []).map((r) => String(r.name)));
+  const settingKeys = qualifiedSettingKeys(generated);
+  if (envNames.size === 0 && settingKeys.size === 0) {
+    report.notices.push(
+      'SKIPPED hand-typed key check: no env.json or settings.json in src/data/generated/. Run pnpm sync.',
+    );
+    return;
+  }
+  for (const p of pages) {
+    if (!p.rel.startsWith('src/content/docs/admin/')) continue;
+    // The body starts after the frontmatter; count its lines so messages point at the file line.
+    const offset = p.bodyOffset;
+    for (const { text, line } of inlineCode(p.body)) {
+      const env = /^(?:\$\{?)?([A-Z][A-Z0-9_]*)\}?(?:=.*)?$/s.exec(text)?.[1];
+      if (env && envNames.has(env)) {
+        report.errors.push({
+          file: `${p.rel}:${line + offset}`,
+          message: `hand-typed env variable in \`${text}\`. Write <EnvVar name="${env}" /> instead (CONTRIBUTING.md, "Reference ids").`,
+        });
+      }
+      const setting = settingKeys.get(text);
+      if (setting) {
+        report.errors.push({
+          file: `${p.rel}:${line + offset}`,
+          message: `hand-typed setting key \`${text}\`. Write <Setting module="${setting.module}" key="${setting.key}" /> instead (CONTRIBUTING.md, "Reference ids").`,
+        });
+      }
+    }
+  }
 }
 
 /** Titles of the ordered list items inside the first <Steps> block. */

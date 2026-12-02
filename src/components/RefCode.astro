@@ -1,0 +1,27 @@
+---
+// Internal: the id of one generated entry as code, linked to its row on the reference page when that
+// page exists in this build (an optional module's reference page arrives with its milestone).
+import type { Entry } from '../lib/reference';
+import { isLinkable, pageUrl } from '../lib/pages';
+
+interface Props {
+  entry: Entry;
+  /** Text to show; default: the entry's id. */
+  text?: string;
+  class: string;
+}
+const { entry, text = entry.id, class: cls } = Astro.props;
+const title = typeof entry.row.title === 'string' ? entry.row.title : undefined;
+const href =
+  entry.page && isLinkable(entry.page) ? `${pageUrl(entry.page)}#${entry.anchor}` : undefined;
+---
+
+{href ? (
+  <a class:list={['kb-ref', cls]} href={href} title={title}>
+    <code>{text}</code>
+  </a>
+) : (
+  <code class:list={['kb-ref', cls]} title={title}>
+    {text}
+  </code>
+)}

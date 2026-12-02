@@ -69,6 +69,32 @@ pnpm samples --list
 
 Write internal links as root-absolute paths without the base, for example `[profiles](/start/profiles/)`. A build step adds the configured base path, and the link validator checks the result. Relative links are rejected. Link to published pages only: a link to a draft page fails the production build.
 
+## Reference ids
+
+Environment variables, settings, commands and permissions are never typed by hand. Name one with its component; it renders the id as code, links to its row on the generated reference page, and fails the build for an id that the release's docs export does not have:
+
+```mdx
+import EnvVar from '@components/EnvVar.astro';
+import Setting from '@components/Setting.astro';
+import CliCommand from '@components/CliCommand.astro';
+import Permission from '@components/Permission.astro';
+
+Set <EnvVar name="SECRETS_KEY" /> and run <CliCommand name="rotate-secrets" />.
+Change <Setting module="core.notifications" key="smtp.host" /> (a key, or a path into an object setting).
+The role needs <Permission id="core.settings.write" />.
+```
+
+A row of a reference page has the anchor `#<id>` (characters other than letters, digits, `.`, `_` and `-` become `-`, so `docs:export` is `#docs-export`). Link to one entry with its component, not with a Markdown link: the link validator reads anchors from the page source and does not see the generated rows, so it rejects `[x](/admin/reference/cli/#docs-export)`. A Vitest test checks instead that every entry is a row on its page.
+
+A reference page shows a generated file with `<GeneratedTable file="settings.json" module="core.identity" />`. `module` takes a module id, `kernel`, `server`, `core.*` or a list of them; `columns` picks and labels columns; `layout` is `table` or `cards`. An optional module's `reference.mdx` is one table per file with `module="<its id>"`.
+
+**What `pnpm check` flags** on pages under `src/content/docs/admin/`: inline code (a Markdown code span or a `<code>` element) that is exactly
+
+- a generated environment variable name, also as `$NAME`, `${NAME}` or `NAME=value`; or
+- a qualified setting key `<module>.<key>`, or a path into it (`core.notifications.smtp.host`).
+
+Write the component instead. Plain words are not flagged, even when they are also a setting key (`enabled`, `smtp`), because the check cannot tell them from ordinary words; neither are fenced code blocks (a Compose file needs its variables) or MDX comments.
+
 ## Add a page
 
 `pnpm new` creates a page from the templates in `CLAUDE.md`. It checks ids against the data files, refuses to overwrite a page and adds the page to `src/data/navigation.ts` where that file lists pages by hand. New pages are drafts.

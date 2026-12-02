@@ -1,0 +1,12 @@
+---
+import RefCode from './RefCode.astro';
+import { lookup } from '../lib/reference';
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const entry = lookup('env', name, `<EnvVar name="${name}">`);
+---
+
+<RefCode entry={entry} class="kb-env" />
