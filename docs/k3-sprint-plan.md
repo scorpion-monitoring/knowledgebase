@@ -56,7 +56,7 @@ The order follows dependencies. S1 gives every later page its components and che
 
 Pages under `admin/operate/` (how-to unless stated): deployment overview by profile (explanation; the published images `full`, `denbi`, `nfdi`, `core-only`, and `registry` without one); install with Docker Compose; configuration (env variables versus settings, explanation); reverse proxy, `ORIGIN` and `BASE_PATH`, the web server as public origin that proxies `/api` (ADR-0027); first administrator (`create-admin`, first-run token); worker mode; health, readiness and metrics; logs; secrets, `set-secret` and key rotation; migrations at start and `migrate`; upgrading between releases from the changelog's operator notes.
 
-- **The install page is tested.** It either becomes a sample group that CI runs, or a separate CI job starts the documented Compose file. This depends on Q1. The rule of ADR-0007 is extended to `admin/operate/` pages, with an ADR amendment.
+- **The install page is tested.** Its blocks are a sample group that CI's `samples` job runs in an empty directory (Q1 and Q4, decided 2026-12-02). The rule of ADR-0007 is extended to the install page, with an ADR amendment.
 - Re-check against later releases: the per-session rate limit (0.15.0), the theme stylesheet route (0.15.0), the About page (0.14.0).
 
 **Acceptance:** following the install page from scratch produces a running `full` instance with an administrator account, checked by CI or, if Q1 rules that out, by a documented run on a clean machine; no hand-typed env variable or setting key under `admin/` (S1's check).
@@ -99,10 +99,10 @@ UI samples need the web app's test setup. The sprint checks first whether a modu
 
 | # | Question | Needed by | Recommendation |
 | --- | --- | --- | --- |
-| Q1 | The images on ghcr.io are private. Should Scorpion make the package public, or should the install page build the image from a checkout (`pnpm build --profile full`), or document the registry login? | S2 | Make the package public (a setting in the package on GitHub; CONTRIBUTING.md of Scorpion already says new packages start private). Otherwise the install page builds from source, which CI can test without a token. |
+| Q1 | The images on ghcr.io are private. Should Scorpion make the package public, or should the install page build the image from a checkout (`pnpm build --profile full`), or document the registry login? | S2 | **Decided 2026-12-02: Scorpion makes the package public.** Re-checked the same day with an empty Docker configuration: an anonymous pull of `0.19.0-full` still fails (`unauthorized`). The install page pulls `ghcr.io/scorpion-monitoring/scorpion:0.19.0-full`, and its sample group fails in CI until the package is public; the S2 pull request waits for that. Issue text for Scorpion is in the S2 pull request. |
 | Q2 | `pnpm screenshots` (the KB-run fallback) is not needed for J01 to J04. Build it in K3 anyway, or move it to the backlog until a journey lacks a picture? | S1 | **Decided 2026-12-02: backlog.** `pnpm screenshots` keeps printing that it is not available and points at the backlog item. |
 | Q3 | The J03 title: follow the spec ("Set up your profile") and move linked identities to a how-to? | S4 | Yes, the journey mirrors the spec (ADR-0004). |
-| Q4 | Extend tested samples (ADR-0007) to `admin/operate/`? | S2 | Yes for the install page at least; decide the rest in S2. |
+| Q4 | Extend tested samples (ADR-0007) to `admin/operate/`? | S2 | **Decided 2026-12-02: the install page only.** Every runnable block on `admin/operate/install` is a sample that CI's `samples` job runs in an empty directory; the other operate pages are checked by hand against a running `v0.19.0` instance. ADR-0007 has an amendment. |
 
 ## 3. Risks
 
