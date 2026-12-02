@@ -1,0 +1,148 @@
+---
+title: Set up a development environment
+description: Clone Scorpion, run it locally with pnpm dev, fill it with demo data, switch profiles and run the checks.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.14.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## Goal
+
+Run Scorpion from source on your own machine: the web app, the API behind it, a PostgreSQL database and a mail catcher. At the end you can sign in with demo accounts, try another profile, and run the checks and tests of a package.
+
+## Before you start
+
+You need:
+
+- **Node.js 24 LTS.** The repository's `.nvmrc` names the version.
+- **pnpm 10**, through Corepack (`corepack enable`).
+- **Docker Engine with the Compose plugin.** `pnpm dev` runs PostgreSQL and Mailpit in containers, and the tests start their own PostgreSQL with Testcontainers.
+- **Git**, and free ports 3000 and 3001 (web app and API), 5432 (PostgreSQL), 1025 and 8025 (Mailpit).
+
+Every checkout of Scorpion uses the same Docker Compose project, `scorpion-dev`, with the same database volume. If you already run `pnpm dev` in another checkout, stop it first: two checkouts would share one database.
+
+## Get the code
+
+Clone the release this knowledge base describes and install the dependencies:
+
+```sh sample="clone"
+git clone --depth 1 --branch v0.19.0 https://github.com/scorpion-monitoring/scorpion.git
+cd scorpion
+pnpm install --frozen-lockfile
+```
+
+To contribute, you work on the `dev` branch instead; see [How Scorpion is developed](/developer/get-started/process/). Every command below runs in the root of the checkout.
+
+## Run Scorpion
+
+<Steps>
+
+1. Start everything with one command:
+
+   ```sh sample="dev-run" background waitFor="http://localhost:3000/readyz"
+   pnpm dev
+   ```
+
+   `pnpm dev` does four things:
+   - It creates `.env` from `.env.example` if there is none, and generates a `SECRETS_KEY` for it. The key encrypts stored secrets; keep it with the database.
+   - It composes the server for the profile in `PROFILE`, by default `full`.
+   - It starts PostgreSQL and Mailpit with Docker Compose.
+   - It runs the API and the web app from source. The web app is what you open, on port 3000. It passes `/api`, `/healthz` and `/readyz` on to the API on port 3001, as an image does. The API applies pending database migrations when it starts.
+
+   It keeps running in the foreground. Open a second terminal for the next steps.
+
+2. Check that the instance is ready. `/readyz` answers once the database is reachable and every migration is applied:
+
+   ```sh sample="dev-run"
+   curl -fsS http://localhost:3000/readyz
+   ```
+
+   ```text
+   {"status":"ready","checks":{"database":"ok","migrations":"complete","kernel":"started"}}
+   ```
+
+3. Point the instance's mail settings at Mailpit:
+
+   ```sh sample="dev-run"
+   node --env-file=.env apps/server/src/cli.ts seed-dev-mail
+   ```
+
+   ```text
+   Mail now goes to the local Mailpit (web UI: http://localhost:8025).
+   ```
+
+   `pnpm dev` tries this too, but at `v0.19.0` it runs the command without the variables from `.env`. Unless `DATABASE_URL` is set in your shell, the command stops with "Invalid configuration" and `pnpm dev` prints "Could not point the mail settings at Mailpit". Running it yourself with `--env-file=.env` works. It writes nothing when mail settings are already stored, and it refuses to run with `NODE_ENV=production`. Mail then arrives in Mailpit's web interface at `http://localhost:8025`.
+
+4. Fill the instance with demo data:
+
+   ```sh sample="dev-run"
+   SCORPION_DEMO_PASSWORD='violet-otter-meadow-harbour' node --env-file=.env apps/server/src/cli.ts seed --demo
+   ```
+
+   This creates the accounts `demo-admin` (an administrator) and `demo-user`, with the password you give, plus fictional organisations, services, indicators and six months of values for the modules of the profile. Without `SCORPION_DEMO_PASSWORD` a random password is printed once. The password must pass the same rules as any other: it may not contain the name of the instance, the product or the account (`demo` included), and it is checked against a list of leaked passwords. The command is safe to run twice. It refuses a database that holds an account whose name does not start with `demo-`.
+
+   Commands of the `scorpion` command line read their settings from the environment only. Start them with `node --env-file=.env apps/server/src/cli.ts` so that they get the database address and the key from `.env`.
+
+5. Open `http://localhost:3000` and sign in as `demo-admin`. The **About** page names the profile, `full`, and lists its modules.
+
+6. Stop the API and the web app with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the first terminal. Then stop PostgreSQL and Mailpit:
+
+   ```sh sample="dev-run"
+   docker compose -f docker-compose.dev.yml down
+   ```
+
+   The database stays in its Docker volume for the next `pnpm dev`. Add `--volumes` to delete it.
+
+</Steps>
+
+## Run another profile
+
+`PROFILE` chooses the profile, as in an image. For the core modules only:
+
+```sh sample="dev-core-only" background waitFor="http://localhost:3000/readyz"
+PROFILE=core-only pnpm dev
+```
+
+`pnpm dev` regenerates `apps/server/src/generated/profile.ts` and `apps/web/src/generated/ui.ts` for that profile, changes the `package.json` of both apps so that they depend on exactly the modules of the profile, and runs `pnpm install`, which updates `pnpm-lock.yaml`. The database is the same one: tables of modules that are not in the profile stay, unused.
+
+```sh sample="dev-core-only"
+curl -fsS http://localhost:3000/readyz
+docker compose -f docker-compose.dev.yml down
+```
+
+These five files are committed for `full`. Go back to it before you commit or run the checks, either with a plain `pnpm dev` or without starting anything:
+
+```sh sample="dev-core-only"
+pnpm scorpion profile:generate full
+pnpm install
+git diff --exit-code
+```
+
+Until you do, `pnpm check` reports type errors for every module that is not in the other profile, because the server no longer depends on them.
+
+[Profiles](/start/profiles/) lists the profiles and their modules.
+
+## Run the checks and tests
+
+`pnpm check` runs ESLint (including the rule that guards module boundaries), Prettier, the TypeScript compiler and `svelte-check`, and checks that generated files are up to date. `pnpm test --filter` runs the tests of one package. Tests that need a database start their own PostgreSQL in Docker, so they do not touch the one of `pnpm dev`:
+
+```sh sample="checks"
+pnpm check
+pnpm test --filter @scorpion/kernel
+```
+
+`pnpm test` without `--filter` runs every package and takes a long time; run the packages you changed. `pnpm test:e2e` runs the Playwright tests of the web app.
+
+{/*source: scorpion@v0.19.0 README.md ("Prerequisites", "Quick start", "Running it": /readyz)*/}
+
+{/*source: scorpion@v0.19.0 scripts/dev.ts (the four steps of pnpm dev; seed-dev-mail is spawned with process.env only, without .env) and docker-compose.dev.yml (project name scorpion-dev, ports, volume)*/}
+
+{/*source: scorpion@v0.19.0 .env.example (SECRETS_KEY, PORT, API_PORT) and apps/server/src/cli.ts (config from process.env)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0046-demo-seed.md (seed --demo: accounts, passwords, refusal, idempotent)*/}
+
+{/*source: scorpion@v0.19.0 CLAUDE.md ("Commands": pnpm check, pnpm test --filter, PROFILE=core-only pnpm dev)*/}

@@ -1,0 +1,27 @@
+---
+title: How Scorpion is developed
+description: Where Scorpion's rules for contributions live, and what CONTRIBUTING.md and CLAUDE.md cover.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.1.0
+verifiedAgainst: v0.19.0
+---
+
+Scorpion's own repository holds the rules for changing Scorpion. This knowledge base does not repeat them: they change with Scorpion, and the repository is their only home. Read them at the release you work against; the links below point to `v0.19.0`.
+
+## CONTRIBUTING.md
+
+[`CONTRIBUTING.md`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/CONTRIBUTING.md) says how a change gets into a release. Work happens on `feature/<topic>` branches from `dev` and returns to `dev` through a pull request with CI green. `main` holds released code only, and only `release/*` and `hotfix/*` branches merge into it. Each task belongs to a milestone of the plan, and anything outside it goes to the backlog. Commits are small and named `<module>: <summary>`. Every pull request that is not documentation only adds a changeset, which becomes the changelog entry for operators and API users. The file also describes the CI jobs, the journey specs and the docs export that feed this knowledge base, the published images, the release steps, and the definition of done that every milestone must meet.
+
+## CLAUDE.md
+
+[`CLAUDE.md`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/CLAUDE.md) holds the engineering rules. It is written as guidance for coding agents, and `CONTRIBUTING.md` asks every contributor to read it first. It lists the stack, the repository layout and the commands. Its hard rules for modules are the ones the [architecture](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/architecture.md) is built on: one package per module, other modules only through `public.ts`, tables with the module's prefix, the service layer as the only way to change data, and extension through registries rather than `if` branches. It adds rules for the API (every route has a permission, Zod validation, problem details, an additive public API), for security, for keeping the security self-assessment true, and for testing.
+
+## Decisions and plans
+
+Scorpion records every architectural decision in [`docs/adr/`](https://github.com/scorpion-monitoring/scorpion/tree/v0.19.0/docs/adr) and plans its work in [`docs/implementation.md`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/implementation.md). When this knowledge base explains a design, it links to the decision record rather than restating it.
+
+{/*source: scorpion@v0.19.0 CONTRIBUTING.md (Scope, Branches, Journey specs, The docs export, Commits, Changesets, Continuous integration, Images, Releases, Definition of done)*/}
+
+{/*source: scorpion@v0.19.0 CLAUDE.md (What this project is, Stack, Repository layout, Commands, Module rules, API rules, Security rules, Security assurance, Testing rules)*/}

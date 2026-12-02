@@ -131,6 +131,26 @@ describe('runGroup', () => {
     expect(existsSync(join(dir, 'modules'))).toBe(false);
     expect(readFileSync(join(dir, 'README.md'), 'utf8')).toBe('tracked\n');
   });
+  it('removes a repository that a command cloned into the checkout', async () => {
+    const dir = checkout();
+    const result = await runGroup(
+      {
+        name: 'clone',
+        page,
+        steps: [
+          {
+            kind: 'command',
+            script: 'git init -q nested && touch nested/file',
+            background: false,
+            line: 1,
+          },
+        ],
+      },
+      { scorpion: dir },
+    );
+    expect(result.ok).toBe(true);
+    expect(existsSync(join(dir, 'nested'))).toBe(false);
+  });
   it('fails with the page line when a command fails', async () => {
     const dir = checkout();
     const result = await runGroup(
@@ -185,6 +205,34 @@ describe('runGroup', () => {
     );
     expect(result).toEqual({ group: 'bg', ok: true });
   }, 30_000);
+});
+
+describe('runGroup with a background command that dies', () => {
+  it('reports the command output and that it exited', async () => {
+    const dir = checkout();
+    const result = await runGroup(
+      {
+        name: 'dies',
+        page: 'src/content/docs/developer/a.mdx',
+        steps: [
+          {
+            kind: 'command',
+            script: 'echo "port 3000 is already in use" >&2; exit 3',
+            background: true,
+            waitFor: 'http://127.0.0.1:9/',
+            line: 4,
+          },
+          { kind: 'command', script: 'true', background: false, line: 5 },
+        ],
+      },
+      { scorpion: dir, waitMs: 10_000 },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.failure).toMatch(
+      /a\.mdx:4: http:\/\/127\.0\.0\.1:9\/ did not answer \(the command exited with 3\)/,
+    );
+    expect(result.failure).toMatch(/port 3000 is already in use/);
+  }, 20_000);
 });
 
 describe('runSamples', () => {
