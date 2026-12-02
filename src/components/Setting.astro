@@ -1,0 +1,14 @@
+---
+import RefCode from './RefCode.astro';
+import { lookupSetting } from '../lib/reference';
+
+interface Props {
+  module: string;
+  /** The setting key, or a path into an object setting (`smtp.host`). */
+  key: string;
+}
+const { module, key } = Astro.props;
+const entry = lookupSetting(module, key, `<Setting module="${module}" key="${key}">`);
+---
+
+<RefCode entry={entry} text={`${module}.${key}`} class="kb-setting" />

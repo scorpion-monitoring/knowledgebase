@@ -1,0 +1,12 @@
+---
+import RefCode from './RefCode.astro';
+import { lookup } from '../lib/reference';
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const entry = lookup('cli', name, `<CliCommand name="${name}">`);
+---
+
+<RefCode entry={entry} class="kb-cli" />

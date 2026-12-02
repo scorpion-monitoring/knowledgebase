@@ -1,11 +1,14 @@
 ---
+import RefCode from './RefCode.astro';
 import { assertKnownPermission } from '../lib/permissions';
+import { lookup } from '../lib/reference';
 
 interface Props {
   id: string;
 }
 const { id } = Astro.props;
-assertKnownPermission(id);
+const known = assertKnownPermission(id);
+const entry = known ? lookup('permission', id, `<Permission id="${id}">`) : undefined;
 ---
 
-<code class="kb-permission">{id}</code>
+{entry ? <RefCode entry={entry} class="kb-permission" /> : <code class="kb-permission">{id}</code>}
