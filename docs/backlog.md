@@ -4,19 +4,19 @@ Work that is outside the current milestone. Move an item into a milestone in `im
 
 ## Scorpion requests
 
-Filed in `scorpion-monitoring/scorpion` on 2026-10-30. Fallbacks are in `implementation.md` §7.
+Filed in `scorpion-monitoring/scorpion` on 2026-10-30. All five are closed and shipped in Scorpion `v0.14.0` (checked at the `v0.19.0` bump, 2026-12-02). The fallbacks in `implementation.md` §7 are no longer needed.
 
-| # | Request | Issue |
-|---|---|---|
-| R1 | `scorpion docs:export` and `docs-export.zip` | [#132](https://github.com/scorpion-monitoring/scorpion/issues/132) |
-| R2 | Journey specs named `jNN-<slug>.spec.ts` with one `test.step` per step | [#133](https://github.com/scorpion-monitoring/scorpion/issues/133) |
-| R3 | `docShot()` helper for light and dark screenshots | [#134](https://github.com/scorpion-monitoring/scorpion/issues/134) |
-| R4 | `scorpion seed --demo` | [#135](https://github.com/scorpion-monitoring/scorpion/issues/135) |
-| R5 | Show the instance profile and modules in the UI | [#136](https://github.com/scorpion-monitoring/scorpion/issues/136) |
+| # | Request | Issue | Status |
+|---|---|---|---|
+| R1 | `scorpion docs:export` and `docs-export.zip` | [#132](https://github.com/scorpion-monitoring/scorpion/issues/132) | shipped in `v0.14.0` (ADR-0047) |
+| R2 | Journey specs named `jNN-<slug>.spec.ts` with one `test.step` per step | [#133](https://github.com/scorpion-monitoring/scorpion/issues/133) | shipped in `v0.14.0` (j01 to j10, j12) |
+| R3 | `docShot()` helper for light and dark screenshots | [#134](https://github.com/scorpion-monitoring/scorpion/issues/134) | shipped in `v0.14.0` |
+| R4 | `scorpion seed --demo` | [#135](https://github.com/scorpion-monitoring/scorpion/issues/135) | shipped in `v0.14.0` (ADR-0046) |
+| R5 | Show the instance profile and modules in the UI | [#136](https://github.com/scorpion-monitoring/scorpion/issues/136) | shipped in `v0.14.0` as the About page (ADR-0045) |
 
 ## Later
 
-- **Logo.** The Scorpion repository at `v0.13.0` has no SVG logo, so the KB uses Starlight's default favicon and no logo. Add one when Scorpion publishes it.
+- **Logo.** The Scorpion repository has no SVG logo, so the KB uses Starlight's default favicon and no logo. Since `v0.15.0` it has PNG logos (`apps/web/src/lib/assets/scorpion-light.png`, `scorpion-dark.png`, `scorpion-favicon.png`). Decide whether the KB uses the PNGs or waits for an SVG.
 - **British English spelling check.** K0 has no spelling check. Add a Vale spelling rule with a British dictionary and an accept list built from `terms.ts`.
 - **`User` role name under `terminology/`.** The Terminology Vale style flags `Admin` and `Reviewer` but not `User`, because the capitalised word is too common. Revisit with a smarter rule.
 - **Links to draft pages.** The landing page cards link to the Modules index instead of "Which modules does my instance have?" (a draft until K2). Point the card at that page when it is published.
@@ -33,4 +33,10 @@ Filed in `scorpion-monitoring/scorpion` on 2026-10-30. Fallbacks are in `impleme
 - **ISO 9000:2026.** Pages cite the 2015 clause numbers (3.11.2 to 3.11.4), checked in a public copy. Check the 2026 numbering in a licensed copy and update.
 - **Weak or unverified sources.** `trend`, `volatility`, `cumulative-value` (glossary-level only), `service-provider` and `consortium` (no primary source), the service level statement on `target` (no source), and the OECD glossary 2nd edition (403 to bots). Replace when better sources are found.
 - **NIST SP 800-63-4** supersedes 800-63-3 (cited on `authentication`, `single-sign-on`). Decide whether to cite both.
-- **Scorpion observations.** README for `kpi.analytics` says a constant series scores exactly 0; the code returns "n/a" for a constant series of zeros. "Category" has three meanings; "KPI" and "indicator" are mixed on screens. Consider raising these in the Scorpion repository.
+- **Scorpion observations.** README for `kpi.analytics` says a constant series scores exactly 0; the code returns "n/a" for a constant series of zeros. "Category" has three meanings; "KPI" and "indicator" are mixed on screens. Consider raising these in the Scorpion repository. Re-checked at `v0.19.0`: all three still hold (the README line and `service/calc/mape.ts` are unchanged), so none is resolved.
+
+## Found in K2
+
+- **`bibliometrics` documents differ on publications OpenAlex does not know** (for K6). The code at `v0.19.0` (`modules/bibliometrics/service/kpi-write.ts`) and the changelog (4eb438b) agree: such a publication is left out of the citations total, and nothing is written only when no publication is found (`not-countable`). Two Scorpion documents are stale: `docs/implementation.md` M16 ("the citations only when every publication of the service was found"; it also still says "weekly refresh", now monthly) and one README sentence ("only when every publication has a count from this refresh"). K6 follows the code. Issue text for Scorpion drafted at the `v0.19.0` bump; not filed yet.
+- **Router pages of newly released modules.** `kpi.impact`, `matomo` and `bibliometrics` are released, but their router pages stay `draft: true` until K5b and K6 fill them.
+- **Journey titles.** The KB titles of J03 ("Set up your profile and link identities") and J08 differ from the spec titles in the export ("set up your profile"; "find services in the catalogue (look …)"). Check in K3 and K4 when the journeys are written against their steps.

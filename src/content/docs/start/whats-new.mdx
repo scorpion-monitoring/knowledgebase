@@ -1,9 +1,37 @@
 ---
 title: "What's new"
-description: "What changed in the knowledge base with each Scorpion release."
-pageType: explanation
+description: "What changed in Scorpion with each release that this knowledge base moved to, and what the knowledge base changed to match."
+pageType: reference
 audience: all
-draft: true
+modules: []
+since: v0.14.0
+verifiedAgainst: v0.19.0
 ---
 
-This page is filled in KB milestone K2.
+This knowledge base documents one Scorpion release at a time, now `v0.19.0`. Each time it moves to a newer release, this page gets an entry: what changed in Scorpion for readers of the knowledge base, and which pages changed with it. Scorpion's [changelog](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/CHANGELOG.md) has the complete list of changes.
+
+## v0.14.0 to v0.19.0
+
+The knowledge base moved from `v0.13.0` to `v0.19.0` in one step.
+
+### New in Scorpion
+
+- **About page** (`v0.14.0`). Every signed-in person can open **About** in the main navigation. It names the profile of the instance, the Scorpion version and the modules it runs, split into core and optional modules.
+- **Demo data** (`v0.14.0`). The command `scorpion seed --demo` fills an empty instance with fictional, non-personal demo data for the modules of its profile.
+- **Documentation export** (`v0.14.0`). Each Scorpion release now comes with `docs-export.zip`: the reference data of every module, the environment variables, the command line, the public API of each profile, the profiles and the steps and screenshots of the journey tests. This knowledge base takes its reference data from it.
+- **Impact evaluation** (`v0.15.0`). The new module `kpi.impact` adds the page **Impact** for Reviewers and administrators: for one consortium and year, the number of services, how many are open source, how many are in each stage and the yearly figure of each service's headline KPI.
+- **Public pages under `/catalog/`** (`v0.15.0`). The public pages of services and organisations moved from `/public/…` to `/catalog/…`, with no redirect. `/catalog/services` is a new public, searchable list of published services.
+- **Theme colours** (`v0.15.0`). Administrators can change the colours of the light and the dark theme. A colour set that would make text hard to read is refused.
+- **Legacy migration** (`v0.16.0`). Operators can migrate the data of the legacy Scorpion application with the tool `migrate-legacy`. It runs in a checkout of the Scorpion repository and is not part of any image.
+- **Profile pictures beside names** (`v0.16.0`). The header, the administration tables, the audit log and membership lists show a person's profile picture.
+- **Usage statistics with Matomo** (`v0.17.0`). The new module `matomo` sends page views to the instance's own Matomo. It is off until an administrator turns it on.
+- **Dashboard as a file** (`v0.18.0`). A dashboard can be exported to a file and imported again. The default dashboard now also shows the volatility bars.
+- **Publications and citations** (`v0.19.0`). The new module `bibliometrics` lists the publications of a service by DOI, collects their citation counts and can fill two bibliographic KPIs. It is in the `full` profile only.
+- **Delete a month of KPI values** (`v0.19.0`). Administrators and the managers of a service's provider can delete every value of one month on the **Data Submission** page.
+- **Profiles `denbi` and `nfdi`** (`v0.19.0`). Two new profiles have every module of `full` except `bibliometrics`. Scorpion now publishes images for `full`, `denbi`, `nfdi` and `core-only`. The `registry` profile still exists, but its image is no longer published.
+
+### Changed in the knowledge base
+
+- The profile matrix shows the five profiles that exist and marks `registry` as having no published image. The planned profiles `nfdi-onboarding` and `kpi-tracker` are still marked as planned.
+- The module list has three more released modules: `kpi.impact`, `matomo` and `bibliometrics`. Module names now match the names that the **About** page shows, for example "KPI data submission" for `kpi.ingestion`.
+- The [Scorpion term map](/start/scorpion-terms/) was checked against `v0.19.0`. It has new rows for the impact evaluation, publications and citations, and the headline indicator row says where the headline is read.

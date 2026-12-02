@@ -1,6 +1,7 @@
 // Journey catalogue from docs/implementation.md §6.2. Each journey mirrors one Scorpion Playwright spec.
-// `plannedSpec` is the target name (Scorpion request R2); `specToday` is the closest existing spec in
-// scorpion@v0.13.0 apps/web/e2e/ (taken from file names only: confirm against the steps before writing).
+// `plannedSpec` is the spec name of Scorpion request R2, which shipped in v0.14.0. `specToday` lists the
+// specs in scorpion@v0.19.0 apps/web/e2e/ that the journey mirrors: the `journeys/jNN-*.spec.ts` spec where
+// it exists (j01 to j10 and j12, checked against the v0.19.0 docs export, journeys.json), otherwise none.
 
 import type { ModuleId } from './modules';
 
@@ -49,7 +50,7 @@ export const journeys: readonly Journey[] = [
     'Register an account and get approved',
     ['New user', 'Admin'],
     [],
-    ['register.spec.ts', 'admin-users.spec.ts'],
+    ['journeys/j01-register-and-get-approved.spec.ts'],
     'K3',
     ['Admin'],
   ),
@@ -59,7 +60,7 @@ export const journeys: readonly Journey[] = [
     'Sign in with your institution (OIDC)',
     ['User'],
     [],
-    ['oidc.spec.ts'],
+    ['journeys/j02-sign-in-with-oidc.spec.ts'],
     'K3',
   ),
   j(
@@ -68,7 +69,7 @@ export const journeys: readonly Journey[] = [
     'Set up your profile and link identities',
     ['User'],
     [],
-    ['profile.spec.ts'],
+    ['journeys/j03-set-up-profile.spec.ts'],
     'K3',
   ),
   j(
@@ -77,7 +78,7 @@ export const journeys: readonly Journey[] = [
     'Create, use and rotate a personal access token',
     ['User'],
     [],
-    ['profile.spec.ts'],
+    ['journeys/j04-personal-access-token.spec.ts'],
     'K3',
   ),
   j(
@@ -86,7 +87,7 @@ export const journeys: readonly Journey[] = [
     'Request membership in a provider',
     ['User', 'Admin'],
     ['registry.organisations'],
-    ['organisations.spec.ts'],
+    ['journeys/j05-request-membership.spec.ts'],
     'K4',
     ['Admin'],
   ),
@@ -96,7 +97,7 @@ export const journeys: readonly Journey[] = [
     'Create a service with the wizard',
     ['Provider member'],
     ['registry.services'],
-    ['services.spec.ts'],
+    ['journeys/j06-create-service.spec.ts'],
     'K4',
   ),
   j(
@@ -105,7 +106,7 @@ export const journeys: readonly Journey[] = [
     'Edit a service and rename its slug',
     ['Provider member'],
     ['registry.services'],
-    ['services.spec.ts'],
+    ['journeys/j07-edit-service.spec.ts'],
     'K4',
   ),
   j(
@@ -114,7 +115,7 @@ export const journeys: readonly Journey[] = [
     'Find services in the catalogue',
     ['User'],
     ['registry.services'],
-    ['services.spec.ts'],
+    ['journeys/j08-find-services.spec.ts'],
     'K4',
   ),
   j(
@@ -123,7 +124,7 @@ export const journeys: readonly Journey[] = [
     'Submit a month of KPI values with the form',
     ['Provider member'],
     ['kpi.ingestion'],
-    ['data-submission.spec.ts'],
+    ['journeys/j09-submit-kpi-values-form.spec.ts'],
     'K5a',
   ),
   j(
@@ -132,7 +133,7 @@ export const journeys: readonly Journey[] = [
     'Import KPI values from a CSV or XLSX file',
     ['Provider member'],
     ['kpi.ingestion'],
-    ['data-submission.spec.ts'],
+    ['journeys/j10-import-kpi-values-file.spec.ts'],
     'K5a',
   ),
   j(
@@ -150,7 +151,7 @@ export const journeys: readonly Journey[] = [
     'Read the dashboard and export the numbers (CSV or XLSX)',
     ['User'],
     ['kpi.analytics'],
-    ['dashboard-widgets.spec.ts'],
+    ['journeys/j12-read-dashboard-and-export.spec.ts'],
     'K5a',
   ),
   j(

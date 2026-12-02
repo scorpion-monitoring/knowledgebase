@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { pageSteps, runContentChecks } from '../../scripts/lib/check-content';
+import { optionalModules } from '../../src/data/modules';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -29,7 +30,7 @@ const messages = (root: string) =>
 describe('content checks', () => {
   it('reports every optional module without a router page', () => {
     const m = messages(site({}));
-    expect(m.filter((x) => x.includes('has no router page'))).toHaveLength(13);
+    expect(m.filter((x) => x.includes('has no router page'))).toHaveLength(optionalModules.length);
   });
   it('accepts a router page', () => {
     const m = messages(site({ 'modules/kpi-ingestion/index.mdx': page('') }));

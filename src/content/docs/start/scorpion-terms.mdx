@@ -5,7 +5,7 @@ pageType: reference
 audience: all
 modules: []
 since: v0.13.0
-verifiedAgainst: v0.13.0
+verifiedAgainst: v0.19.0
 draft: false
 ---
 
@@ -13,7 +13,7 @@ import Term from '@components/Term.astro';
 
 The terminology section defines terms without reference to any tool. Scorpion uses some of them under other names, and some names of its own. This page maps each Scorpion name to the term it stands for. It is the only page that does this.
 
-Every row was checked against Scorpion `v0.13.0`. A name that is not in that release is not listed.
+Every row was checked against Scorpion `v0.19.0`. A name that is not in that release is not listed. Some names appear only in instances that have the module behind them; the **About** page of your instance lists its modules.
 
 ## Names and terms
 
@@ -23,14 +23,14 @@ Every row was checked against Scorpion `v0.13.0`. A name that is not in that rel
 | Category | Legacy name; `categories` in the v1 API | indicator framework | The old name of a KPI set. See "Three kinds of category" below. |
 | Indicator | **Settings** area; code and database | <Term id="indicator" /> | The definition: name, description, value type, unit, thematic category, means of measurement. |
 | KPI | Service pages, dashboard | <Term id="key-performance-indicator" /> | On these screens "KPI" names the indicators in the KPI set of a service. Screens in the **Settings** area say "indicator". |
-| Headline indicator | **Evaluation** section of a KPI set | <Term id="headline-indicator" /> | The one indicator of a set that summarises it. The **Evaluation** section also stores an aggregate (sum, average, minimum or maximum). At `v0.13.0` the evaluation is stored and editable, and nothing reads it. It is not a score. |
+| Headline indicator, Headline KPI | **Evaluation** section of a KPI set; **Headline KPI** column of the **Impact evaluation** page | <Term id="headline-indicator" /> | The one indicator of a set that summarises it. The **Evaluation** section also stores an aggregate (sum, average, minimum or maximum). The **Impact evaluation** page reads both: per service, the headline indicator's values for each month of a year and their aggregate as one yearly figure. The current evaluation is used for every year. It is not a score. |
 | Necessity: Mandatory, Recommended, Optional | **Necessity** column of a KPI set | <Term id="necessity-level" /> | Maps to the properties `mandatoryFor`, `recommendedFor` and `appliedTo` of the Research Infrastructure Metrics Ontology (RIMO). Only Mandatory changes behaviour: the form does not save until every mandatory indicator has a value. |
 | Thematic category: Bibliographic, Usage, Technical, Satisfaction | **Thematic category** field of an indicator | <Term id="thematic-category" /> | One per indicator. The dashboard filter **Thematic category** uses it. |
 | RIMO category | **RIMO category** field of a KPI set | Service category of RIMO | The kind of tool or service a KPI set is for, such as web application or database portal. It is not a lifecycle stage and not a theme. The KB has no term page for it. |
 | Stage | Service page, catalogue column | <Term id="lifecycle-stage" /> | The released labels are Development, Demonstrator, Production and Terminated. An administrator can edit the list. |
 | Provider | Organisation type; API | <Term id="service-provider" /> | Service screens label it **Operated by**. |
 | Consortium | Organisation type; API | <Term id="consortium" /> | Service screens label it **Part of**. A consortium grants nothing on a service, and organisations have no hierarchy. |
-| Measurement | Code and API; the screens say "values" and **Data Submission** | <Term id="observation" /> | One value of one indicator of one service for one month. Reporting a month again replaces the value. This differs from the KB term <Term id="measurement" />, which is the process or the source and method. |
+| Measurement | Code and API; the screens say "values" and **Data Submission** | <Term id="observation" /> | One value of one indicator of one service for one month. Reporting a month again replaces the value. Administrators and the managers of the service's provider can remove every value of a month at once with **Delete this month**. This differs from the KB term <Term id="measurement" />, which is the process or the source and method. |
 | Means of measurement | Field of an indicator | measurement | The source and method sense. Maps to `measuredBy` in RIMO. The list is empty until an administrator fills it. |
 | Month | Reporting screens; `period` in the API | <Term id="reporting-period" /> | Reporting is monthly only. A date is stored as the last day of its month. This is not the KB <Term id="period-normalisation" />, which converts between period lengths. |
 | Value type: Whole number, Decimal number, Text, Duration (HH-MM-SS), Percentage | **Value type** field of an indicator | <Term id="value-type" /> | The type decides which aggregates are allowed. |
@@ -41,6 +41,11 @@ Every row was checked against Scorpion `v0.13.0`. A name that is not in that rel
 | Running total | **Trends** widget | <Term id="cumulative-value" /> | A display option for a line. It is not a property of an indicator, and Scorpion does not store whether an indicator is cumulative. |
 | Sparkline | **KPI cards** widget | <Term id="sparkline" /> | The monthly values of the range. A gap breaks the line. |
 | Volatility, "MAPE" | **Volatility** widget | <Term id="mean-absolute-percentage-deviation" /> | See "Volatility and MAPE" below. |
+| Impact evaluation | **Impact** in the navigation | <Term id="evaluation" /> | For one consortium and year: how many services it has, how many are open source, how many are in each stage, and the yearly figure of each service's headline indicator. The figures are computed from reported values when the page opens. Despite the navigation label, it is not an <Term id="impact-assessment" />: it does not study effects or attribute them to the services. |
+| Open source | Licence figures of the **Impact evaluation** page | <Term id="open-source-licence" /> | A service counts as open source when its licence is on the SPDX licence list, has <Term id="osi-approval" /> and is not deprecated. |
+| Publications | **Publications** section of a service page | <Term id="publication" /> | The publications listed for a service, each identified by its <Term id="doi" />. |
+| Citations, "not found" | **Citations** column of the **Publications** section | <Term id="citation-count" /> | The count from one data source (OpenAlex) with its date. A publication the source does not know shows "not found", which is not zero. The total counts only the publications that were found and says how many. |
+| Citations KPI, Publications KPI | **Administration → Settings → Publications and citations** | <Term id="bibliometric-indicator" /> | Two optional indicators in the thematic category Bibliographic that a monthly job fills for each service: the new citations of the month and the publications issued in the month. |
 
 ## Volatility and MAPE
 
@@ -60,26 +65,30 @@ The word "category" has three meanings in Scorpion. Always qualify it.
 
 ## Not in this release
 
-These KB terms have no counterpart in Scorpion `v0.13.0`: <Term id="target" />, <Term id="baseline" /> and <Term id="threshold" /> for indicators. Only validation bounds (**Smallest value** and **Largest value**) and the two volatility limits exist, and neither is a goal. Scorpion also has no cumulative-versus-per-period setting on indicators and no period other than a month.
+These KB terms have no counterpart in Scorpion `v0.19.0`: <Term id="target" />, <Term id="baseline" /> and <Term id="threshold" /> for indicators. Only validation bounds (**Smallest value** and **Largest value**) and the two volatility limits exist, and neither is a goal. Scorpion also has no cumulative-versus-per-period setting on indicators and no period other than a month.
 
-{/*source: scorpion@v0.13.0 docs/adr/0040-indicators-follow-rimo.md (KPI set, Category, indicator fields, necessity mapping, thematic category, RIMO category)*/}
+{/*source: scorpion@v0.19.0 docs/adr/0040-indicators-follow-rimo.md (KPI set, Category, indicator fields, necessity mapping, thematic category, RIMO category)*/}
 
-{/*source: scorpion@v0.13.0 modules/kpi-framework/README.md (the model, the effective KPI set, vocabularies, value types, units)*/}
+{/*source: scorpion@v0.19.0 modules/kpi-framework/README.md (the model, the effective KPI set, vocabularies, value types, units)*/}
 
-{/*source: scorpion@v0.13.0 modules/kpi-framework/service/evaluation.ts (headline indicator and aggregate)*/}
+{/*source: scorpion@v0.19.0 modules/kpi-framework/service/evaluation.ts (headline indicator and aggregate)*/}
 
-{/*source: scorpion@v0.13.0 modules/kpi-ingestion/service/necessity.ts (only Mandatory has behaviour)*/}
+{/*source: scorpion@v0.19.0 modules/kpi-ingestion/service/necessity.ts (only Mandatory has behaviour)*/}
 
-{/*source: scorpion@v0.13.0 modules/core-settings/service/builtin-vocabularies.ts (stage, necessity, thematic category)*/}
+{/*source: scorpion@v0.19.0 modules/core-settings/service/builtin-vocabularies.ts (stage, necessity, thematic category)*/}
 
-{/*source: scorpion@v0.13.0 modules/registry-organisations/service/registries.ts (organisation types provider and consortium)*/}
+{/*source: scorpion@v0.19.0 modules/registry-organisations/service/registries.ts (organisation types provider and consortium)*/}
 
-{/*source: scorpion@v0.13.0 modules/registry-services/ui/messages.ts (Operated by, Part of)*/}
+{/*source: scorpion@v0.19.0 modules/registry-services/ui/messages.ts (Operated by, Part of)*/}
 
-{/*source: scorpion@v0.13.0 docs/adr/0041-measurement-model.md (measurement is one value per service, indicator and month)*/}
+{/*source: scorpion@v0.19.0 docs/adr/0041-measurement-model.md (measurement is one value per service, indicator and month; "Amended: deleting a month")*/}
 
-{/*source: scorpion@v0.13.0 modules/kpi-ingestion/README.md (History tab, provenance, period)*/}
+{/*source: scorpion@v0.19.0 modules/kpi-ingestion/README.md (History tab, provenance, period)*/}
 
-{/*source: scorpion@v0.13.0 docs/adr/0043-analytics-calculations-ranges-and-exports.md (volatility, MAPE formula, bands, change, running total)*/}
+{/*source: scorpion@v0.19.0 docs/adr/0043-analytics-calculations-ranges-and-exports.md (volatility, MAPE formula, bands, change, running total)*/}
 
-{/*source: scorpion@v0.13.0 modules/kpi-analytics/README.md (widgets, sparkline, undefined values)*/}
+{/*source: scorpion@v0.19.0 modules/kpi-analytics/README.md (widgets, sparkline, undefined values)*/}
+
+{/*source: scorpion@v0.19.0 modules/kpi-impact/README.md and modules/kpi-impact/ui/messages.ts (Impact, Impact evaluation, Headline KPI, open source, current evaluation for every year)*/}
+
+{/*source: scorpion@v0.19.0 modules/bibliometrics/README.md and modules/bibliometrics/ui/messages.ts (Publications, Citations, not found, Citations KPI, Publications KPI)*/}

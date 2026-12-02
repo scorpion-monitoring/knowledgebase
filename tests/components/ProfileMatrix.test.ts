@@ -10,6 +10,10 @@ describe('ProfileMatrix', () => {
     expect(html).toContain('nfdi-onboarding');
     expect(html).toContain('(planned)');
   });
+  it('marks an existing profile without a published image', async () => {
+    const html = await render(ProfileMatrix, { props: {} });
+    expect(html.match(/\(no published image\)/g)?.length).toBe(1);
+  });
   it('renders one row for one module', async () => {
     const html = await render(ProfileMatrix, { props: { module: 'registry.services' } });
     expect(html.match(/<tr>/g)?.length).toBe(2);
