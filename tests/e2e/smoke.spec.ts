@@ -61,6 +61,22 @@ test('the Mermaid diagram is an inline SVG', async ({ page }) => {
   await expect(svg).toContainText('User guide');
 });
 
+test('the Mermaid diagram keeps its own styles (edges are lines, not filled shapes)', async ({
+  page,
+}) => {
+  await page.goto(`${base}/start/how-to-use-this-kb/`);
+  const svg = page.locator('main svg[id^="mermaid"]').first();
+  // The MDX optimisation once turned the SVG's <style> into a literal set:html attribute.
+  expect(await page.locator('main [set\\:html]').count()).toBe(0);
+  const css = await svg.locator('style').first().textContent();
+  expect(css?.length ?? 0).toBeGreaterThan(100);
+  const edgeFill = await svg
+    .locator('path.flowchart-link')
+    .first()
+    .evaluate((el) => getComputedStyle(el).fill);
+  expect(edgeFill).toBe('none');
+});
+
 test('no page requests another origin', async ({ page, baseURL }) => {
   const foreign: string[] = [];
   page.on('request', (r) => {

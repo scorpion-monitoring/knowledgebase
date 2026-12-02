@@ -62,3 +62,9 @@ a.kb-badge:hover {
   margin-inline-start: 0;
   margin-bottom: 0.5rem;
 }
+
+/* Mermaid diagrams are rendered once, in Mermaid's light theme, as inline SVG at build time. In the
+   dark theme, invert their lightness and keep their hues, so lines and labels stay readable. */
+:root[data-theme='dark'] svg[id^='mermaid-'] {
+  filter: invert(0.9) hue-rotate(180deg);
+}
