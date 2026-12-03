@@ -1,6 +1,6 @@
 # K3 sprint plan: core guides
 
-Status: draft, 2026-12-02. Written against Scorpion `v0.19.0` (`scorpion.json`). K2 is done (pull requests #11 to #19).
+Status: done, 2026-12-03 (pull requests #20 to #28). Written against Scorpion `v0.19.0` (`scorpion.json`). K2 is done (pull requests #11 to #19).
 
 K3 is size L in [implementation.md](implementation.md) §5: everything an instance has regardless of profile, documented for all three audiences, with the first four journeys. It is too large for one reviewable unit, so it is split into five sprints. Each sprint is one to three pull requests. A sprint starts when the previous one is merged.
 
@@ -127,6 +127,15 @@ UI samples need the web app's test setup. The sprint checks first whether a modu
 - **Asked and decided before writing (2026-12-03):** UI samples render a module's Svelte page and widget on the server in `@scorpion/web`'s Vitest project with `ShellHarness`, Scorpion's own pattern (no browser, no container; clicks and effects are not covered); the samples may start Testcontainers for S5 under `COMPOSE_PROJECT_NAME=kb-k3-dev`; the testing page is a how-to under Module authoring, with no new sidebar section.
 - **Found:** Scorpion documents that write `ctx.authz.require`, a stale manifest table in the kernel README, no public type for a policy's request, and the `dev-run` group's port clash with a developer's own stack (backlog, "Found in K3"). No defect.
 
+**Decided in S5** (pull request 2, `feature/k3-developer-ui-testing`, 2026-12-03):
+
+- **The UI-testing check came first and passed.** A spike in a `v0.19.0` worktree rendered a module's page and widget on the server inside `apps/web/src/test/ShellHarness.svelte`, loaded by path in `@scorpion/web`'s Vitest project, with no browser and no container. Asked and decided before writing (see pull request 1's block): the UI sample uses that pattern. Clicks and effects stay with Scorpion's Playwright specs, and the page says so.
+- **Two explanations** in `developer/architecture/`, after Jobs: the web shell (`since: v0.7.0`; the two halves, `GET /ui/navigation`, the generated `ui.ts`, a sequence diagram; the dashboard `<Since v0.13.0>`) and the ui-kit components (`since: v0.7.0`; the exports of `packages/ui-kit/src/index.ts` grouped by use, with no props named; no code blocks).
+- **Two how-tos** in `developer/module-authoring/`: add a page, a link and a dashboard widget (after Vocabularies; `since: v0.7.0`, dashboard tiles `<Since v0.13.0>`), and test a module (last; `since: v0.1.0`). `declare-dependencies` and `build-a-module` keep stating the `manifestImporters` rule and link to nothing new; the testing page is the one that explains it.
+- **Sample groups:** `howto-ui` (`howto.panel`: the server half with the real `core.authz`, `core.settings` and `core.ui-shell`, both halves agreeing, what a User and a visitor see, the default dashboard, a grid that stops the start, 3 tests; the browser half rendered on the server, 4 tests, plus Scorpion's catalogue check over every module's Svelte files, 168 tests) and `howto-testing` (`howto.lists`: a harness with `startPostgres` and a database per kernel, the result, both refusals and the rollback, a `defect-01` regression test, 5 tests; then the harness added to `manifestImporters` and ESLint passing).
+- **Found:** the `core.ui-shell` README names only the `header` and `dashboard` slots (the layout also draws `page-end`), the `@scorpion/testing` README is stale, ADR-0027 writes `ctx.authz.can()`, and ADR-0042 places the grid in `core.ui-shell` (backlog, "Found in K3"). No defect.
+- **K3 is done.** Its acceptance in `implementation.md` holds; what is left is in `backlog.md` (see "Found in K3" and "Later").
+
 ## 2. Open questions
 
 | # | Question | Needed by | Recommendation |
@@ -143,4 +152,4 @@ UI samples need the web app's test setup. The sprint checks first whether a modu
 | Scorpion releases during K3 | Pages written against v0.19.0 go stale | A release bump is its own pull request between sprints, as in K2; the samples job and `pnpm sync --check` show what changed |
 | Admin screens need a running instance with data | Slow checking, guessed labels | `pnpm dev` with `scorpion seed --demo` in a separate Compose project (the K2 lesson: never attach to a developer's own `scorpion-dev` stack); labels from `messages.ts` at the tag |
 | The private images (Q1) | The install acceptance cannot be checked by CI | Q1 decided before S2 starts |
-| UI samples are hard to run headless (S5) | Developer UI pages without tested code | Checked at the start of S5, with a decision before writing |
+| UI samples are hard to run headless (S5) | Developer UI pages without tested code | Checked at the start of S5, with a decision before writing. **Settled 2026-12-03:** rendered on the server with `ShellHarness` |

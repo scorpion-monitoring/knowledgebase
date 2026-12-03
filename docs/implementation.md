@@ -93,7 +93,7 @@ A milestone is **done** when all its pull requests are done, its acceptance crit
 | K0 | Site bootstrap, tooling, information architecture skeleton | S | none | none |
 | K1 | Terminology section | M | K0 | none |
 | K2 | Start here + developer guide: kernel and module authoring | M | K0 | v0.2.0 (M1): **released**, written against `v0.19.0`; **done** with the last K2 pull request (2026-12-02) |
-| K3 | Core guides: identity, access, settings, operations | L | K1, K2 | Gate 1 (M2–M5): **conditionally passed**, released in `v0.3.0`–`v0.7.0`; R1–R5 released in `v0.14.0` |
+| K3 | Core guides: identity, access, settings, operations | L | K1, K2 | Gate 1 (M2–M5): **conditionally passed**, released in `v0.3.0`–`v0.7.0`; R1–R5 released in `v0.14.0`; written against `v0.19.0`; **done** with pull requests #20 to #28 (2026-12-03) |
 | K4 | Registry: organisations, services, public API | M | K3 | Gate 2 (M6–M8): **passed**, released in `v0.8.0`–`v0.10.0` |
 | K5a | KPIs, part 1: framework, ingestion, analytics | L | K4 | M9–M11: **released** in `v0.11.0`–`v0.13.0` |
 | K5b | KPIs, part 2: impact, legacy migration | M | K5a | M12 (`v0.15.0`), M13 (`v0.16.0`), Gate 3: **released and passed** |
@@ -168,6 +168,8 @@ K6 can be split by module and written as soon as each Scorpion module is release
 - **Developer guide:** permissions, scoped permissions and resource policies (ADR-0014, ADR-0034); settings schemas and vocabularies; UI contributions (`ui.routes`, `ui.nav`, `ui.widget`); the `ui-kit` components; testing (Testcontainers, factories, defect regression tests).
 
 **Acceptance:** J01–J04 match their e2e specs (checked by `pnpm check`). Following the install page from scratch produces a running `full` instance with an admin account. The profile pages name the published images (`full`, `denbi`, `nfdi`, `core-only`) and say that `registry` has none. No page under `admin/` contains a hand-typed env variable or setting key.
+
+**Done 2026-12-03** (pull requests #20 to #28, [K3 sprint plan](k3-sprint-plan.md)). Acceptance checked at the last pull request: `pnpm check` compares J01 to J04 with the exported step lists and passes; the install page is a sample group that CI runs from an empty directory to a running `full` instance with an administrator (Q4); `start/profiles` names the published images and says that `registry` has none since `v0.19.0`; no page under `admin/` writes an env variable or setting key in code outside `<EnvVar>` and `<Setting>` (the two `smtp` hits are the value of `emailTransport`). Open after K3: the `pnpm screenshots` fallback, the small Scorpion documentation issues and the limits of `v0.19.0` that the pages leave out, all in `backlog.md`.
 
 ### K4: Registry and public API (M)
 
