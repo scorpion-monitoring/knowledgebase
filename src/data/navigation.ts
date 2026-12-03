@@ -89,7 +89,9 @@ export const developerPages = {
   ] as string[],
 };
 /** Extra pages per module directory, besides `index` and `reference` (relative to modules/<dir>/). */
-export const modulePages: Record<string, string[]> = {};
+export const modulePages: Record<string, string[]> = {
+  'public-api': ['user/call-the-api'],
+};
 
 const group = (label: string, items: NavEntry[], collapsed = false): NavEntry => ({
   label,
