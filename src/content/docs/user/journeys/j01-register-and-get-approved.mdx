@@ -1,35 +1,123 @@
 ---
-title: "Register an account and get approved"
-description: "Step by step: register an account and get approved."
+title: 'Register an account and get approved'
+description: 'Register with a user name and password, wait for an administrator to approve the account, then sign in.'
 pageType: tutorial
 audience: user
 modules: []
 roles: [Admin]
 journey: j01
-draft: true
+since: v0.7.0
+verifiedAgainst: v0.19.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K3.
+A new person registers with a user name, an email address and a password. The account cannot sign in yet: it waits until an administrator approves it, and the approval gives it a <Term id="role" />. This journey follows both sides: the person who registers, and the administrator who approves one account and rejects another. At the end the approved person signs in, and the rejected person cannot.
 
 ## Before you start
 
 <JourneyMeta id="j01" />
 
+- **New user:** you need no account, only the address of the instance and an email address you can read.
+- **Administrator:** an account with the role Admin. [Approve or reject registrations](/admin/administer/registrations/) explains the permissions a different role would need, and how to choose the role an account gets.
+- The instance must take accounts with a password. If the sign-in page says "This instance does not sign people in with a password.", use [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) instead.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Fill in the registration form
+
+   Open the instance, choose **Sign in** at the top right, then **Create an account** below the sign-in form. The page **Create an account** says that an administrator approves new accounts. Enter a **Username**, your **Email address** and a **Password** of at least 8 characters, and choose **Create the account**.
+
+   The password is refused if it is too short, if it is known from a data breach, or if it contains the name of the instance, your user name or your address. A user name that is taken is refused with "That username is taken. Choose another one."
+
+2. Read that the confirmation mail is on its way
+
+   The page **Check your mail** appears. It says that an administrator has to approve a new account before you can sign in.
+
+   Two mails arrive: **Welcome to Scorpion**, which says that an administrator reviews new accounts, and **Confirm your email address for Scorpion**, with a link that works once within 24 hours. Open the link to confirm your address. Confirming does not approve the account; the two are separate. (The instance's own name replaces "Scorpion" in the subjects if the administrators have changed it.)
+
+3. Try to sign in before the approval
+
+   Go to the sign-in page, enter your user name and password, and choose **Sign in**.
+
+4. Read that the account is waiting for approval
+
+   The page **Your account is waiting for approval** says that the password is right, but that an administrator has not approved the account yet, and that you will be told by mail. You are not signed in.
+
+   <JourneyShot
+     journey="j01"
+     name="account-pending"
+     alt="The heading reads Your account is waiting for approval, and the header still offers Sign in: the person is not signed in."
+   />
+
+5. Get the ordinary refusal for a wrong password
+
+   If you enter a wrong password, the sign-in page says "The username or password is wrong.", as it does for any account. Only the right password shows the waiting page, so the page cannot be used to find out whether a user name exists.
+
+6. Sign in as an administrator
+
+   From here the administrator acts. When someone registers, every holder of the role Admin gets a mail **Registration request from** followed by the user name, and an item in their inbox. The administrator signs in. The dashboard card **Registrations waiting for approval** shows how many accounts wait.
+
+7. Open the list of accounts waiting for approval
+
+   The administrator follows the link in the mail, chooses **Review the registrations** on the dashboard card, or goes to **Administration** → **Users** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address and the time of the request.
+
+   <JourneyShot
+     journey="j01"
+     name="pending-accounts"
+     alt="The list of accounts waiting for approval, with the role User chosen under Role given on approval and an Approve and a Reject button in each row."
+   />
+
+8. Approve one account
+
+   The administrator checks the role under **Role given on approval**, usually **User**, and chooses **Approve** in the row of your account. A message says that the account was approved, and the row leaves the list. You get the mail **Your account on Scorpion was approved**, with a link to the sign-in page.
+
+9. Reject another account and confirm
+
+   The administrator chooses **Reject** in the row of a registration that should not get an account. The dialog **Reject this account?** says that the person is told and cannot register again with that name for a while. The administrator chooses **Reject**, and the row leaves the list. That person gets the mail **Your registration on Scorpion was not approved**.
+
+10. Sign in as the approved person and sign out
+
+    You sign in with your user name and password, and the start page of the instance opens. Your user name is at the top right: choose it to open the account menu, which says **Signed in as** and your user name. Choose **Log out** in that menu to sign out.
+
+11. Fail to sign in as the rejected person
+
+    The person whose registration was rejected gets "The username or password is wrong." on the sign-in page, as for a wrong password.
 
 </Steps>
 
 ## Result
 
+Your account is active, has the role the administrator chose, and you can sign in with your user name and password. The rejected account cannot sign in.
+
+Next, [set up your profile](/user/journeys/j03-set-up-profile/).
+
 ## If something goes wrong
 
+- **No mail arrives.** The page **Check your mail** sends the same answer whether or not the address can be used, so it cannot tell you that something went wrong. Look in your spam folder. If nothing arrives within a few minutes, ask the administrators of the instance; the page names their contact address when the instance has one.
+- **"That username is taken. Choose another one."** Choose another user name. A name that was rejected recently also counts as taken until the instance removes the rejected account.
+- **The sign-in page still shows the waiting page.** Nobody has approved the account yet. You get a mail when it has been decided.
+- **"The username or password is wrong." although the password is right.** Either the registration was rejected (you got a mail that says so) or the password is wrong. If you have forgotten it, choose **Forgot your password?** on the sign-in page.
+- **You were approved, but the instance treats you as signed out.** The administrator approved the account with a role that does not let you use it. Ask them to give you the role User; [Approve or reject registrations](/admin/administer/registrations/) describes this case.
+
 ## Related
+
+- [Approve or reject registrations](/admin/administer/registrations/): the administrator's side of this journey.
+- [Roles and permissions](/admin/administer/roles-and-permissions/): what the roles Admin, Reviewer and User allow.
+- [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/): the same approval, for an account created by a first sign-in at an identity provider.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j01-register-and-get-approved.spec.ts (the steps, the labels Username, Email address, Password, Create the account, Check your mail, Your account is waiting for approval, The username or password is wrong., Accounts waiting for approval, Approve, Reject, Reject this account?, Account menu, Log out)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (login.*, register.*, pending.*, dash.pending.*) and ui/admin/messages.ts (admin.pending.*)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.6.0 c1ec3e4 (password rules: breach set, instance name, user name, address) and 0.7.0 73fe752 (register, check your mail, confirm an email address in the browser)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: two registrations through the page (kb-ana, kb-ben), the Check your mail page, the mails Welcome to Scorpion, Confirm your email address for Scorpion (24 hours, once) and Registration request from (to demo-admin), the confirmation link opened while signed out, the waiting page, the wrong-password refusal, the dashboard card, approve and reject with the dialog, the mails Your account on Scorpion was approved and Your registration on Scorpion was not approved, the account menu (Signed in as, Log out), and the rejected person refused*/}
