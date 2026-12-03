@@ -1,0 +1,56 @@
+---
+title: See and end your sessions
+description: Find out where you are signed in, end one session, or sign out everywhere at once.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Every browser you sign in with has its own session. End the sessions you no longer use, for example on a shared computer or a lost laptop, or sign out everywhere at once.
+
+## Before you start
+
+- You are signed in. Ending a session needs a recent sign-in: if you signed in more than a few minutes ago, the dialog **Confirm your identity** asks for your password first. An account without a password confirms at its identity provider instead.
+- A session also ends by itself: after some days without use, and at the latest some weeks after it began, however often it is used. By default these are 7 and 30 days; the administrators set them in <Setting module="core.identity" key="sessions" />.
+
+## Steps
+
+<Steps>
+
+1. Open **Profile** under **Account** in the navigation, and find the section **Sessions**. It lists your sessions, newest first, with **Started** and **Last used**. The session of the browser you are using says **This session**. The list shows no device or address, so use the times to recognise a session.
+
+2. To end one other session, choose **End** in its row. To end the session you are using, choose **Sign out here**.
+
+3. To end every session, this one included, choose **Sign out everywhere**.
+
+4. If the dialog **Confirm your identity** appears, enter your password and choose **Confirm**.
+
+</Steps>
+
+## Check that it worked
+
+- After **End**, the row leaves the list. The browser of that session is signed out at its next page.
+- After **Sign out here** or **Sign out everywhere**, the sign-in page says "You were signed out." Every browser you ended has to sign in again.
+
+## If something goes wrong
+
+- **"The session could not be ended. Try again."** The request failed; try again.
+- **You think someone else uses your account.** Sign out everywhere, then change your password in the section **Password** of your profile (changing it also ends every session), and revoke the [access tokens](/user/journeys/j04-personal-access-token/) you do not recognise: tokens are not sessions and keep working until they are revoked.
+
+## Related
+
+- [End sessions](/admin/administer/end-sessions/): how an administrator ends the sessions of one person or of everybody.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md (routes GET /account/sessions: own live sessions, newest first, no device or address; DELETE /account/sessions/{id}; POST /auth/logout-all; recent authentication) and ui/messages.ts (profile.sessions.*, profile.password.lead: changing it ends every session, login.notice.signedOut)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.6.0 d04ff75 (absolute end of 30 days, inactivity of 7 days, ending a session and log out everywhere need a recent sign-in) and 0.7.0 73fe752 (the sessions on the profile page)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: three browsers signed in as kb-ana; the Sessions section (Started, Last used, This session, End, Sign out here, Sign out everywhere); End 40 s after signing in with recentAuthSeconds at 30 (Confirm your identity, then the row gone and that browser signed out); Sign out everywhere (every browser signed out, /login?notice=signed-out with You were signed out.); Sign out here asking for the password after the window*/}

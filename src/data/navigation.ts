@@ -14,6 +14,7 @@ export type NavEntry =
 /** User how-to pages for core features (`pnpm new` adds to these lists). */
 export const userHowTo: string[] = [
   'user/how-to/connect-a-sign-in-provider',
+  'user/how-to/sessions',
 ];
 /** Administrator guide pages by section. */
 export const adminPages = {
