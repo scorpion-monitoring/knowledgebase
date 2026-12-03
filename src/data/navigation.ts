@@ -77,6 +77,7 @@ export const developerPages = {
     'developer/architecture/trusted-calls',
     'developer/architecture/events-and-outbox',
     'developer/architecture/jobs',
+    'developer/architecture/web-shell',
   ] as string[],
   'module-authoring': [
     'developer/module-authoring/build-a-module',

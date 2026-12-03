@@ -1,0 +1,78 @@
+---
+title: The web shell
+description: How Scorpion's web app finds the pages, links and widgets of the modules in a profile, decides who sees them, and keeps each person's dashboard.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## The idea
+
+Modules are composed when a profile is built ([Build-time composition](/developer/architecture/build-time-composition/)), and the web app must follow: a profile without `kpi.ingestion` must not show its pages or link to them. So no module adds a SvelteKit route. The web app has one catch-all route, and the modules describe their pages, links and widgets to the module `core.ui-shell`, which decides for every request who may see what ([ADR-0027](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0027-web-shell-catch-all-proxy-and-typed-client.md)).
+
+## Two halves of every page
+
+A page, a link and a widget each have two halves:
+
+- **The server half is data**, in the registries `ui.routes`, `ui.nav` and `ui.widget` of `core.ui-shell`: a path and the <Term id="permission" /> it needs, or `public: true` with a reason. The server decides from it without loading any Svelte.
+- **The browser half is code**, in the module's `./ui` export: the page's path, a `load` function that runs on the server, and the Svelte component, imported lazily.
+
+The web app never reads a manifest, and the server never loads a component. Both halves name the same paths, and each module has a test that checks they agree. The price is that every page is declared twice; the gain is that the decision about access stays on the server, in one place.
+
+## What happens on a request
+
+The web server is the instance's public origin. A request under `/api`, and the health routes, go unchanged to the API process; everything else goes to SvelteKit, whose catch-all route `[...path]` handles every page.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as Web app (catch-all)
+  participant A as API
+  B->>W: GET /howto/panel
+  W->>A: GET /ui/navigation (with the caller's cookie)
+  A-->>W: links, page paths and widgets this caller may see
+  alt path not in the caller's list
+    W-->>B: sign-in page (401), 403, or 404 for an unknown path
+  else path allowed
+    W->>A: the page's load: its API calls
+    A-->>W: data, or an error that load throws
+    W-->>B: the rendered page
+  end
+```
+
+- **`GET /ui/navigation`** is public, because a visitor who is not signed in needs the public pages too. It asks `core.authz` for each entry and answers the links, the page paths and the widgets the caller may see. The navigation and the page check come from this one answer; the browser never filters on its own.
+- **The table of pages** is built when the web app starts, from `apps/web/src/generated/ui.ts`. `profile:generate` writes it, with one import for each module of the profile that exports `./ui`. A profile without `core.ui-shell` has no web app at all; its image runs the API alone.
+- **The typed client** that pages use is generated from the routes of the `full` profile and committed. A route that a smaller profile does not have answers 404 there; the pages that call it are not registered in that profile.
+
+## The dashboard <Since version="v0.13.0" />
+
+The start page of a signed-in person is a grid of widgets that they arrange themselves ([ADR-0042](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0042-dashboard-document-and-grid.md)).
+
+- **One document per person**, stored as their user preference `core.ui-shell.dashboard`: a version and at most 20 tiles, each with a widget id, a place and size on **12 columns**, and the tile's settings. No table belongs to it.
+- **The stored document is never trusted.** Each read repairs it for this caller: a tile whose module left the profile or whose permission the caller lost is left out and named; sizes are clamped to the widget's limits; settings that fail the widget's schema are replaced by its defaults; overlaps are moved down. A read writes nothing, so a tile comes back when its module or the permission does.
+- **The default dashboard** is made of the widgets whose entry has a `grid.default` and which the caller may see. A person who has saved nothing gets it.
+- **Widgets come from the modules**, through `ui.widget`. The grid, the edit mode and the saving belong to `core.ui-shell`; a widget draws its own content, gets its settings and size as props, and reads its own data.
+
+How a person uses the dashboard is in [Arrange your dashboard](/user/how-to/dashboard/); how a module adds a widget, in [Add a page, a link and a dashboard widget](/developer/module-authoring/ui/).
+
+## Where the documents differ
+
+- ADR-0027 writes that `GET /ui/navigation` asks `ctx.authz.can()`. In the code, `core.ui-shell` calls the public service of `core.authz`, which it depends on.
+- ADR-0042 places the grid component in `core.ui-shell`. Since an amendment in the same milestone it is `DashboardGrid` of `@scorpion/ui-kit`, loaded only by the start page; `core.ui-shell` owns the document, the routes and the page.
+
+## Read more
+
+- [ADR-0027](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0027-web-shell-catch-all-proxy-and-typed-client.md): the web shell, the catch-all route, the proxy and the typed client.
+- [ADR-0042](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0042-dashboard-document-and-grid.md): the dashboard document, the grid and the extended `ui.widget`.
+- `core.ui-shell` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-ui-shell/README.md).
+
+{/*source: scorpion@v0.19.0 docs/adr/0027 (core.ui-shell with no table, two halves, GET /ui/navigation public, generated ui.ts, the catch-all with 401, 403 and 404, the web server as public origin proxying /api and the health routes, a profile without core.ui-shell builds no web app, the typed client of the full profile)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0042 (the document in the preference core.ui-shell.dashboard, 20 items, 12 columns, parseDashboard repairs and never throws, a read changes nothing stored, the default dashboard from grid.default) and its sprint-2 amendment; modules/core-ui-shell/README.md ("The dashboard", "GET /ui/navigation", "DashboardGrid of packages/ui-kit") and service/navigation.ts*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 (the web app, M5) and 0.13.0 (the dashboard of widgets)*/}
