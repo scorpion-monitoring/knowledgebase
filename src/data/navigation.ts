@@ -34,6 +34,7 @@ export const adminPages = {
     'admin/administer/manage-roles',
     'admin/administer/end-sessions',
     'admin/administer/sign-in-methods',
+    'admin/administer/sign-in-protection',
   ] as string[],
   reference: [
     'admin/reference/environment',
