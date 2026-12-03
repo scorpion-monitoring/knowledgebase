@@ -1,35 +1,101 @@
 ---
-title: "Sign in with your institution (OIDC)"
-description: "Step by step: sign in with your institution (OIDC)."
+title: 'Sign in with your institution (OIDC)'
+description: 'Sign in with the account of your home institution: the first sign-in creates an account that waits for approval.'
 pageType: tutorial
 audience: user
 modules: []
-roles: []
+roles: [Admin]
 journey: j02
-draft: true
+since: v0.7.0
+verifiedAgainst: v0.19.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K3.
+An instance can let you sign in with the account of your home institution or another identity provider, instead of a password: <Term id="single-sign-on" />. The first time you do, the instance creates an account for you, and that account waits until an administrator approves it, as a registration with a password does. After the approval you sign in with the same button, and you never need a password for the instance.
 
 ## Before you start
 
 <JourneyMeta id="j02" />
 
+- **New user:** an account at an identity provider that the instance lists. The sign-in page shows a button **Sign in with** followed by the provider's name for each one. If the page has no such button, the instance does not offer it; [register with a password](/user/journeys/j01-register-and-get-approved/) instead.
+- **Administrator:** between steps 2 and 3 an administrator approves the new account, as [Approve or reject registrations](/admin/administer/registrations/) describes. The providers themselves are set up by an administrator: see [Choose how people sign in](/admin/administer/sign-in-methods/).
+- What the identity provider's own pages look like, and whether it asks you to agree to share your name and address, depends on the provider. This page describes only the instance's side.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Choose the institution on the sign-in page
+
+   Open the instance and choose **Sign in** at the top right. Below the user name and password fields, after **or**, choose **Sign in with** and the name of your institution. Your browser goes to the identity provider. Sign in there as you usually do; if you are already signed in at the provider, it may send you back at once.
+
+2. Learn that the new account waits for approval
+
+   The provider sends you back to the instance, which shows the page **Your account is waiting for approval**. The instance has created your account, but you are not signed in. You get a mail when an administrator has decided.
+
+   The user name of the new account comes from the provider: the user name it sends, otherwise the part of your address before the `@`. The instance stores your email address only if the provider says that it has verified it.
+
+   <Since version="v0.16.1" /> The administrators get the mail **Registration request from** followed by your user name, as for a registration with a password.
+
+   <JourneyShot
+     journey="j02"
+     name="account-pending"
+     alt="Back from the identity provider, the page says Your account is waiting for approval, and the header still offers Sign in: nobody is signed in."
+   />
+
+3. Choose the institution again after the approval
+
+   When the administrator has approved the account, you get the mail **Your account on Scorpion was approved** (with the instance's name), with a link to the sign-in page. Open the sign-in page and choose the button of your institution again.
+
+4. Arrive signed in on the start page, with no password
+
+   The provider sends you back, and the start page of the instance opens with you signed in. Your user name is at the top right; the account menu under it says **Signed in as** and your user name. You did not enter a password for the instance.
+
+   <JourneyShot
+     journey="j02"
+     name="signed-in"
+     alt="The start page after the second sign-in: the open account menu at the top right says Signed in as newbie, with no password asked for."
+   />
 
 </Steps>
 
 ## Result
 
+You have an active account that signs in through your institution. It has no password of its own. To sign in, always choose the button of your institution on the sign-in page.
+
+Next, [set up your profile](/user/journeys/j03-set-up-profile/).
+
 ## If something goes wrong
 
+The instance shows a short message on the sign-in page when the sign-in at the provider did not work. It never shows the provider's own error text.
+
+- **"The sign-in at the provider was not completed. Try again."** You cancelled at the provider, or it refused. Start again from the sign-in page.
+- **"This sign-in link is not valid or has expired. Start again."** More than 10 minutes passed between choosing the button and coming back, or the sign-in was started in another browser. Start again.
+- **"The sign-in provider could not be reached or answered unexpectedly. Try again later."** The provider did not answer the instance. Try again later; if it keeps happening, tell the administrators.
+- **"This account may not sign in."** The account was rejected or deactivated.
+- **"If an account already uses the address your provider gave us, its owner has been sent a message with a link. Nobody was signed in."** You already have an account on the instance with that email address, for example one you registered with a password. The instance does not connect the provider to it by itself: the mail to that account's address has a link that does, within 10 minutes, after you sign in to that account.
+- **The waiting page appears again after a while.** Nobody has approved the account yet. You get a mail when it has been decided.
+
 ## Related
+
+- [Register an account and get approved](/user/journeys/j01-register-and-get-approved/): the same approval for an account with a password.
+- [Approve or reject registrations](/admin/administer/registrations/): the administrator's side.
+- [Choose how people sign in](/admin/administer/sign-in-methods/): how an administrator adds an identity provider.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j02-sign-in-with-oidc.spec.ts (the steps; the approval happens between steps 2 and 3, outside the person's steps; Sign in with …, /login?error=account-pending, Your account is waiting for approval, Account menu, Signed in as)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": first login creates a pending user, the address stored only with email_verified true, the user name from preferred_username or the address; "Linking a provider by mail confirmation": nothing linked, /login?notice=check-mail, the link works 10 minutes; login state 10 minutes) and ui/messages.ts (login.withProvider, login.or, login.oidcError.*, login.notice.checkMail)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.16.1 d070b8f (the registration request mail for a first OIDC sign-in) and 0.7.0 b1c8a96 (a failed provider sign-in shows a message from a fixed list, ADR-0029)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03 with Scorpion's stub provider (packages/testing/src/oidc-provider.ts, which has no sign-in page of its own) listed as "Example University": the button, the waiting page at /login?error=account-pending, the mails Registration request from newbie (to demo-admin) and Your account on Scorpion was approved, no welcome or confirmation mail, the second sign-in landing on the start page with Signed in as newbie; a rejected provider account ("Rejé Me" became reje-me) refused with This account may not sign in.; a first sign-in with the address of an existing account landing on /login?notice=check-mail and the mail Link Example University to your Scorpion account? (10 minutes, once)*/}
+
+{/*The body text of the waiting page mentions a password even after a provider sign-in; the page names the page by its heading only (decided 2026-12-03, K3 S4: no Scorpion issue).*/}
