@@ -16,6 +16,7 @@ export const userHowTo: string[] = [
   'user/how-to/connect-a-sign-in-provider',
   'user/how-to/sessions',
   'user/how-to/inbox',
+  'user/how-to/notification-settings',
 ];
 /** Administrator guide pages by section. */
 export const adminPages = {
