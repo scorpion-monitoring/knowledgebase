@@ -40,6 +40,7 @@ export const adminPages = {
     'admin/administer/rate-limits',
     'admin/administer/branding',
     'admin/administer/vocabularies',
+    'admin/administer/email',
   ] as string[],
   reference: [
     'admin/reference/environment',
