@@ -1,0 +1,98 @@
+---
+title: Set the branding, legal texts and theme colours
+description: Give the instance its name, contact and sender addresses, logos, terms, privacy policy and imprint, and the colours of its light and dark theme.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+
+## Goal
+
+Make the instance present itself as your service: its name in the header and in mails, the address mails come from, a contact address, logos, the legal pages, and colours that match your organisation.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />. Uploading a logo also needs <Permission id="core.blob.manage" />.
+- A logo is a picture file of at most 2 MB.
+- Write the legal texts in Markdown. They should come from whoever is responsible for them in your organisation.
+
+## Steps: names, addresses and logos
+
+<Steps>
+
+1. Go to **Administration** → **Settings** → **Branding**.
+
+2. Under **Names**, set **Instance name**, what the instance calls itself in the header and in mails. **Product name** is the name of the software, shown as "Powered by …"; leave it as it is.
+
+3. Under **Contact**:
+   - **Sender address of mails**: the `From` address of every mail. Use an address of your mail domain; a real relay refuses mails from the default.
+   - **Contact address**: shown in the footer and in mails to people who need to reach someone, for example after a declined registration.
+   - **Imprint address**: a link to an imprint you keep elsewhere, starting with `http://` or `https://`. Leave it empty if you write the imprint below.
+
+4. Under **Logos**, choose the file for **Logo for the light theme**, and optionally for **Logo for the dark theme**. Without a dark logo, the light one is used in both themes. **Remove the file** takes a logo away.
+
+5. Choose **Save**. The page confirms "The settings were saved."
+
+</Steps>
+
+## Steps: legal texts
+
+<Steps>
+
+1. On **Branding**, under **Legal texts**, write **Terms**, **Privacy** and **Imprint** in Markdown. Start with a level 2 heading (`##`). Raw HTML is shown as text, and links may go only to `http`, `https` and `mailto` addresses and to pages of the instance.
+
+2. The privacy text should say that the audit trail keeps the id of an account after the account is deleted, until the retention period of the trail ends. See [The audit trail](/admin/administer/audit-trail/).
+
+3. Choose **Save**.
+
+</Steps>
+
+Each text you write becomes a public page, `/legal/terms`, `/legal/privacy` and `/legal/imprint`, linked from the footer of every page. A text you leave empty has no page.
+
+## Steps: theme colours <Since version="v0.15.0" />
+
+<Steps>
+
+1. On **Branding**, under **Colours**, choose the tab **Light theme** or **Dark theme**. Every colour of the interface is listed with its built-in value, for example **Primary** "Built in: #006da8.".
+
+2. Type a colour as `#` and six hexadecimal digits (`#rrggbb`), or choose it with the colour picker next to it. Leave a colour empty to keep the built-in one. Leave a text colour, such as **Text on primary**, empty to have black or white chosen, whichever is easier to read.
+
+3. Check the preview next to the form, which shows the colours before you save. Below the tabs the form lists every pair of colours that is not readable enough, for example "Primary on Page: 1.06:1, needs 4.5:1", and the tab shows how many pairs to fix.
+
+4. Choose **Save**. A set with a pair that fails the contrast rule (WCAG AA: 4.5:1 for text, 3:1 for the focus ring) is refused, the pair is named, and nothing of the save is stored.
+
+</Steps>
+
+**Reset the light theme to the built-in colours** (or the dark theme) empties every colour of that tab; save to apply it.
+
+The instance serves the colours as a stylesheet, `/theme.css` below <EnvVar name="BASE_PATH" />. Pages link it with a version in the address, so browsers keep it for five minutes and fetch the new one as soon as the colours change. An instance without colours of its own links no stylesheet.
+
+## Check that it worked
+
+- Open the instance in a private browser window: the header shows the instance name and logo, and the footer the contact address and the links to the legal pages you wrote.
+- Open `/legal/privacy`: it shows your text. A legal page you did not write says "This page does not exist."
+- With colours set, switch between the light and the dark theme: both use your colours.
+- Send yourself a test mail (see [Send mail through a relay](/admin/administer/email/)): it comes from the sender address and names the instance.
+
+## Undo or roll back
+
+Set the old values again and save; leave a field empty to return to its default. The audit trail records each save of the branding with the keys that changed. A logo that no setting uses any more is deleted by the file storage after a day.
+
+## Related settings
+
+- <Setting module="core.settings" key="branding" />: names, addresses, logos, legal texts and colours.
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Branding": keys and defaults, mailFrom no-reply@localhost, dark logo falls back to light, legal Markdown subset and sanitising, links to http, https, mailto, absolute paths and fragments; "Theme colours": #rrggbb, contrast pairs and WCAG AA, derived text colours, nothing of a failing save stored) and docs/adr/0051-theme-stylesheet-route.md (linked as <BASE_PATH>/theme.css?v=<themeVersion> only when a colour is set; max-age 300 for the current version)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-blob/README.md and generated settings.json (core.blob.maxBytes 2097152, unreferencedGraceHours 24) and modules/core-ui-shell/ui/admin/messages.ts (admin.branding.*, admin.logo.*, admin.colors.*); the field titles from the settings schema of core.settings*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: Instance name "KB Test Instance", contact address and a privacy text saved; footer "© 2026 KB Test Instance", "Privacy policy" and "Contact"; /legal/privacy rendered the Markdown; /legal/terms answered "This page does not exist."; Primary #ffffff listed three failing pairs and the save was refused with "In the light theme, primary on base-100 is 1.06:1, needs 4.5:1 (WCAG AA)."; #7a1f5c saved; /theme.css?v=… Cache-Control public, max-age=300, /theme.css without v no-cache; a logo uploaded and shown in the header*/}

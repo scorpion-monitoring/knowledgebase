@@ -38,6 +38,7 @@ export const adminPages = {
     'admin/administer/sign-in-rules',
     'admin/administer/settings',
     'admin/administer/rate-limits',
+    'admin/administer/branding',
   ] as string[],
   reference: [
     'admin/reference/environment',
