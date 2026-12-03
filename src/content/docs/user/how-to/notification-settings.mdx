@@ -1,0 +1,54 @@
+---
+title: Choose which messages reach you
+description: Switch kinds of messages on or off, by mail and in the inbox, in your notification settings.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## Goal
+
+Decide, for each kind of message, whether it reaches you by mail, in your [inbox](/user/how-to/inbox/), both or neither.
+
+## Before you start
+
+You are signed in. Security messages about your sign-in always reach you and cannot be switched off.
+
+## Steps
+
+<Steps>
+
+1. Choose **Notification settings** under **Profile** in the navigation, or the link **Notification settings** on the page **Inbox**.
+
+2. Each kind of message has a box with a heading, a sentence that says what it covers, and two switches: **By mail** and **In the inbox**. **Your account** covers mail about your account, such as the welcome, the approval and the confirmation of your address. Administrators also see **Administration tasks**, such as registrations that wait. Other boxes cover requests to join an organisation, notices about your services and reminders to report indicators; each says what it covers.
+
+3. Switch off what you do not want. The boxes that say "These messages are always sent: they keep your account safe." cannot be changed.
+
+4. Choose **Save**. To go back to what was saved, choose **Undo changes** instead.
+
+</Steps>
+
+## Check that it worked
+
+Reload the page: the switches show what you saved.
+
+## If something goes wrong
+
+- **You still get a mail you switched off.** Security messages and messages about the mail system cannot be switched off.
+- **"This instance sends no messages that you can switch."** Every kind of message on this instance is one that is always sent.
+
+## Related
+
+- [Read your inbox](/user/how-to/inbox/).
+- [Change the theme and the language](/user/how-to/theme-and-language/): the language of the mail you get.
+
+{/*source: scorpion@v0.19.0 modules/core-notifications/ui/messages.ts (prefs.*: By mail, In the inbox, Save, Undo changes, the locked note, prefs.none) and ui/Preferences.svelte (one box per category with its description; a category without a label shows its key)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03 as demo-admin: Notification settings with the boxes Your account, Administration tasks, membership, onboarding, registry-service, reminders, Security and system (the last two locked), one switch turned off, saved and kept after a reload*/}
+
+{/*Five categories show their key as the heading (membership, onboarding, registry-service, reminders, system), and onboarding appears although no released module sends it: the page describes those boxes by their sentence and leaves onboarding out (decided 2026-12-03, K3 S4: no Scorpion issue).*/}

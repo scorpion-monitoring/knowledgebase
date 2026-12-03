@@ -1,0 +1,75 @@
+---
+title: Arrange your dashboard
+description: Add, move, resize and remove the widgets of your start page, go back to the default, and save or load your dashboard as a file.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.13.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Since from '@components/Since.astro';
+
+## Goal
+
+Your start page shows a dashboard under **What needs your attention**: widgets such as your membership requests or the KPIs of a service. Arrange it the way you work. The dashboard is stored with your account, so it looks the same in every browser you sign in with.
+
+## Before you start
+
+- You are signed in with a role that has a dashboard; the role User has one.
+- Which widgets you can add depends on the modules of the instance and on your roles. Some widgets, for example the KPI widgets, have settings of their own behind a gear.
+- A dashboard holds at most 20 widgets.
+
+## Steps: change the layout
+
+<Steps>
+
+1. On the start page, choose the round button **Customise dashboard** at the bottom right. Edit mode starts ("You are customising your dashboard. Changes are saved automatically."), and a menu opens.
+
+2. To add a widget, choose **Add** followed by its name in the menu. The widget appears below the others, and the menu closes. A widget that can be on the dashboard once says "(already on your dashboard)" when it is there.
+
+3. Each widget now has a row of buttons above it. Use the arrows to move it left, right, up or down, and the buttons beside them to make it wider, narrower, taller or shorter. The page announces each change, for example "Averages moved to row 9, column 1."
+
+   To move a widget by hand, drag it by its grip (the first button), or drag its bottom right corner to resize it. With the keyboard, go to the grip, press Space, move with the arrow keys and press Space again to drop it, or Escape to cancel.
+
+4. To remove a widget, choose the bin at the end of its row of buttons. It is removed at once, without a question; add it again from the menu if you need it.
+
+5. When you are done, choose **Customise dashboard** to open the menu, and choose **Done**.
+
+</Steps>
+
+Every change is saved a moment after you make it; the page shows **Saved**. To start again from the instance's default dashboard, choose **Reset to default** in the menu: the default is shown and saved at once, without a question.
+
+On a phone the widgets are one column in reading order, and edit mode offers only the remove button.
+
+## Steps: save your dashboard as a file, or load one
+
+<Since version="v0.18.0" /> A dashboard file holds the widgets, their places, sizes and settings, and nothing personal, so you can keep a copy or give your layout to a colleague.
+
+<Steps>
+
+1. Choose **Customise dashboard** to open the menu.
+
+2. To save your dashboard, choose **Export dashboard**. Your browser downloads a file named `dashboard-` followed by the date, with the extension `.json`.
+
+3. To load a dashboard, choose **Import dashboard** and choose a file that was exported this way. The dialog **Import a dashboard** says that this replaces your dashboard with the one in the file and how many widgets it has. Choose **Export current dashboard** first if you want to keep yours, then **Replace**.
+
+</Steps>
+
+The page says "The dashboard from the file is shown and saved." Widgets of the file that you may not use, or that this instance does not have, are left out, and the page says how many.
+
+## If something goes wrong
+
+- **"The file is not an exported dashboard."** or **"The file could not be read. Choose an exported dashboard file (.json)."** Choose a file that **Export dashboard** made. Your dashboard was not changed.
+- **"The file was made by a newer version than this instance runs and cannot be imported here."** Export the dashboard on an instance of the same or an older Scorpion release.
+- **"Your dashboard could not be saved. Your changes are kept on this page."** Choose **Try again**. If you leave the page first, the changes are lost.
+- **"Some of your widgets are no longer available."** A module was removed or a permission was taken from you; the dashboard is shown without those widgets.
+- **You changed the dashboard in two tabs.** The last save wins; reload the other tab.
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/README.md ("The start page: the grid, edit mode and the FAB menu": the FAB button, the menu, the tile controls, announcements, Escape, adding below the lowest tile, Reset to default shows and saves the default, saving a second after the last change, two tabs, below md a stacked list with the remove button only; "The dashboard": at most 20 items, the default dashboard; "Export and import (M13c)": the file, its name, nothing personal, the dialog, widgets left out) and ui/messages.ts (dashboard.*)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.13.0 782d29f and 42b13a1 (the dashboard of widgets, stored on the server), 0.16.3 56e897a (dragging with the pointer on built instances) and 0.18.0 fe66c96 (Export dashboard and Import dashboard)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03 as demo-user: Customise dashboard, the menu (Add …, Quick actions (already on your dashboard), Export dashboard, Import dashboard, Reset to default, Done), Reset to default without a dialog ("The default dashboard is shown and will be saved."), Add Averages ("Averages added at row 13, column 1."), Move Averages up, Make Averages wider, the grip with Space and the arrow keys ("Picked up Averages. Use the arrow keys to move it, Space to drop it, Escape to cancel."), Remove without a dialog ("Averages removed. 5 widgets left."), Export dashboard (dashboard-2026-12-03.json), Import dashboard with the dialog and Replace, a JSON file that is no dashboard and a file that is no JSON refused, Done*/}

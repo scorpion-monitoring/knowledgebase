@@ -12,7 +12,15 @@ export type NavEntry =
   { slug: string; label?: string } | { label: string; items: NavEntry[]; collapsed?: boolean };
 
 /** User how-to pages for core features (`pnpm new` adds to these lists). */
-export const userHowTo: string[] = [];
+export const userHowTo: string[] = [
+  'user/how-to/connect-a-sign-in-provider',
+  'user/how-to/sessions',
+  'user/how-to/inbox',
+  'user/how-to/notification-settings',
+  'user/how-to/theme-and-language',
+  'user/how-to/dashboard',
+  'user/how-to/about',
+];
 /** Administrator guide pages by section. */
 export const adminPages = {
   operate: [
