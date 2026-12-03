@@ -19,6 +19,8 @@ Let a person who registered use the instance, or turn the registration down. A n
 
 Accounts wait for approval whether the person registered with a password or signed in with an OIDC provider for the first time. The setting <Setting module="core.identity" key="approvalPolicy" /> decides this, and `v0.19.0` has one policy, `manual`: every new account waits.
 
+The journeys [Register an account and get approved](/user/journeys/j01-register-and-get-approved/) and [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) show what the person sees before and after your decision.
+
 ## Before you start
 
 - You need the role Admin, or a role with <Permission id="core.identity.user.list-pending" />, <Permission id="core.identity.user.approve" />, <Permission id="core.identity.user.reject" /> and <Permission id="core.authz.role.assign" />. Without the last one you cannot approve, because an approval gives a role.
