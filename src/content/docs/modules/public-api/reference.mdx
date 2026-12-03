@@ -1,0 +1,17 @@
+---
+title: 'Public API reference'
+description: 'The settings of the Public API module, generated from the Scorpion docs export.'
+pageType: reference
+audience: all
+modules: [public-api]
+since: v0.10.0
+verifiedAgainst: v0.19.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The module declares no permissions, events, jobs or registries of its own. The permissions of the routes under `/api/v1` belong to the modules that own the data, for example `registry.services`; they are listed on [Call the public API with a token](/modules/public-api/user/call-the-api/).
+
+## Settings
+
+<GeneratedTable file="settings.json" module="public-api" />

@@ -259,8 +259,8 @@ Each journey mirrors one Scorpion Playwright spec, `apps/web/e2e/journeys/jNN-<s
 | ID | Journey | Actors | Modules (optional) | Spec | KB milestone |
 |---|---|---|---|---|---|
 | J01 | Register an account and get approved | New user, Admin | none | `j01-register-and-get-approved.spec.ts` | K3 |
-| J02 | Sign in with your institution (OIDC) | User | none | `j02-sign-in-with-oidc.spec.ts` | K3 |
-| J03 | Set up your profile and link identities | User | none | `j03-set-up-profile.spec.ts` | K3 |
+| J02 | Sign in with your institution (OIDC) | New user, Admin | none | `j02-sign-in-with-oidc.spec.ts` | K3 |
+| J03 | Set up your profile | User | none | `j03-set-up-profile.spec.ts` | K3 |
 | J04 | Create, use and rotate a personal access token | User | none | `j04-personal-access-token.spec.ts` | K3 |
 | J05 | Request membership in a provider | User, Admin | registry.organisations | `j05-request-membership.spec.ts` | K4 |
 | J06 | Create a service with the wizard | Provider member | registry.services (kpi.framework adds the KPIs step) | `j06-create-service.spec.ts` | K4 |

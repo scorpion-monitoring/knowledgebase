@@ -89,6 +89,15 @@ Every page is checked against a running v0.19.0 instance, started as in S2 or wi
 
 **Acceptance:** J01 to J04 match their specs (`pnpm check`); the journey step check runs for published journeys; screenshots in light and dark with alt text that says what to notice.
 
+**Decided in S4** (pull request 1, `feature/k3-user-journeys`, 2026-12-03):
+
+- **Journeys J01 to J04** are published (`since: v0.7.0`, the release of the account screens; `<Since>` on the parts that came later: the registration request mail for a provider sign-in, 0.16.1; the picture beside the name, 0.16.0; the permission tree, 0.15.0). Each step's first line is the exported title; a step done by the administrator says so in its first sentence. `journeys.ts` has the J03 spec title ("Set up your profile", Q3) and the roles each journey needs (J01 and J02 Admin, J03 and J04 User); J02's actors are the new user and the administrator who approves between steps 2 and 3.
+- **The OIDC waiting page** says "The password is right" after a provider sign-in. J02 names the page by its heading only; no Scorpion issue (backlog).
+- **J04 and the public API:** no public API page was published, so S4 publishes a minimal `public-api` section: the router, the user how-to "Call the public API with a token" and the generated reference (settings only). K4 builds on it (backlog, "The public API pages start small").
+- **Admin back-links:** `admin/administer/registrations` links to J01 and J02, `admin/administer/sign-in-methods` to J02.
+- **Checked live** on `0.19.0-full` in the Compose project `kb-k3-user` (web on 3320 with host networking, Mailpit on 8335), seeded with `seed --demo`, driven with Playwright. J02 used Scorpion's own stub provider (`packages/testing/src/oidc-provider.ts`, copied with a fixed port, run from the same image as `kb-k3-user-oidc` on 3329), which has no sign-in page: the journey describes the provider's side only in general terms.
+- **Found while previewing:** the profile matrix made `start/profiles` and the routers scroll sideways at 375 px; fixed in `kb.css`.
+
 ### S5: developer guide, core topics
 
 **Goal:** a module author can protect, configure and present a module. Pages under `developer/` (explanations and how-tos), every code block a tested sample (ADR-0007):
@@ -109,7 +118,7 @@ UI samples need the web app's test setup. The sprint checks first whether a modu
 | --- | --- | --- | --- |
 | Q1 | The images on ghcr.io are private. Should Scorpion make the package public, or should the install page build the image from a checkout (`pnpm build --profile full`), or document the registry login? | S2 | **Decided 2026-12-02: Scorpion makes the package public.** Re-checked the same day with an empty Docker configuration: an anonymous pull of `0.19.0-full` still fails (`unauthorized`). The install page pulls `ghcr.io/scorpion-monitoring/scorpion:0.19.0-full`. **Done 2026-12-03:** the package is public, an anonymous pull works, and the `samples` job of the S2 pull request passes (14 of 14 groups). Issue text for Scorpion is in the S2 pull request. |
 | Q2 | `pnpm screenshots` (the KB-run fallback) is not needed for J01 to J04. Build it in K3 anyway, or move it to the backlog until a journey lacks a picture? | S1 | **Decided 2026-12-02: backlog.** `pnpm screenshots` keeps printing that it is not available and points at the backlog item. |
-| Q3 | The J03 title: follow the spec ("Set up your profile") and move linked identities to a how-to? | S4 | Yes, the journey mirrors the spec (ADR-0004). |
+| Q3 | The J03 title: follow the spec ("Set up your profile") and move linked identities to a how-to? | S4 | **Decided 2026-12-03 (S4): yes.** The journey mirrors the spec (ADR-0004); linked identities are a user how-to (S4, pull request 2). |
 | Q4 | Extend tested samples (ADR-0007) to `admin/operate/`? | S2 | **Decided 2026-12-02: the install page only.** Every runnable block on `admin/operate/install` is a sample that CI's `samples` job runs in an empty directory; the other operate pages are checked by hand against a running `v0.19.0` instance. ADR-0007 has an amendment. |
 
 ## 3. Risks

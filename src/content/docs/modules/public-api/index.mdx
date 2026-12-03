@@ -1,18 +1,19 @@
 ---
-title: "Public API"
-description: "What the Public API module does, where it is included and where to find its documentation."
+title: 'Public API'
+description: 'What the Public API module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [public-api]
 since: v0.10.0
-draft: true
+verifiedAgainst: v0.19.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Setting from '@components/Setting.astro';
 
 ## What it does
 
-This page is filled in KB milestone K4.
+The Public API module serves a versioned API under `/api/v1` that programs call with a personal access token: the service providers, the services and, in profiles with the KPI modules, the indicators and their values. It also publishes the description of that API (`/api/v1/openapi.json`) and the **API documentation** pages of the instance.
 
 ## Included in profiles
 
@@ -20,10 +21,21 @@ This page is filled in KB milestone K4.
 
 ## Depends on
 
-No other optional module.
+No other optional module. The routes it serves come from the modules of the profile: `registry.organisations` and `registry.services` for the providers and services, `kpi.framework` and `kpi.ingestion` for the indicators and values.
 
 ## For users
 
+- [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/): the token a program sends.
+- [Call the public API with a token](/modules/public-api/user/call-the-api/): find a route, send the token and read the answer.
+
 ## For administrators
 
+- The settings of the module are on the [reference](/modules/public-api/reference/) page: which web origins may call the API from a browser (<Setting module="public-api" key="corsOrigins" />), and the title, description and contact shown in the API's description.
+
 ## For developers
+
+- Every instance describes its own API at `/api/v1/openapi.json` (OpenAPI 3.1), and **API documentation** → **Open the API reference** shows each route with its parameters and answers.
+
+{/*source: scorpion@v0.19.0 modules/public-api/README.md (manifest, settings, the document) and the docs export (modules.json: dependencies core.settings only; openapi/<profile>.json: the routes per profile)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the API documentation page at /docs and its link Open the API reference*/}

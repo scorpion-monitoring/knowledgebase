@@ -1,35 +1,112 @@
 ---
-title: "Create, use and rotate a personal access token"
-description: "Step by step: create, use and rotate a personal access token."
+title: 'Create, use and rotate a personal access token'
+description: 'Create a token that lets a script use the API as you, replace it with a new one, and revoke it.'
 pageType: tutorial
 audience: user
 modules: []
-roles: []
+roles: [User]
 journey: j04
-draft: true
+since: v0.7.0
+verifiedAgainst: v0.19.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Permission from '@components/Permission.astro';
+import RequiresModule from '@components/RequiresModule.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K3.
+A <Term id="personal-access-token" /> lets a program, such as a script that reads the service list every night, use the instance's API as you, without your password. A token can do only what you allow it when you create it, and never more than you may do yourself. In this journey you create a token, replace it with a new one (rotate it), check that only the new one works, and revoke it.
 
 ## Before you start
 
 <JourneyMeta id="j04" />
 
+- An active account with the role User, signed in in the browser. Tokens are created, replaced and revoked only in a browser session; a token cannot create another token.
+- Know what the program will call, so that you can tick the right <Term id="permission">permissions</Term>. For the public API, the instance's **API documentation** page names the permission of every route; see [Call the public API with a token](/modules/public-api/user/call-the-api/).
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open your profile
+
+   Choose **Profile** under **Account** in the navigation. Scroll to the section **Access tokens**, which lists your tokens and has the form **Create a token** below the list.
+
+2. Try to create a token without a permission
+
+   Enter a **Name**, for example `first`, and choose **Create the token** without ticking anything. The form refuses: the token must name at least one permission.
+
+3. Tick a permission and create the token
+
+   <Since version="v0.15.0" /> Under **Permissions**, the permissions you hold are grouped by the parts of their names (`core`, then `identity`, then `me`), and each group shows how many of its permissions you have ticked. Open a group with the arrow in front of it, and tick a permission; ticking a group ticks everything in it. For this journey, tick one permission, for example <Permission id="registry.services.v1.read" /> to read the service list through the public API, or <Permission id="core.identity.me.read" /> ("Read your own account").
+
+   Optionally, choose a date under **Expires on (optional)**: the token stops working at the end of that day. Without a date it does not expire. Then choose **Create the token**.
+
+   A box says that the token is ready, with the warning "This is the only time it is shown. Copy it now; it cannot be shown again." Choose **Copy**, store the token where your program can read it, and choose **I have copied it**. The list now shows the token with its name, the characters it starts with, its permissions, **Expires** and **Last used**.
+
+   <JourneyShot
+     journey="j04"
+     name="token-secret"
+     alt="The box The token first is ready, with the warning that this is the only time it is shown, the buttons Copy and I have copied it, and the new token in the list below it."
+   />
+
+4. Replace the token to rotate it
+
+   Choose **Replace** in the row of the token. A new token with the same name and permissions appears in the same kind of box, once; copy it and choose **I have copied it**. The old token stops working at once. Replace a token when it may have been seen by someone else, or regularly.
+
+5. Use the new token, and find the old one refused
+
+   Your program sends the token with every request, in the header `Authorization: Bearer <token>`.
+
+   <RequiresModule id="public-api">
+
+   With <Permission id="registry.services.v1.read" /> ticked, this call lists the services of the instance (replace the address with that of your instance, and put the token in `TOKEN`):
+
+   ```sh wrap
+   curl -H "Authorization: Bearer $TOKEN" https://scorpion.example.org/api/v1/services
+   ```
+
+   The new token gets the list. The old token gets the status 401 with "The access token is not valid." [Call the public API with a token](/modules/public-api/user/call-the-api/) explains the routes, the answers and the errors.
+
+   </RequiresModule>
+
+6. Revoke the token and confirm
+
+   Choose **Revoke** in the row of the token. The row asks again: choose **Really revoke**, or **Cancel** to keep the token. The list then says "You have no access tokens." if it was your only one.
+
+7. Find the revoked token refused
+
+   A request with the revoked token gets the status 401, as the old token did. Revoking cannot be undone; create a new token if you need one again.
 
 </Steps>
 
 ## Result
 
+You know how to give a program its own token with only the permissions it needs, how to replace the token without changing the program's permissions, and how to stop it.
+
 ## If something goes wrong
 
+- **The token is refused with 401 although it is new.** Check that the whole token was copied, including `scp_` at its start, and that it has not expired or been replaced.
+- **The call is refused with 403, "You are not allowed to do this."** The token lacks the permission of the route, or you no longer hold it yourself: a token can do only what both its permissions and your roles allow, so a role you lose is lost for your tokens too.
+- **"A token of that name exists, or you have too many tokens."** Choose another name, or revoke tokens you no longer use; you can have at most 50.
+- **You lost the token.** It cannot be shown again. Replace it and give the program the new one.
+- **A permission you need is not in the list.** The list shows only what you may do. Ask an administrator for a role that allows it.
+
 ## Related
+
+- [Call the public API with a token](/modules/public-api/user/call-the-api/): the routes, the answers and the errors of the public API.
+- [Set up your profile](/user/journeys/j03-set-up-profile/): the other sections of the same page.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j04-personal-access-token.spec.ts (the steps; Access tokens, Name, Create the token, at least one permission, the permission tree, This is the only time it is shown., I have copied it, Replace, Revoke, Really revoke, You have no access tokens., 401 for the old and the revoked token)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("Access tokens": Authorization Bearer or X-API-Key, scopes ∩ the owner's permissions, at least one scope, managing tokens needs a session, rotating keeps name and scopes and revokes the old token; routes POST /tokens: 409 for a taken name or more than 50 tokens) and ui/messages.ts (profile.tokens.*)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 73fe752 (access tokens on the profile page, the secret shown once) and 0.15.0 e87f4f9 (permissions chosen from a tree)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: a token without a permission refused ("name at least one permission"), the tree (core 0 of 21, core.identity.me.read "Read your own account"), the secret box and the list row, Replace (old token 401, new 200 on /api/internal/auth/me), Really revoke and You have no access tokens., the revoked token 401; a token with registry.services.v1.read: GET /api/v1/services 200 with Authorization: Bearer and with X-API-Key, 401 "The access token is not valid." for a bad token, 403 "You are not allowed to do this." for a token with only core.identity.me.read*/}

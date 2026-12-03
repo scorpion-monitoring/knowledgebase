@@ -1,35 +1,102 @@
 ---
-title: "Set up your profile and link identities"
-description: "Step by step: set up your profile and link identities."
+title: 'Set up your profile'
+description: 'Give your account a display name, a short text about you and a picture, and remove the picture again.'
 pageType: tutorial
 audience: user
 modules: []
-roles: []
+roles: [User]
 journey: j03
-draft: true
+since: v0.7.0
+verifiedAgainst: v0.19.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Since from '@components/Since.astro';
 
 ## Overview
 
-This page is filled in KB milestone K3.
+Your profile is the page of your own account. In this journey you give the account a display name and a short text about you, save them and find them again after a reload. Then you choose a picture and remove it again. The journey has two parts, so it opens the profile twice.
 
 ## Before you start
 
 <JourneyMeta id="j03" />
 
+- An active account with the role User. [Register an account and get approved](/user/journeys/j01-register-and-get-approved/) or [sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) first.
+- For the picture: an image file in PNG, JPEG, WebP, GIF or SVG.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open your profile
+
+   Sign in, and choose **Profile** under **Account** in the navigation on the left. The page **Your profile** opens. Its first section, **Details**, shows your **Username** and your **Roles**, which you cannot change here.
+
+2. Enter a display name and a short text about you
+
+   Fill in **Display name** and **About you**. **About you** is plain text: the instance shows it exactly as you write it, and markup such as HTML stays visible as text.
+
+   The section also has your **Email address**. If you change it, the instance mails a link to the new address, and the address changes when you open that link within 24 hours. A change of address needs a recent sign-in: if you signed in more than a few minutes ago, the dialog **Confirm your identity** asks for your password first.
+
+3. Save the details
+
+   Choose **Save** in the **Details** section. The message **Saved.** appears above the fields.
+
+   <JourneyShot
+     journey="j03"
+     name="profile-details"
+     alt="The Details section shows Saved. above the fields, and About you keeps the typed markup as plain text."
+   />
+
+4. Reload the page and find the details as you typed them
+
+   Reload the page. **Display name** and **About you** show what you saved, character for character.
+
+5. Open your profile
+
+   This is the second part of the journey. Open **Profile** again. The section **Picture** says "You have not set a picture."
+
+6. Choose a picture
+
+   Choose **Choose a picture** and pick an image file. The instance checks the file, stores its own copy and shows that copy in the section, with the text "Picture of" and your user name as its description. A large image is scaled down; a file that is too large is refused, and the message names the largest size the instance accepts.
+
+   <Since version="v0.16.0" /> The picture also appears beside your user name at the top right, and beside your name in the lists that administrators and organisation managers see.
+
+   <JourneyShot
+     journey="j03"
+     name="profile-picture"
+     alt="The new picture replaces the person icon beside the user name at the top right of the page."
+   />
+
+7. Remove the picture
+
+   Choose **Remove the picture**. The section says "You have not set a picture." again, and the person icon returns at the top right.
 
 </Steps>
 
 ## Result
 
+Your account has a display name and a text about you, and you know how to set and remove a picture.
+
 ## If something goes wrong
 
+- **"The picture may be at most …" or "The file is larger than the server accepts."** Choose a smaller file. The administrators set the limit.
+- **"The server refused the file. Choose another image."** The file is not an image of one of the types listed in the section. Save the picture as PNG or JPEG and try again.
+- **The address did not change.** The address changes only when you open the link in the confirmation mail, and the link works for 24 hours. Until then the old address is the one in use.
+- **"You asked for too many address changes. Try again later."** The instance limits how many confirmation mails it sends for one account in an hour. Try again later.
+- **The dialog Confirm your identity appears and you have no password.** An account that signs in only through an identity provider confirms at the provider instead.
+
 ## Related
+
+- [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/): the section **Access tokens** of the same page.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j03-set-up-profile.spec.ts (two tests, each opening the profile: Roles shown, Display name, About you with markup kept as text, Save, Saved., the reload; You have not set a picture., Choose a picture, Picture of …, the stored copy at /api/internal/files/<hash>, Remove the picture)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (profile.details.*, profile.avatar.*: the file types, the size refusals, the refused file) and modules/core-identity/README.md (mail budget per account, address confirmation link 24 hours)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 73fe752 (the profile page with details and picture; a new email address asks for a recent sign-in, by password or at the provider) and 0.16.0 a74c701 (the picture beside a person's name in the header, the administration tables, the audit log and the membership lists)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: Account → Profile, the Details section with Username and Roles, Display name and About you saved (Saved.) and kept after a reload with the markup as text, a PNG chosen and shown from /api/internal/files/<hash> with the description Picture of kb-ana, removed again (the header icon back), a text file named .png refused with The server refused the file. Choose another image.; an address change 40 s after signing in with recentAuthSeconds at 30, the dialog Confirm your identity, then A confirmation was mailed to … and the mail Confirm your email address for Scorpion to the new address*/}
