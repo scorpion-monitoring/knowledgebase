@@ -77,6 +77,8 @@ export const developerPages = {
     'developer/architecture/trusted-calls',
     'developer/architecture/events-and-outbox',
     'developer/architecture/jobs',
+    'developer/architecture/web-shell',
+    'developer/architecture/ui-kit',
   ] as string[],
   'module-authoring': [
     'developer/module-authoring/build-a-module',
@@ -91,7 +93,9 @@ export const developerPages = {
     'developer/module-authoring/settings',
     'developer/module-authoring/secrets',
     'developer/module-authoring/vocabularies',
+    'developer/module-authoring/ui',
     'developer/module-authoring/generate-a-profile',
+    'developer/module-authoring/test-a-module',
   ] as string[],
   api: [] as string[],
   reference: [

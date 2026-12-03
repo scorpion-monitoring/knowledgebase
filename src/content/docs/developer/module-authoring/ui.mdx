@@ -1,0 +1,504 @@
+---
+title: Add a page, a link and a dashboard widget
+description: Contribute a page, a navigation link and a dashboard widget from a Scorpion module, and test both halves without a browser.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import CliCommand from '@components/CliCommand.astro';
+import Permission from '@components/Permission.astro';
+import Since from '@components/Since.astro';
+
+## Goal or concept
+
+Show your module in the web app: a page of its own, a link to it in the navigation, and a widget that people can place on their dashboard. A module never adds a SvelteKit route. It describes each of these in two halves, which [The web shell](/developer/architecture/web-shell/) explains: data for the server, which decides who may see what, and Svelte code for the browser.
+
+## How it works
+
+- **The server half** is three registries of `core.ui-shell`, filled from `contributes` in the manifest:
+  - `ui.routes`: `{ path, permission }`, or `{ path, public: true, publicReason }`. Paths are fixed lower-case words and `:param` segments, without a trailing slash.
+  - `ui.nav`: `{ id, label, path, icon?, section, order, permission | public }`. `label` is a key of your message catalogue, not text. A link shows only when its page is open to the caller too.
+  - `ui.widget`: `{ id, slot, component, order, permission | public }`. `slot` says where the layout draws it: `dashboard` (a card or tile of the dashboard), `header`, or `page-end` (after every page, as the tracker of `matomo`); `component` names the widget in the browser half and is unique across the profile.
+- **The browser half** is your package's `./ui` export, which the manifest names in `ui: () => import('./ui/index.ts')`. It exports, as default, a list of `{ path, load?, component }` with the same paths as `ui.routes`; `messages`, the texts of every language; and `widgets`, the widget components by name (an empty object when there are none).
+- **The module depends on `core.ui-shell` as an optional peer**, so it still starts in a profile without the web app; there, the contributions are skipped.
+- **The web app finds the browser half** through `apps/web/src/generated/ui.ts`, which <CliCommand name="profile:generate" /> writes for the modules of a profile that export `./ui` ([Generate a profile](/developer/module-authoring/generate-a-profile/)).
+
+When the server starts, the shell checks every entry: a permission that no loaded module declares, a malformed path or an incomplete access stops the start, with the module named.
+
+### Dashboard tiles <Since version="v0.13.0" />
+
+An entry of the `dashboard` slot can also be a tile of the dashboard grid, with these optional fields:
+
+- `grid`: `{ w, h, minW?, minH?, maxW?, maxH?, default?, singleton? }` on 12 columns. `w` and `h` are the size when a person adds the widget; `min*` and `max*` bound a resize; `default: { x, y, w, h }` puts it on the dashboard of everyone who has stored none; `singleton` allows one tile of it.
+- `label` and `description`: keys of your catalogue, for the menu that adds a widget. `icon`: a name of the closed icon table of `@scorpion/contracts/icons`.
+- `configSchema`: a Zod schema that validates and defaults the settings of each placed tile, at most 400 bytes as JSON. The shell draws the tile's settings form from its JSON Schema, so the schema must have one: a `z.date()` stops the start.
+
+The widget's component receives `UiWidgetProps`: `instance`, `config` (as the server repaired it), `editing`, `setConfig`, `size`, and, for a widget with a `configSchema`, `openSettings` and `label`. A widget that renders no element takes no room on the dashboard. The person's side is [Arrange your dashboard](/user/how-to/dashboard/).
+
+## Example
+
+`howto.panel` adds the page **My permissions** at `/howto/panel`, a link to it in the main section, and a **Greeting** widget that is on every new dashboard. All three need `howto.panel.read`, which every User holds.
+
+```json title="modules/howto-panel/package.json" sample="howto-ui"
+{
+  "name": "@scorpion/howto-panel",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./ui": "./ui/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/core-ui-shell": "workspace:*",
+    "@scorpion/testing": "workspace:*",
+    "@scorpion/ui-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "@scorpion/core-ui-shell": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@scorpion/core-ui-shell": {
+      "optional": true
+    }
+  }
+}
+```
+
+`core.ui-shell` is an optional peer and a development dependency; `core.settings` and `ui-kit` are development dependencies for the test and the Svelte files.
+
+The server half is plain data, so the manifest can use it without loading Svelte:
+
+```ts title="modules/howto-panel/ui/routes.ts" sample="howto-ui" wrap
+// The server half of the module's UI: who may open the page, see the link and place the widget.
+// Plain data, so the manifest can use it without loading Svelte. The browser half is `./index.ts`.
+import type { NavEntry, RouteEntry, WidgetEntry } from '@scorpion/core-ui-shell/public';
+import { z } from 'zod';
+
+export const READ = 'howto.panel.read';
+export const PANEL_PATH = '/howto/panel';
+
+export const PANEL_ROUTES: RouteEntry[] = [{ path: PANEL_PATH, permission: READ }];
+
+export const PANEL_NAV: NavEntry[] = [
+  {
+    id: 'howto.panel',
+    label: 'nav.howto-panel',
+    path: PANEL_PATH,
+    icon: 'shield',
+    section: 'main',
+    order: 90,
+    permission: READ,
+  },
+];
+
+export const PANEL_WIDGETS: WidgetEntry[] = [
+  {
+    id: 'howto.panel.greeting',
+    slot: 'dashboard',
+    component: 'howto-greeting',
+    order: 90,
+    permission: READ,
+    // Twelve columns. Added at 4 by 2; resizable from 3 to 6 columns; on every new dashboard at the top left.
+    grid: { w: 4, h: 2, minW: 3, maxW: 6, default: { x: 0, y: 0, w: 4, h: 2 } },
+    label: 'widget.greeting',
+    description: 'widget.greeting.about',
+    icon: 'user',
+    // The settings of each placed tile. The tile's settings form is drawn from it.
+    configSchema: z.object({ style: z.enum(['short', 'long']).default('short') }),
+  },
+];
+```
+
+```ts title="modules/howto-panel/ui/messages.ts" sample="howto-ui" wrap
+import type { UiMessages } from '@scorpion/contracts';
+
+// Every text the module's pages show, in each language. Keys start with the area that owns them.
+export const messages: UiMessages = {
+  en: {
+    'nav.howto-panel': 'My permissions',
+    'panel.title': 'My permissions',
+    'panel.lead': 'What you may do on this instance right now.',
+    'panel.none': 'You hold no permissions.',
+    'widget.greeting': 'Greeting',
+    'widget.greeting.about': 'Says hello.',
+    'greeting.short': 'Hello, {name}.',
+    'greeting.long': 'Hello, {name}. Welcome back to your dashboard.',
+  },
+  de: {
+    'nav.howto-panel': 'Meine Berechtigungen',
+    'panel.title': 'Meine Berechtigungen',
+    'panel.lead': 'Was Sie auf dieser Instanz gerade tun dürfen.',
+    'panel.none': 'Sie haben keine Berechtigungen.',
+    'widget.greeting': 'Begrüßung',
+    'widget.greeting.about': 'Sagt Hallo.',
+    'greeting.short': 'Hallo, {name}.',
+    'greeting.long': 'Hallo, {name}. Willkommen zurück auf Ihrem Dashboard.',
+  },
+};
+```
+
+The page's `load` runs on the server after the shell's permission check. It reads the caller's permissions through the typed client and throws when the call fails:
+
+```ts title="modules/howto-panel/ui/panel.ts" sample="howto-ui" wrap
+import type { UiLoadContext } from '@scorpion/contracts';
+import { unwrap } from '@scorpion/contracts/client';
+
+export interface PanelData {
+  permissions: { id: string; description: string }[];
+}
+
+/** Runs on the server after the shell's permission check. A failed call throws; it never returns a Response. */
+export async function loadPanel({ api }: UiLoadContext): Promise<PanelData> {
+  const { result } = await unwrap(api.GET('/account/permissions'));
+  return { permissions: result.map(({ id, description }) => ({ id, description })) };
+}
+```
+
+```svelte title="modules/howto-panel/ui/Panel.svelte" sample="howto-ui" wrap
+<script lang="ts">
+  import { getShell } from '@scorpion/ui-kit';
+  import type { PanelData } from './panel.ts';
+
+  let { data }: { data: PanelData } = $props();
+  const { t } = getShell();
+</script>
+
+<h1 class="mb-4 text-3xl font-bold">{t('panel.title')}</h1>
+<p class="mb-6 max-w-prose">{t('panel.lead')}</p>
+
+{#if data.permissions.length === 0}
+  <p class="alert alert-info" role="status">{t('panel.none')}</p>
+{:else}
+  <ul class="list" data-testid="panel-permissions">
+    {#each data.permissions as permission (permission.id)}
+      <li class="list-row">
+        <code>{permission.id}</code>
+        <span>{permission.description}</span>
+      </li>
+    {/each}
+  </ul>
+{/if}
+```
+
+```svelte title="modules/howto-panel/ui/Greeting.svelte" sample="howto-ui" wrap
+<script lang="ts">
+  import type { UiWidgetProps } from '@scorpion/contracts';
+  import { getShell } from '@scorpion/ui-kit';
+
+  let { config }: UiWidgetProps = $props();
+  const { t, session } = getShell();
+  const name = $derived(session()?.user.username ?? '');
+  const key = $derived(config.style === 'long' ? 'greeting.long' : 'greeting.short');
+</script>
+
+<!-- A widget with nothing to say draws no element, and the grid takes its room away. -->
+{#if name}
+  <p data-testid="howto-greeting">{t(key, { name })}</p>
+{/if}
+```
+
+The browser half lists the same path as the server half, and the widget under the name its entry gives:
+
+```ts title="modules/howto-panel/ui/index.ts" sample="howto-ui" wrap
+// The browser half of the module's UI. Only the web app imports this file; `./routes.ts` is the server half.
+import type { UiRoute, UiWidgets } from '@scorpion/contracts';
+import { loadPanel } from './panel.ts';
+
+export { messages } from './messages.ts';
+
+export const widgets: UiWidgets = {
+  'howto-greeting': () => import('./Greeting.svelte'),
+};
+
+const routes: UiRoute[] = [
+  { path: '/howto/panel', load: loadPanel, component: () => import('./Panel.svelte') },
+];
+
+export default routes;
+```
+
+```ts title="modules/howto-panel/module.ts" sample="howto-ui" wrap
+import { defineModule } from '@scorpion/kernel';
+import { PANEL_NAV, PANEL_ROUTES, PANEL_WIDGETS, READ } from './ui/routes.ts';
+
+export default defineModule({
+  id: 'howto.panel',
+  version: '0.1.0',
+  permissions: { [READ]: { description: 'See the page and the widget of the panel' } },
+  contributes: {
+    'authz.defaultRole': [{ role: 'user', permissions: [READ] }],
+    // Registries of core.ui-shell, an optional peer: in a profile without the shell they are skipped.
+    'ui.routes': PANEL_ROUTES,
+    'ui.nav': PANEL_NAV,
+    'ui.widget': PANEL_WIDGETS,
+  },
+  // Stored by the kernel; the web app imports the browser half through its generated list.
+  ui: () => import('./ui/index.ts'),
+});
+```
+
+### Test the server half
+
+The module's test starts `core.authz`, `core.settings` and `core.ui-shell` with the module. It checks that both halves agree, asks the shell what a User and a visitor may see, reads the default dashboard, and shows that a widget the grid cannot place stops the start:
+
+```ts title="modules/howto-panel/module.test.ts" sample="howto-ui" wrap
+// The server half: what core.ui-shell lists for whom, and what it refuses at start.
+import { ANONYMOUS, type UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import { createSettingsModule } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import shell from '@scorpion/core-ui-shell/module';
+import shellPackage from '@scorpion/core-ui-shell/package.json' with { type: 'json' };
+import type { ShellService } from '@scorpion/core-ui-shell/public';
+import { createKernel, createLogger, defineModule, loadConfig } from '@scorpion/kernel';
+import { makeRoleAssignment, makeSecretsKey, startPostgres } from '@scorpion/testing';
+import { randomUUID } from 'node:crypto';
+import { afterAll, expect, it } from 'vitest';
+import panel from './module.ts';
+import panelPackage from './package.json' with { type: 'json' };
+import routes, { messages, widgets } from './ui/index.ts';
+import { PANEL_NAV, PANEL_ROUTES, PANEL_WIDGETS } from './ui/routes.ts';
+
+const database = await startPostgres();
+afterAll(() => database.stop());
+
+const kernelWith = async (manifest: typeof panel) =>
+  createKernel({
+    profile: {
+      name: 'howto',
+      modules: ['core.authz', 'core.settings', 'core.ui-shell', 'howto.panel'],
+    },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: makeSecretsKey() } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: shell, packageJson: shellPackage },
+      { manifest, packageJson: panelPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+
+it('has the same paths and widget names in both halves, and a text for every label', () => {
+  expect(routes.map((route) => route.path)).toEqual(PANEL_ROUTES.map((route) => route.path));
+  expect(Object.keys(widgets)).toEqual(PANEL_WIDGETS.map((widget) => widget.component));
+  for (const key of [
+    ...PANEL_NAV.map((n) => n.label),
+    'widget.greeting',
+    'widget.greeting.about',
+  ]) {
+    expect(messages.en?.[key], key).toBeTruthy();
+    expect(messages.de?.[key], key).toBeTruthy();
+  }
+});
+
+it('shows a User the link, the page and the widget, a visitor none of them', async () => {
+  const kernel = await kernelWith(panel);
+  await kernel.start();
+  const ui = kernel.services.get('core.ui-shell') as ShellService;
+  const user: UserActor = {
+    kind: 'user',
+    userId: randomUUID(),
+    username: 'ana',
+    roles: [],
+    via: 'session',
+  };
+  await makeRoleAssignment(kernel.pool, { id: user.userId }, 'user');
+
+  const seen = await ui.navigation(user);
+  expect(seen.nav.map((item) => item.id)).toContain('howto.panel');
+  expect(seen.routes).toContain('/howto/panel');
+  expect(seen.widgets.map((widget) => widget.id)).toContain('howto.panel.greeting');
+
+  const visitor = await ui.navigation(ANONYMOUS);
+  expect(visitor.nav.map((item) => item.id)).not.toContain('howto.panel');
+  expect(visitor.routes).not.toContain('/howto/panel');
+  expect(visitor.widgets).toEqual([]);
+
+  // A User who has stored no dashboard gets the widget at its default place, with its default settings.
+  const dashboard = await ui.dashboard.get(user);
+  expect(dashboard.isDefault).toBe(true);
+  expect(dashboard.items).toContainEqual(
+    expect.objectContaining({
+      widget: 'howto.panel.greeting',
+      x: 0,
+      y: 0,
+      w: 4,
+      h: 2,
+      config: { style: 'short' },
+    }),
+  );
+  await kernel.stop();
+});
+
+it('does not start when a widget cannot be placed as declared', async () => {
+  const broken = defineModule({
+    ...panel,
+    contributes: {
+      ...panel.contributes,
+      'ui.widget': [{ ...PANEL_WIDGETS[0]!, grid: { w: 4, h: 2, minW: 5, maxW: 3 } }],
+    },
+  });
+  await expect(async () => (await kernelWith(broken)).start()).rejects.toThrow(
+    /minW must not exceed maxW/,
+  );
+});
+```
+
+### Test the browser half
+
+Svelte components are compiled by the web app, so their test lives in `apps/web/src/`, as Scorpion's own page tests do. It renders the page and the widget on the server, inside `ShellHarness`, a stand-in for the layout that gives them `getShell()` with a fixed signed-in person named `viewer`. It loads the module's files by path, because the web app may not import a module's internals. A widget takes other props than a page, so a small host page passes them on:
+
+```svelte title="apps/web/src/test/WidgetPage.svelte" sample="howto-ui" wrap
+<script lang="ts">
+  // Lets a test render a dashboard widget through ShellHarness, which renders pages: the page's
+  // `data` is the widget and the props the dashboard would give it.
+  import type { Component } from 'svelte';
+  import type { UiWidgetProps } from '@scorpion/contracts';
+
+  let { data }: { data: { widget: Component<UiWidgetProps>; props: UiWidgetProps } } = $props();
+  const Widget = $derived(data.widget);
+</script>
+
+<Widget {...data.props} />
+```
+
+```ts title="apps/web/src/howto-panel.test.ts" sample="howto-ui" wrap
+// The browser half of howto.panel, rendered on the server with a stand-in for the layout. Clicks and
+// effects are a browser test's. The module's files are loaded by path, as Scorpion's own page tests do.
+import { ApiError } from '@scorpion/contracts/client';
+import type { UiLoadContext, UiWidgetProps } from '@scorpion/contracts';
+import type { Component } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import ShellHarness from './test/ShellHarness.svelte';
+import WidgetPage from './test/WidgetPage.svelte';
+
+// ShellHarness passes a page only `data`; the widget host takes it as such.
+const WidgetHost = WidgetPage as Component;
+
+const ui = (file: string) =>
+  import(
+    /* @vite-ignore */ new URL(`../../../modules/howto-panel/ui/${file}`, import.meta.url).pathname
+  );
+const { messages } = (await ui('messages.ts')) as {
+  messages: Record<string, Record<string, string>>;
+};
+const { loadPanel } = (await ui('panel.ts')) as {
+  loadPanel: (context: UiLoadContext) => Promise<unknown>;
+};
+const Panel = ((await ui('Panel.svelte')) as { default: Component }).default;
+const Greeting = ((await ui('Greeting.svelte')) as { default: Component<UiWidgetProps> }).default;
+
+const draw = (page: Component, data: unknown, locale = 'en') =>
+  render(ShellHarness, { props: { page, data, userId: 'u-1', messages, locale } }).body;
+
+const tile = (config: Record<string, unknown>): UiWidgetProps => ({
+  instance: 'abcd1234',
+  config,
+  editing: false,
+  setConfig: () => {},
+  size: { w: 4, h: 2 },
+  label: 'Greeting',
+});
+
+describe('the page of howto.panel', () => {
+  it('lists the permissions the loader read, in the reader’s language', () => {
+    const html = draw(
+      Panel,
+      { permissions: [{ id: 'howto.panel.read', description: 'See the panel' }] },
+      'de',
+    );
+    expect(html).toContain('Meine Berechtigungen');
+    expect(html).toContain('<code>howto.panel.read</code>');
+  });
+
+  it('says so when there is nothing to list', () => {
+    expect(draw(Panel, { permissions: [] })).toContain('You hold no permissions.');
+  });
+
+  it('has a loader that throws when the API refuses, instead of returning a response (defect 12)', async () => {
+    const api = {
+      GET: () =>
+        Promise.resolve({ error: undefined, response: new Response(null, { status: 403 }) }),
+    } as unknown as UiLoadContext['api'];
+    const context = { api, params: {}, url: new URL('http://localhost/howto/panel'), locale: 'en' };
+    await expect(loadPanel(context as UiLoadContext)).rejects.toThrow(ApiError);
+  });
+});
+
+describe('the greeting widget', () => {
+  it('greets the signed-in person as its settings say', () => {
+    expect(draw(WidgetHost, { widget: Greeting, props: tile({ style: 'short' }) })).toContain(
+      'Hello, viewer.',
+    );
+    expect(draw(WidgetHost, { widget: Greeting, props: tile({ style: 'long' }) })).toContain(
+      'Hello, viewer. Welcome back to your dashboard.',
+    );
+  });
+});
+```
+
+Install, then run both tests. The second command also runs Scorpion's catalogue check, which fails for a text in a `.svelte` file of any module that does not come from `t()`:
+
+```sh sample="howto-ui" wrap
+pnpm install
+pnpm test --filter @scorpion/howto-panel
+pnpm test --filter @scorpion/web apps/web/src/howto-panel.test.ts apps/web/src/catalogue.test.ts
+```
+
+```text wrap
+ ✓ |@scorpion/howto-panel| module.test.ts (3 tests)
+      Tests  3 passed (3)
+
+ ✓ |@scorpion/web| src/howto-panel.test.ts (4 tests)
+ ✓ |@scorpion/web| src/catalogue.test.ts (168 tests)
+      Tests  172 passed (172)
+```
+
+Server rendering does not run effects or react to clicks. What a person does on the page, Scorpion tests with Playwright in `apps/web/e2e/`, against a running instance.
+
+## Rules and pitfalls
+
+- **A `load` throws when it cannot get its data, and never returns a `Response`.** Returning one was defect 12 of the legacy application. `unwrap()` throws an `ApiError` for any failed call; to send the visitor to another address, call `redirect(path)` of the load context.
+- **The typed client knows the routes of the `full` profile**, from the OpenAPI document Scorpion generates and commits (`pnpm openapi:generate`). A `load` can call a route of your own module only once your module is in `full` and the document is generated again.
+- **Build links with `getShell().href()` and call the API with `getShell().api`.** Scorpion's linter refuses a written `href="/…"` and a `fetch` with a written URL, because the instance may run under a `BASE_PATH`.
+- **Every visible text comes from `t()`**, with a key in each language (`en` and `de`). The catalogue check fails for a missing language, a different placeholder, or a text written into the markup.
+- **A widget draws only what its permission allows** and loads its data in the browser when it appears. The dashboard's save also needs <Permission id="core.settings.preference.write" />, which User holds.
+- **Use the components of `ui-kit`** for forms, tables, dialogs and charts ([The ui-kit components](/developer/architecture/ui-kit/)). They carry the keyboard and screen-reader behaviour Scorpion tests.
+- **Type checking.** Scorpion's modules with a `ui/` folder add `ui/svelte.d.ts`, which declares `*.svelte` imports, and `DOM` to `lib` in their `tsconfig.json`, so the module's TypeScript project accepts the lazy imports.
+- **A public page** (`public: true`) must also be listed in `PUBLIC_PAGES` of `core.ui-shell`; a test of the server fails otherwise.
+
+## Reference links
+
+- `core.ui-shell` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-ui-shell/README.md#how-a-module-adds-a-page): "How a module adds a page", "The widget entry and the dashboard grid".
+- [ADR-0027](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0027-web-shell-catch-all-proxy-and-typed-client.md): the web shell. [ADR-0042](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0042-dashboard-document-and-grid.md): the dashboard document and the grid.
+- `UiRoute`, `UiWidgetProps` and `UiWidgets` in [`packages/contracts/src/ui.ts`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/contracts/src/ui.ts).
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/README.md ("How a module adds a page": two halves, access, label is a key, optional peer, load throws, href and api, ESLint, profile:generate writes apps/web/src/generated/ui.ts, widgets export; "The widget entry and the dashboard grid": the five fields, 12 columns, 400 bytes, start-up refusals, UiWidgetProps, a tile that draws nothing; "The dashboard": saving needs core.settings.preference.write) and registries.ts (path, nav, widget and grid schemas, the messages minW must not exceed maxW)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/public.ts (PUBLIC_PAGES and apps/server/src/ui-routes.test.ts), packages/contracts/src/ui.ts (UiLoadContext with redirect, UiRoute, UiWidgetProps, UiWidgets) and src/client.ts (unwrap throws ApiError)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0027 (the typed client covers the full profile, pnpm openapi:generate, generated:check; defect 12; the catch-all) and apps/web/vitest.config.ts, src/kpi-pages.test.ts, src/test/ShellHarness.svelte (pages rendered on the server, loaded by path), src/catalogue.test.ts (the scan of every .svelte file in the ui folder of each module); modules/kpi-impact/ui/svelte.d.ts and tsconfig.json*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md and git history: ui.routes, ui.nav and the widgets export first in v0.7.0; the grid fields and UiWidgetProps first in v0.13.0*/}
+
+{/*source: scorpion@v0.19.0 apps/web/src/routes/+layout.svelte (the widget slots header and page-end; the README names only header and dashboard) and modules/matomo/ui/routes.ts (a page-end widget)*/}
+
+{/*source: ran in a v0.19.0 worktree on 2026-12-03: the howto-ui group, 3 and 172 tests passed; svelte-check of apps/web without errors*/}

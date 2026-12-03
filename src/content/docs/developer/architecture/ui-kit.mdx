@@ -1,0 +1,94 @@
+---
+title: The ui-kit components
+description: What Scorpion's shared Svelte package @scorpion/ui-kit offers module pages, and which component to reach for in each case.
+pageType: explanation
+audience: developer
+modules: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+## Why a shared kit
+
+Every page of every module should behave the same for a person with a keyboard, a screen reader or another language, and should pass the same content policy. `@scorpion/ui-kit` holds the pieces that make that true once: the context a page gets from the layout, the message catalogue, and components that Scorpion tests for keyboard use and accessibility in both themes. A module page that uses them inherits those tests; one that draws its own table or dialog does not.
+
+The lists below are what the package's entry point (`packages/ui-kit/src/index.ts`) exports at `v0.19.0`, grouped by the question they answer. They name no props: each component's props are in its own file, linked from the [ui-kit README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/ui-kit/README.md), which describes the behaviour.
+
+## What every page uses
+
+| Export | Use it for |
+| --- | --- |
+| `getShell()` | What the layout gives every page: `t()` for texts, `href()` for every link, the typed `api`, `session()`, `navigation()`, `branding()`, `locale()`, `toaster`, `goto()`, `withReauth()` for an action that needs a recent sign-in, and `guardLeave()` for unsaved changes. |
+| `createTranslator`, `mergeBundles`, `interpolate` | The message catalogue behind `t()`: keys with the area as prefix, `{name}` placeholders, one key per plural form. A missing text falls back to English, then to the key. |
+| `SafeHtml` | The one way to show HTML from a string, for text the server has already sanitised. Scorpion's linter refuses `{@html}` anywhere else. |
+| `failureOf(error)` | Reads a failed API call as status, field messages and a general message, so a form shows the server's words. |
+
+## Forms
+
+| Export | Use it for |
+| --- | --- |
+| `TextField`, `TextArea` | A labelled input with its hint and the server's messages, tied to it for screen readers. |
+| `FieldShell` | The same frame around a control you draw yourself. |
+| `SubmitButton` | The submit button of every form: disabled until the page is interactive and while a request runs. |
+| `SchemaForm`, `SchemaField` | A whole form drawn from a JSON Schema, such as a module's settings. It reads only the `.meta()` keys `title`, `description`, `group`, `order` and `widget` ([Give a module settings](/developer/module-authoring/settings/)). |
+| `Wizard` | A form in steps, with a check per step and a guard against leaving with unsaved changes. |
+| `ImageBlock` | One image of a record (a logo, an icon): show, upload, replace, remove. The page supplies the calls and the texts. |
+
+## Lists and navigation within a page
+
+| Export | Use it for |
+| --- | --- |
+| `DataTable` | A list from an API list envelope, with sorting, row actions and its own loading, error and empty states. |
+| `Pagination` | Page buttons for server-side paging, alone or inside `DataTable`. |
+| `Facets` | Checkbox and range filters kept in the address, so a filtered list can be bookmarked. |
+| `FacetSearch` | The faceted search of the service catalogues: search box, filters and count line, in three looks. |
+| `Tabs` | Tabs with arrow keys, Home and End. |
+| `Breadcrumb` | Where the page sits; the last item is the page itself. |
+
+## Dialogs and messages
+
+| Export | Use it for |
+| --- | --- |
+| `Dialog` | A modal on the platform's `<dialog>`, with focus kept inside and given back on close. |
+| `ConfirmDialog` | A yes-or-no question before an action; it opens on the safe button. |
+| `Alert` | A message in the page: an error is announced at once, anything else politely. |
+| `Toasts`, `createToaster` | Short messages that go by themselves; an error stays until it is closed. Pages use `getShell().toaster`. |
+| `ReauthDialog` | The layout's own dialog for a recent sign-in. A page does not draw it: it calls `getShell().withReauth()`. |
+
+## Showing data
+
+| Export | Use it for |
+| --- | --- |
+| `Chart` | A line, bar or radar chart described as data. The chart library loads with the first chart; a button shows the same numbers as a table. |
+| `Time` | A moment in the reader's language and time zone. |
+| `UserAvatar` | A person's picture beside their name, decorative. |
+| `Icon` | An icon of the closed icon table; an unknown name shows a dot. |
+| `JsonLd` | The JSON-LD block of a public page, the one other place that writes unescaped data into the page. |
+
+## Dashboard widgets
+
+| Export | Use it for |
+| --- | --- |
+| `WidgetSettings` | The settings form of a tile, drawn from the widget's `configSchema`. The dashboard shows it; a widget opens it with its `openSettings` prop. |
+| `createAnalyticsReads`, `getAnalyticsReads` | The dashboard's shared read store: widgets that ask for the same data share one request. |
+| `DashboardDefaults` | The dialog for the starting service, range and category of new analytics widgets. |
+| `loadDashboardGrid` | The grid itself, loaded only by the start page. A module never draws the grid. |
+| `saveBlob` | Hands the person a file the page made, such as an export. |
+
+## Rules that come with the kit
+
+- **Texts come from `t()`.** Scorpion's catalogue check scans every `.svelte` file, those of modules included, and fails for a text written into the markup or a key that a language lacks.
+- **Links come from `href()`, API calls from `getShell().api`.** The linter refuses a written URL, because an instance may run under a `BASE_PATH`.
+- **Nothing inline.** The page's content policy allows no inline styles or scripts, so the components use classes only; a page should too.
+- **New shared pieces go into the kit, with their tests.** Each component has unit tests of its logic and a browser spec for keyboard use and accessibility; a test of the web app fails for a component that has neither.
+
+## Read more
+
+- [ui-kit README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/ui-kit/README.md): each component's behaviour.
+- [Add a page, a link and a dashboard widget](/developer/module-authoring/ui/): a page and a widget that use the kit, with tests.
+
+{/*source: scorpion@v0.19.0 packages/ui-kit/src/index.ts (the exports listed), the header comments of Alert, Breadcrumb, Dialog, FieldShell, Icon, ImageBlock, JsonLd, Pagination, SchemaField, SubmitButton, Tabs, TextArea, TextField, Time, Toasts, UserAvatar, WidgetSettings and DashboardDefaults, and src/context.ts (the Shell members)*/}
+
+{/*source: scorpion@v0.19.0 packages/ui-kit/README.md (M5 sprint 1 and 2: the catalogue, setShell and getShell, SafeHtml, forms, Dialog, re-authentication; sprint 3: SchemaForm and the .meta convention, DataTable, Pagination, Wizard, Facets, Chart, Toasts, ConfirmDialog, Tabs, Breadcrumb, the component specs and components-coverage.test.ts; FacetSearch; DashboardGrid loaded with loadDashboardGrid; the widgets of the dashboard; saveBlob) and apps/web/src/catalogue.test.ts (the scan of every .svelte file in the ui folder of each module)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 (the web app and its shared components, M5)*/}
