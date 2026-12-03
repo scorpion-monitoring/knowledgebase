@@ -15,6 +15,7 @@ export type NavEntry =
 export const userHowTo: string[] = [
   'user/how-to/connect-a-sign-in-provider',
   'user/how-to/sessions',
+  'user/how-to/inbox',
 ];
 /** Administrator guide pages by section. */
 export const adminPages = {

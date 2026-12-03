@@ -1,0 +1,51 @@
+---
+title: Read your inbox
+description: Read the messages the instance has for you, mark them read and delete them.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Read the messages the instance has for you: for example that your account was approved, or, for administrators, that a registration waits. Most mail you get is also kept in the inbox, so you can find it there later.
+
+## Before you start
+
+- You are signed in.
+- Mail whose link is a credential, such as a password reset or an address confirmation, is never kept in the inbox.
+- What reaches your inbox depends on your [notification settings](/user/how-to/notification-settings/).
+
+## Steps
+
+<Steps>
+
+1. Look at the bell at the top right. Its number is the count of unread messages, and it updates by itself while the page is open.
+
+2. Choose the bell to see the latest messages. Each has **Open**, which goes to the page the message is about, and **Mark read**. **Mark all read** marks every message read, and **See all messages** opens the inbox.
+
+3. On the page **Inbox** (also **Inbox** under **Account** in the navigation), every message is a row with **Message** and **Received**, newest first. Unread messages say **new**.
+
+4. In a message's row, choose **Mark read** or **Delete**. Deleting does not ask again. **Mark all read** above the list marks every message read.
+
+</Steps>
+
+## Check that it worked
+
+The number on the bell goes down as you mark messages read, and the bell shows no number when nothing is unread. The page **Inbox** says how many messages are unread.
+
+## If something goes wrong
+
+- **"The messages could not be loaded."** Reload the page.
+- **A message you read some time ago is gone.** The instance removes read messages after a time, 90 days by default (<Setting module="core.notifications" key="inboxRetentionDays" />). Unread messages are kept.
+- **A message you expected is not there.** Check your [notification settings](/user/how-to/notification-settings/): a category can be switched off for the inbox.
+
+{/*source: scorpion@v0.19.0 modules/core-notifications/ui/messages.ts (inbox.*: Mark read, Mark all read, Delete, Open, See all messages, new, Message, Received) and README.md (the inbox, the live count, inboxRetentionDays counted from reading, unread kept); CHANGELOG.md 0.7.0 fdfffb2 (the bell, the Inbox page, the live count; mails whose link is a credential never create an inbox item)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03 as demo-admin: the bell (Inbox, 5 unread items) and its menu, the Inbox page, Mark read (4 unread), Delete without a dialog, Mark all read (the bell without a number)*/}
