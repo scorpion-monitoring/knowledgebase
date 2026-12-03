@@ -41,6 +41,7 @@ export const adminPages = {
     'admin/administer/branding',
     'admin/administer/vocabularies',
     'admin/administer/email',
+    'admin/administer/mail-delivery',
   ] as string[],
   reference: [
     'admin/reference/environment',
