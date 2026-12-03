@@ -1,0 +1,108 @@
+---
+title: Run a separate worker
+description: Move the background jobs, event delivery and mail delivery of a Scorpion instance from the web container into a worker container.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+import CliCommand from '@components/CliCommand.astro';
+
+## Goal
+
+Run the background work of an instance in a process of its own. Besides answering requests, an instance runs **background work**: scheduled jobs (such as the hourly cleanup of expired sessions and the daily retention of the audit trail), the delivery of events between modules (the audit trail records events this way), and the delivery of mail. By default, with <EnvVar name="WORKER_MODE" /> `inline`, the API process in the web container does all of it.
+
+With <EnvVar name="WORKER_MODE" /> `separate`, the web container only answers requests, and a second container runs <CliCommand name="worker" />: the jobs and the event delivery, without HTTP. Slow jobs then cannot slow down the pages, and you can restart or watch the two separately.
+
+## Before you start
+
+- A running instance in the Compose setup of [Install with Docker Compose](/admin/operate/install/). The steps change its `compose.yaml`.
+- The worker needs the same database and the same environment as the web container: <EnvVar name="DATABASE_URL" />, <EnvVar name="SECRETS_KEY" /> and <EnvVar name="ORIGIN" />, and <EnvVar name="BASE_PATH" /> if you set it, because the jobs send mail with links.
+
+## Steps
+
+<Steps>
+
+1. Turn off the background work of the web container. Add <EnvVar name="WORKER_MODE" /> to the `environment` of the `scorpion` service:
+
+   ```yaml
+     scorpion:
+       # … as before …
+       environment:
+         DATABASE_URL: postgres://scorpion:${POSTGRES_PASSWORD}@postgres:5432/scorpion
+         SECRETS_KEY: ${SECRETS_KEY:?Set SECRETS_KEY in .env}
+         ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+         WORKER_MODE: separate
+   ```
+
+2. Add a `worker` service below the `scorpion` service. It runs the same image with the command <CliCommand name="worker" /> instead of the web server:
+
+   ```yaml
+     worker:
+       image: ghcr.io/scorpion-monitoring/scorpion:0.19.0-full
+       restart: unless-stopped
+       command: ['node', 'apps/server/src/cli.ts', 'worker']
+       healthcheck:
+         disable: true
+       stop_grace_period: 30s
+       environment:
+         DATABASE_URL: postgres://scorpion:${POSTGRES_PASSWORD}@postgres:5432/scorpion
+         SECRETS_KEY: ${SECRETS_KEY:?Set SECRETS_KEY in .env}
+         ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+       depends_on:
+         postgres:
+           condition: service_healthy
+   ```
+
+   - The worker has no port. The image's health check asks the web server, so the worker turns it off.
+   - On a stop, the worker lets running jobs and deliveries finish for up to 30 seconds. Docker stops a container after 10 seconds unless you give it longer, which `stop_grace_period` does.
+   - Use the same image tag as the `scorpion` service. When you upgrade, change both.
+
+3. Apply the change:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+   Docker Compose recreates the `scorpion` container with the new environment and starts the worker. Like the web container, the worker applies pending database migrations when it starts.
+
+</Steps>
+
+## Check that it worked
+
+At the default log level, the web process says that it leaves the work to a worker, and the worker says that it is ready:
+
+```sh
+docker compose logs scorpion | grep '"msg":"ready"'
+docker compose logs worker | grep '"msg":"worker ready"'
+```
+
+The first line contains `"workers":"separate"`. Then do something that sends mail or writes the audit trail, for example sign in, and check that the metric `scorpion_outbox_lag_seconds` stays near 0: see [Health, readiness and metrics](/admin/operate/health-and-metrics/).
+
+A worker has no HTTP port, so it has no health check and no metrics of its own. Watch its container (`docker compose ps`) and the outbox metrics of the web container, which read the queue from the database.
+
+## Undo or roll back
+
+Remove the `worker` service and the line <EnvVar name="WORKER_MODE" /> `separate`, then run `docker compose up --detach --wait --remove-orphans`. The web container runs the background work again.
+
+Never run `separate` without a worker: jobs, event delivery and mail then stop, and the work waits in the database until a process that runs it starts.
+
+## Related settings
+
+- <EnvVar name="WORKER_MODE" />, on the [environment variables](/admin/reference/environment/) page.
+- <CliCommand name="worker" /> and <CliCommand name="start" />, on the [command line](/admin/reference/cli/) page.
+
+{/*source: scorpion@v0.19.0 apps/server/src/runtime.ts (start runs startWorkers only with WORKER_MODE=inline; worker migrates, then runs jobs and the outbox dispatcher, log lines "ready" with workers and "worker ready")*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Jobs": jobs only run where the workers run; on SIGTERM running work finishes for up to 30 seconds; "Database and migrations": migrations at every start under one advisory lock)*/}
+
+{/*source: scorpion@v0.19.0 docker/Dockerfile (worker containers override the command and disable the health check) and modules/core-notifications/README.md ("How delivery works": every process listens and queues the delivery job)*/}
+
+{/*source: scorpion@v0.19.0 apps/server/src/metrics.ts (outbox gauges read the database) and modules/core-audit/README.md (the audit trail records the events)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02 with the worker service above*/}
