@@ -90,6 +90,7 @@ export const developerPages = {
     'developer/module-authoring/permissions',
     'developer/module-authoring/settings',
     'developer/module-authoring/secrets',
+    'developer/module-authoring/vocabularies',
     'developer/module-authoring/generate-a-profile',
   ] as string[],
   api: [] as string[],

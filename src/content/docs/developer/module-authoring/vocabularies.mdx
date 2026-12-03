@@ -1,0 +1,270 @@
+---
+title: Contribute a vocabulary
+description: Declare a list of terms that administrators can relabel and extend, store its keys in a Scorpion module, and keep terms in use from being deleted.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Give a field a fixed list of choices that each instance can adapt: kinds of room, stages of a service, units. In Scorpion such a list is a **vocabulary**, kept as data by `core.settings`, never as a Postgres enum or a TypeScript union. Your module declares the vocabulary with its first terms; administrators relabel, reorder, add and deactivate terms in the browser; your module stores a term's key and checks it on every write.
+
+The <Term id="lifecycle-stage" /> of a service (`stage`) and the <Term id="thematic-category" /> of an indicator are vocabularies of this kind.
+
+## How it works
+
+- **Declare** an entry in the registry `vocabulary` of `core.settings`: `{ id, description, terms: [{ key, labels, sortOrder? }] }`. Labels are by language; `en` is required.
+- **Seeding.** At every start, `core.settings` adds the declared terms that are missing and changes nothing else, so an administrator's labels, order and added terms stay.
+- **Read** with `ctx.deps['core.settings'].listTerms(id, { locale })`: the active terms in order (`sortOrder`, then key), each with `label` in the requested language.
+- **Check** with `validateTerm(id, key, { path })`: it throws `Invalid` (422) naming `path` unless the key is an active term. Neither method checks a permission.
+- **Removing a term.** A term your module declared is never deleted, only deactivated. A term an administrator added is deleted, unless a **usage check** says it is in use; then it is deactivated too. Add the check as `usage: async (key) => boolean` on the vocabulary's entry. A deactivated term is hidden from `listTerms` and refused by `validateTerm`.
+
+A module may also add a usage check to a vocabulary that another module declares, with an entry that has only `id` and `usage`: `registry.services` does this for `stage`, so a stage that a service uses is kept. To contribute either kind of entry, your module depends on `core.settings`.
+
+## Example
+
+`howto.rooms` stores rooms with a kind from its vocabulary `howto.room-kind`.
+
+```json title="modules/howto-rooms/package.json" sample="howto-vocabularies"
+{
+  "name": "@scorpion/howto-rooms",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+```ts title="modules/howto-rooms/public.ts" sample="howto-vocabularies"
+export interface RoomKind {
+  key: string;
+  label: string;
+}
+
+export interface RoomsService {
+  /** The kinds a form offers: the active terms of `howto.room-kind`, in order, labelled in `locale`. */
+  kinds(locale: string): Promise<RoomKind[]>;
+  /** Adds a room. `Invalid`, naming `kind`, unless the kind is an active term. Returns the id. */
+  add(name: string, kind: string): Promise<string>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.rooms': RoomsService;
+  }
+}
+```
+
+The kind is stored as text holding the term's key:
+
+```ts title="modules/howto-rooms/db/schema.ts" sample="howto-vocabularies"
+import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const room = pgTable('howto_rooms_room', {
+  id: uuid().primaryKey(),
+  name: text().notNull(),
+  // A key of the vocabulary `howto.room-kind`, stored as text: never a pg enum.
+  kind: text().notNull(),
+});
+```
+
+```ts title="modules/howto-rooms/module.ts" sample="howto-vocabularies" wrap
+import { defineModule, ids, type ModuleContext } from '@scorpion/kernel';
+import { count, eq } from 'drizzle-orm';
+import { room } from './db/schema.ts';
+import type { RoomsService } from './public.ts';
+
+const KINDS = 'howto.room-kind';
+
+// The context, once the kernel has built the service. The usage check reaches the database through it.
+let context: ModuleContext<'core.settings'> | undefined;
+
+async function roomsOfKind(kind: string): Promise<number> {
+  if (!context) throw new Error('howto.rooms: the module is not started');
+  const [row] = await context.db.select({ n: count() }).from(room).where(eq(room.kind, kind));
+  return row?.n ?? 0;
+}
+
+export default defineModule<RoomsService, 'core.settings'>({
+  id: 'howto.rooms',
+  version: '0.1.0',
+  schema: () => import('./db/schema.ts'),
+  migrations: new URL('./migrations', import.meta.url),
+  contributes: {
+    vocabulary: [
+      {
+        id: KINDS,
+        description: 'Kinds of room',
+        // Seeded at every start when missing. An administrator may relabel, reorder and add terms.
+        terms: [
+          { key: 'lab', labels: { en: 'Laboratory', de: 'Labor' } },
+          { key: 'office', labels: { en: 'Office', de: 'Büro' } },
+          { key: 'seminar', labels: { en: 'Seminar room', de: 'Seminarraum' } },
+        ],
+        // A term in use is deactivated, not deleted, so no room is left with an unknown kind.
+        usage: async (key: string) => (await roomsOfKind(key)) > 0,
+      },
+    ],
+  },
+  services: (ctx) => {
+    context = ctx;
+    const settings = ctx.deps['core.settings'];
+    return {
+      async kinds(locale) {
+        const terms = await settings.listTerms(KINDS, { locale });
+        return terms.map((term) => ({ key: term.key, label: term.label }));
+      },
+      async add(name, kind) {
+        await settings.validateTerm(KINDS, kind, { path: 'kind' });
+        const id = ids.uuidv7();
+        await ctx.db.insert(room).values({ id, name, kind });
+        return id;
+      },
+    };
+  },
+});
+```
+
+The test reads the terms in German, refuses an unknown kind, and acts as an Admin through the same service methods as the vocabulary screen to add terms and remove them:
+
+```ts title="modules/howto-rooms/module.test.ts" sample="howto-vocabularies" wrap
+import { Invalid, type UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import { createSettingsModule, type SettingsInternalsBundle } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { makeRoleAssignment, makeSecretsKey, startPostgres } from '@scorpion/testing';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import rooms from './module.ts';
+import roomsPackage from './package.json' with { type: 'json' };
+import type { RoomsService } from './public.ts';
+
+const database = await startPostgres();
+let kernel: Kernel;
+let service: RoomsService;
+let vocabularies: SettingsInternalsBundle['vocabularies'];
+let admin: UserActor;
+
+beforeAll(async () => {
+  kernel = createKernel({
+    profile: { name: 'howto', modules: ['core.authz', 'core.settings', 'howto.rooms'] },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: makeSecretsKey() } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: rooms, packageJson: roomsPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  service = kernel.services.get('howto.rooms') as RoomsService;
+  vocabularies = (kernel.services.get('core.settings') as SettingsInternalsBundle).vocabularies;
+  admin = { kind: 'user', userId: randomUUID(), username: 'admin', roles: [], via: 'session' };
+  await makeRoleAssignment(kernel.pool, { id: admin.userId }, 'admin');
+});
+afterAll(async () => {
+  await kernel.stop();
+  await database.stop();
+});
+
+it('offers the declared terms, labelled in the reader’s language', async () => {
+  expect(await service.kinds('de')).toEqual([
+    { key: 'lab', label: 'Labor' },
+    { key: 'office', label: 'Büro' },
+    { key: 'seminar', label: 'Seminarraum' },
+  ]);
+});
+
+it('refuses a kind that is not a term, naming the field', async () => {
+  const added = service.add('Room 1', 'kitchen');
+  await expect(added).rejects.toThrow(Invalid);
+  await expect(added).rejects.toMatchObject({ errors: [{ path: 'kind' }] });
+});
+
+it('takes a term an administrator added, and keeps it while a room uses it', async () => {
+  await vocabularies.createTerm(admin, 'howto.room-kind', {
+    key: 'store',
+    labels: { en: 'Store room' },
+  });
+  await service.add('Basement', 'store');
+
+  const removed = await vocabularies.removeTerm(admin, 'howto.room-kind', 'store');
+  expect(removed.outcome).toBe('deactivated');
+  expect((await service.kinds('en')).map((kind) => kind.key)).not.toContain('store');
+  await expect(service.add('Attic', 'store')).rejects.toThrow(Invalid);
+});
+
+it('deletes an added term nobody uses, but only deactivates a declared one', async () => {
+  await vocabularies.createTerm(admin, 'howto.room-kind', {
+    key: 'kitchen',
+    labels: { en: 'Kitchen' },
+  });
+  expect((await vocabularies.removeTerm(admin, 'howto.room-kind', 'kitchen')).outcome).toBe(
+    'deleted',
+  );
+  expect((await vocabularies.removeTerm(admin, 'howto.room-kind', 'seminar')).outcome).toBe(
+    'deactivated',
+  );
+});
+```
+
+```sh sample="howto-vocabularies" wrap
+pnpm install
+pnpm db:generate --filter @scorpion/howto-rooms --name rooms
+pnpm test --filter @scorpion/howto-rooms
+```
+
+```text wrap
+ ✓ |@scorpion/howto-rooms| module.test.ts (4 tests)
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+```
+
+## Rules and pitfalls
+
+- **Store the key, show the label.** Keys never change; labels do. Never store or compare a label.
+- **Keys** are letters, digits, `_` and `-`, start with a letter, and are case sensitive. A vocabulary holds at most 500 terms.
+- **Keep an existing value when you write it back unchanged.** A record may hold a term that was deactivated after it was saved. When a write keeps that value as it is, check it with `validateTerm(id, key, { allowInactive: true })`; refuse it only for new values.
+- **Write a usage check for every place that stores a key**, or an administrator can delete a term that records still hold, and those records are left with a key that is no longer a term.
+- **Labels are never in events.** `settings.vocabulary.changed@1` carries the vocabulary, the key, the change and who made it.
+- Editing terms needs <Permission id="core.settings.vocabulary.write" />, which only Admin holds by default; reading them needs <Permission id="core.settings.vocabulary.read" />, which User holds, because forms need the terms. The administrator's side is [Vocabularies](/admin/administer/vocabularies/).
+
+## Reference links
+
+- `core.settings` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-settings/README.md#vocabularies), "Vocabularies".
+- [ADR-0018](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0018-vocabularies-blob-store-and-branding.md): vocabularies, the blob store and branding.
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Vocabularies": the registry entry with terms and usage, a usage-only entry on another module's vocabulary, key format, en required, sortOrder then key, at most 500 terms, seeds add only what is missing, declared terms only deactivated, admin terms deleted unless in use, listTerms and validateTerm check no permission, allowInactive, the event carries no label; Permissions: vocabulary.read for User, vocabulary.write for Admin) and public.ts (VocabularyTerm, listTerms options, validateTerm options)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-settings/service/vocabularies.ts (VocabularyAdminService createTerm, removeTerm outcomes deleted and deactivated) and modules/registry-services/module.ts (the usage check on stage)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.4.0 (1376b35, vocabularies replace enums, the registry vocabulary, deactivated instead of deleted)*/}
+
+{/*source: ran in a v0.19.0 worktree on 2026-12-03: the howto-vocabularies group, 4 tests passed*/}
