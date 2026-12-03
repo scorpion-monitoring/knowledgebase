@@ -1,0 +1,72 @@
+---
+title: Send mail through a relay
+description: Point the instance at an SMTP relay so that it sends its mails, store the relay's password, and send a test mail.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import CliCommand from '@components/CliCommand.astro';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Make the instance send its mails: the confirmation and password-reset links, the registration requests to administrators, the decisions on accounts and the reminders of the modules. A new instance sends nothing. Its mail transport is `none`: every message is recorded as sent and goes nowhere, and the notification status says so.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />. Sending the test mail needs <Permission id="core.notifications.test" />, and storing the relay's password needs <Permission id="core.settings.secret.write" /> or a shell on the host.
+- The relay's host name and port, the kind of TLS it uses, and a user name and password if it asks for one.
+- A sender address that the relay accepts. Set it as **Sender address of mails** under [branding](/admin/administer/branding/); a real relay refuses the default `no-reply@localhost`.
+- Your own account needs an email address, which the test mail goes to.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings** → **Mail and notifications**.
+
+2. Set **Mail transport** to `smtp`.
+
+3. Under **Mail relay (SMTP)**, fill in:
+   - **Host**: the relay's host name.
+   - **Port**: usually 587 with `starttls`, or 465 with `tls`.
+   - **Tls**: `starttls` (the connection starts plain and is upgraded), `tls` (encrypted from the start) or `none` (no encryption; only for a relay on the same host or network).
+   - **User**: the relay's user name, or empty if it needs no sign-in.
+   - **Timeout seconds**: how long to wait for the relay, 10 by default.
+
+4. Choose **Save**.
+
+5. If you set a user, store the relay's password as the secret `notifications.smtp.password`, with <CliCommand name="set-secret" /> or on the **Secrets** screen, as [Secrets and key rotation](/admin/operate/secrets/) describes.
+
+6. Go to **Administration** → **Notification status** and choose **Send a test mail**. The page says "The test mail is queued for your address."
+
+</Steps>
+
+## Check that it worked
+
+- The test mail arrives in your mailbox within a minute or so.
+- **Notification status** shows "Email transport: smtp." and counts the test mail under **Sent**. If the mail could not be sent, the delivery list shows it with an error code; [Check mail delivery](/admin/administer/mail-delivery/) explains them.
+- While the transport is `none`, the same page shows the banner **Email is not being sent** with the number of messages dropped.
+
+## Undo or roll back
+
+Set **Mail transport** back to `none` and save: the instance stops sending at once, and messages are recorded without being sent. Delete the secret `notifications.smtp.password` on the **Secrets** screen if the relay is no longer used.
+
+## Related settings
+
+- <Setting module="core.notifications" key="emailTransport" />: `smtp` or `none`.
+- <Setting module="core.notifications" key="smtp" />: the relay.
+- <Setting module="core.notifications" key="defaultLocale" />: the language of a mail to somebody who has not chosen one.
+- <Setting module="core.settings" key="branding.mailFrom" />: the sender address.
+
+{/*Left out on purpose (decided 2026-12-03, K3 S3): the webhook settings (webhook.enabled, webhook.url, webhook.allowPrivateTargets) and the secret notifications.webhook.secret. In v0.19.0 no module queues a message on the webhook channel, so turning the webhook on sends nothing (checked on a 0.19.0-full instance on 2026-12-03: webhook on, a registration, no webhook row in notify_delivery). See docs/backlog.md, "Found in K3". Add the webhook when a release sends something through it.*/}
+
+{/*source: scorpion@v0.19.0 modules/core-notifications/README.md ("Settings": emailTransport none records as sent and sends nothing, smtp.* with tls starttls, tls or none, user empty means no sign-in; "Secrets": notifications.smtp.password; "Operating notes"; route POST /notifications/test to your own address, 409 without an address) and modules/core-notifications/ui/messages.ts (admin.notifications.none.title and text)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the form Mail and notifications (Mail transport smtp and none, Mail relay (SMTP) with Host, Port, Tls, User, Timeout seconds), smtp to Mailpit with Tls none, the mails arrived; Send a test mail answered "The test mail is queued for your address."; Notification status showed "Email transport: smtp."*/}

@@ -1,0 +1,62 @@
+---
+title: Change vocabularies
+description: Add, relabel, reorder, deactivate and remove the terms that forms offer, such as the stages of a service or the thematic categories of a KPI.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+
+## Goal
+
+Adapt the lists of terms that the forms of the instance offer to the words your research infrastructure uses. A vocabulary is such a list, for example the stages of a service (Development, Demonstrator, Production, Terminated) or the units of a KPI. Each term has a key, which the stored data refers to, a label in each language, and a position.
+
+The modules of the instance declare their vocabularies and the terms they start with. Which vocabularies an instance has depends on its profile: a `full` instance of `v0.19.0` has nine.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.vocabulary.write" />.
+- A term's key never changes after it is added, so choose it with care. It may hold letters, digits, dashes and underscores, and starts with a letter.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings** → **Vocabularies**.
+
+2. Choose the list under **Vocabulary**. Each entry shows the id and how many of its terms are active, for example "stage (4/4)". The table below lists the terms with their key, labels in English and German, position and state. A term that a module declared is marked "declared by a module".
+
+3. Change a term:
+   - **Labels or position:** choose **Edit** in its row, change **Label (en)**, **Label (de)** or **Position**, and choose **Save**. Terms are listed by position, then by key.
+   - **Hide it from forms:** choose **Deactivate**. A deactivated term is no longer offered, but data that already uses it keeps it. **Activate** brings it back.
+
+4. Add a term: under **Add a term**, fill in **Key** and **Label (en)**, and optionally **Label (de)** and **Position** (leave it empty to put the term last). Choose **Add the term**.
+
+5. Remove a term: choose **Remove** in its row and confirm in the dialog **Remove this term?**. A term you added and that nothing uses is deleted. A term that a module declared, or that is in use, is kept and deactivated instead; the page then says that the term "is kept, as it is declared or in use, and is inactive now".
+
+</Steps>
+
+## Check that it worked
+
+- The table shows the term with its new labels, position or state, and the count next to the vocabulary changes.
+- The forms that use the vocabulary offer the active terms in the new order, with the labels in the person's language.
+- Adding a key that exists already, also as an inactive term, is refused with "A term with this key exists already, possibly an inactive one."
+
+## Undo or roll back
+
+Edit the labels or position again, or activate a deactivated term. A deleted term is gone; add it again with the same key if nothing referred to it. A term that a module declared is never deleted, so deactivating or removing it can always be undone with **Activate**. When the instance starts, it adds the terms a module declares that are missing, and never changes your labels or order.
+
+## Related settings
+
+None. Each change is an entry in the audit trail (`settings.vocabulary.changed@1`), without the labels.
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Vocabularies": declared in the registry vocabulary; key rules, labels with en required, sortOrder, active; at most 500 terms; seeds add only what is missing; a declared term is never deleted; a term in use is deactivated; event without labels) and modules/core-ui-shell/ui/admin/messages.ts (admin.vocabularies.*)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/admin/Vocabularies.svelte (remove: the success message is shown for both outcomes and the info message keptInactive when the server deactivated; the page quotes only the info message, decided 2026-12-03, K3 S3, see docs/backlog.md)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: nine vocabularies with counts; thematic-category: added kbtest ("The term kbtest was added."), the duplicate refused, the Edit dialog (Label (en), Label (de), Position), Deactivate, the dialog "Remove this term?" and "The term kbtest was removed."; Remove on the declared term Usage kept it inactive, then Activate*/}

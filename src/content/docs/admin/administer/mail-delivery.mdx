@@ -1,0 +1,69 @@
+---
+title: Check mail delivery
+description: See whether the instance's mails go out, read the error codes of failed deliveries, and send a dead delivery again.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Find out whether the instance's mails reach the relay, and recover mails that failed for good, for example after the relay was down or its password changed.
+
+## How delivery works
+
+The instance queues every mail in its database, in the same transaction as the action that causes it, and a background job sends the queue every minute and right after each new mail. A mail that fails is tried again later, with a growing wait of 30 seconds after the first failure, doubling up to one hour. After <Setting module="core.notifications" key="maxAttempts" /> attempts (8 by default) the delivery is **dead** and is not tried again by itself.
+
+## Before you start
+
+You need the role Admin, or a role with <Permission id="core.notifications.status.read" /> to open the page, <Permission id="core.notifications.deliveries.read" /> to see the delivery list and <Permission id="core.notifications.deliveries.manage" /> to send a dead delivery again.
+
+## Steps
+
+<Steps>
+
+1. Watch the dashboard card **Mail that could not be delivered**. It shows the number of dead deliveries, or "Nothing failed for good."
+
+2. Go to **Administration** → **Notification status**. The page shows:
+   - **Deliveries**: how many are **Queued**, **Sending**, **Sent** and **Dead**, and which mail transport is in use;
+   - **Errors of the last 7 days**: each error code with how often and when it last happened;
+   - **Delivery list**: the deliveries, newest first, with their template, channel, status, attempts, last error and time. Filter it by **Status** and **Template** and choose **Apply**.
+
+3. Find the cause from the error code, fix it, and send a test mail with **Send a test mail** to check the fix. The codes of the mail relay are:
+   - `EDNS`: the relay's host name does not resolve. Check **Host**.
+   - `ESOCKET` or `timeout`: the relay cannot be reached or does not answer. Check **Host**, **Port** and the network.
+   - `EAUTH`: the relay refused the user name or password. Check **User** and the secret `notifications.smtp.password`.
+   - `not-configured`: a secret the transport needs is not stored.
+   - `attempts-exhausted`: the delivery used up its attempts.
+
+4. Send each dead delivery again: choose **Requeue** in its row and confirm in the dialog **Requeue this delivery?**. Its attempts start again from zero, and the next run of the delivery job sends it.
+
+</Steps>
+
+A delivery whose content was deleted cannot be sent again: password-reset and confirmation mails contain a link that works as a password, so their content is deleted as soon as they are sent or dead. The person asks for a new link instead.
+
+## Check that it worked
+
+After a minute, reload **Notification status**: the delivery has the status **Sent**, and **Dead** is lower. The dashboard card says "Nothing failed for good." when none is left.
+
+## Undo or roll back
+
+Nothing to undo: a requeued mail is sent once more. Each requeue and each test mail is an entry in the audit trail.
+
+## Related settings
+
+- <Setting module="core.notifications" key="maxAttempts" />: attempts before a delivery is dead.
+- <Setting module="core.notifications" key="retentionDays" />: how long sent and dead deliveries are kept (90 days); the daily job `core.notifications.retention` deletes older ones.
+
+The page never shows the content of a mail, its subject or its address, and the error list holds codes only.
+
+{/*source: scorpion@v0.19.0 modules/core-notifications/README.md ("How delivery works": queue in the caller's transaction, backoff min(30 s · 2^(n-1), 1 h), dead after maxAttempts, sensitive bodies scrubbed on sent or dead; last_error codes; "Jobs": deliver every minute, retention daily; routes status, deliveries, requeue 409 without a body, test; "Pages": /admin/notifications; dashboard card dead-deliveries) and modules/core-notifications/ui/messages.ts*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: with Host no-such-relay.invalid and Delivery attempts 1, the test mail became Dead with EDNS, the page showed Queued, Sending, Sent, Dead, "Errors of the last 7 days" and the delivery list with Status, Channel and Template filters; Requeue with the dialog "Requeue this delivery?" sent it after the relay was fixed; the dashboard card "Mail that could not be delivered" said "Nothing failed for good."*/}

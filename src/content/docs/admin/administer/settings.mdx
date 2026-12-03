@@ -1,0 +1,64 @@
+---
+title: Change settings in the browser
+description: Open the settings of a module under Administration, change them and save, and what happens when a value is refused or someone else saved first.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+
+## Goal
+
+Change how the instance behaves while it runs: the settings of a module, such as the rate limits, the mail relay or how long the audit trail is kept. [Configuration](/admin/operate/configuration/#settings) explains how settings differ from environment variables and secrets; this page is about changing them.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> to open the settings and <Permission id="core.settings.write" /> to save them.
+- The [settings](/admin/reference/settings/) reference lists the settings of the core modules with their defaults and allowed values.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings**. The page has two parts:
+   - **Branding, secrets and vocabularies**: the screens for [branding](/admin/administer/branding/), [secrets](/admin/operate/secrets/) and [vocabularies](/admin/administer/vocabularies/).
+   - **Settings of the modules**: one entry for each module of the instance that has settings, with its name and id, and "Never changed: the defaults apply" until somebody saves it. The core modules appear as **Audit trail**, **File storage**, **Accounts and sign-in**, **Mail and notifications** and **Instance settings**.
+
+2. Choose the module. Its page shows the version of the stored settings, for example "core.settings · Version 2", and a form drawn from the module's own description of its settings, with a hint below each group.
+
+3. Change the values and choose **Save**. The page confirms "The settings were saved." and shows the next version.
+
+</Steps>
+
+## If the save is refused
+
+Nothing is saved when one value is refused. The form names every refused value at the top, for example:
+
+```text wrap
+The changes were not saved. Please correct the following:
+
+Sessions › Inactivity days: Too small: expected number to be >=1
+```
+
+If somebody else saved the same module after you opened the page, the save is refused with "Somebody else changed this while you were editing. Your changes were not saved." Choose **Load the current values**, make your change again and save.
+
+## Check that it worked
+
+The page shows the new values and a higher version, and the list under **Settings of the modules** shows when the module was changed. A saved setting takes effect within 5 seconds in every process of the instance, without a restart.
+
+## Undo or roll back
+
+Set the old values again and save. Every save is an entry in the audit trail, with the keys that changed and the new version; see [Read the audit trail](/admin/administer/audit-log/). The defaults are in the [settings](/admin/reference/settings/) reference.
+
+## Related settings
+
+Each module page has its own: see [Rate limits](/admin/administer/rate-limits/), [Send mail through a relay](/admin/administer/email/), [Change the sign-in rules](/admin/administer/sign-in-rules/) and [Read the audit trail](/admin/administer/audit-log/).
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Settings": validated on write with field paths, optimistic versioning with 409 for a stale version, a save replaces the stored object, 5-second cache across processes; routes and permissions; writes audited) and modules/core-ui-shell/ui/admin/messages.ts (admin.settings.*)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the Settings page and its module list, "Never changed: the defaults apply", "core.identity · Version 0", "The settings were saved.", the refusal of Inactivity days 0, the refusal of a second page that saved after another ("Somebody else changed this while you were editing. Your changes were not saved. Load the current values"), the audit entry of settings.changed@1 with keys, module and version*/}
