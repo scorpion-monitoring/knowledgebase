@@ -175,6 +175,8 @@ K6 can be split by module and written as soon as each Scorpion module is release
 
 Gate 2 is passed (2026-11-18) and the three modules are released in `0.8.0`–`0.10.0`, so this milestone can start once K3's install and identity pages exist. Migration of legacy data is documented in K5b, not here.
 
+Sprint plan: [K4 sprint plan](k4-sprint-plan.md) (draft, 2026-12-03), written against `v0.19.0`. Its §0 lists where the release differs from the text below.
+
 - Module sections for `registry.organisations`, `registry.services` and `public-api` (§6.3).
 - Journeys J05–J08.
 - Administrator: organisation types (`org.type`, seeded provider and consortium) and organisations; membership as a state machine (requested, approved, rejected, left) with roles `member` and `manager`; service metadata schema and wizard steps (config files validated at start); publication of services (flag `public`, permission `registry.services.service.publish`, setting `service.allowPublic`); licence data (SPDX) with its 24 h cache and bundled fallback; API rate limits and the `corsOrigins` allow-list.
