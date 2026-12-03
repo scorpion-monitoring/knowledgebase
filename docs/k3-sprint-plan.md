@@ -27,7 +27,7 @@ Facts checked for this plan that change the K3 text of implementation.md:
 | S2 | `feature/k3-operate` (one or two pull requests) | Administrator guide, operate: deployment, install, configuration, proxy and base path, first administrator, worker mode, health and metrics, logs, secrets and rotation, migrations, upgrading | M |
 | S3 | `feature/k3-administer` (two pull requests: accounts and access; instance and operations) | Administrator guide, administer | M |
 | S4 | `feature/k3-user-journeys`, `feature/k3-user-how-to` | Journeys J01 to J04 and the core user how-tos | M |
-| S5 | `feature/k3-developer` | Developer guide: permissions and resource policies, settings schemas and vocabularies, UI contributions, `ui-kit`, testing | M |
+| S5 | `feature/k3-developer-access`, `feature/k3-developer-ui-testing` | Developer guide: permissions and resource policies, settings schemas and vocabularies, UI contributions, `ui-kit`, testing | M |
 
 The order follows dependencies. S1 gives every later page its components and checks. S2 gives S3 and S4 a running instance to check against and a page to link to for installation. S3 comes before S4 because journey J01 links to the administrator's approval page. S5 depends only on S1 and can run in parallel with S3 or S4 if a second writer joins.
 
@@ -119,6 +119,13 @@ Every page is checked against a running v0.19.0 instance, started as in S2 or wi
 UI samples need the web app's test setup. The sprint checks first whether a module's Svelte page can be tested from a sample group without starting the browser suite. If not, it records the gap and asks before using another way.
 
 **Acceptance:** every developer topic of K3 has a page; every code block runs in CI.
+
+**Decided in S5** (pull request 1, `feature/k3-developer-access`, 2026-12-03):
+
+- **Four how-tos** in `developer/module-authoring/`, after Registries: protect a module with permissions and a resource policy (`since: v0.4.0`, tokens and `impliedBy` `<Since v0.15.0>`), give a module settings (`since: v0.4.0`, `settings.check` `<Since v0.19.0>`), read a secret and contribute a vocabulary (both `since: v0.4.0`). `architecture/deny-by-default` stays the explanation; the permissions page links to it. User preferences get no page of their own: the settings page points to the `core.settings` README.
+- **Each page has its own module and sample group:** `howto.boards` (`howto-permissions`: the real `core.authz`, a scoped permission, the owner's resource policy, Admin, 403 before 404, a token with an implied scope; 6 tests), `howto.reminders` (`howto-settings`: defaults, a save as Admin, the 422 at the field, the stale version, the form's `.meta`; 5 tests), `howto.signing` (`howto-secrets`: no key, a stored and a replaced key, the encrypted row; 3 tests), `howto.rooms` (`howto-vocabularies`: labels by language, an unknown key, a term in use kept, an unused one deleted, a declared one deactivated; 4 tests). Tests that need `core.settings` give it a key with `createSettingsModule` and `makeSecretsKey`.
+- **Asked and decided before writing (2026-12-03):** UI samples render a module's Svelte page and widget on the server in `@scorpion/web`'s Vitest project with `ShellHarness`, Scorpion's own pattern (no browser, no container; clicks and effects are not covered); the samples may start Testcontainers for S5 under `COMPOSE_PROJECT_NAME=kb-k3-dev`; the testing page is a how-to under Module authoring, with no new sidebar section.
+- **Found:** Scorpion documents that write `ctx.authz.require`, a stale manifest table in the kernel README, no public type for a policy's request, and the `dev-run` group's port clash with a developer's own stack (backlog, "Found in K3"). No defect.
 
 ## 2. Open questions
 
