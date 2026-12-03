@@ -72,6 +72,13 @@ Every page is checked against a running v0.19.0 instance, started as in S2 or wi
 
 **Acceptance:** each item of implementation.md's administer list has a page; every setting is shown through `<Setting>`; the `core.*` modules are linked from their reference rows.
 
+**Decided in S3** (pull request 1, `feature/k3-administer-access`, 2026-12-03):
+
+- **Pages:** `admin/administer/` has roles and permissions (explanation), approve or reject registrations, give roles and change their permissions, end sessions, choose how people sign in (OIDC providers, password accounts), passwords, sign-in throttling and sessions (explanation), and change the sign-in rules. `since` is `v0.7.0` for the how-tos, the first release with the administration screens they describe, and the release of the behaviour for the explanations (`v0.4.0`, `v0.6.0`).
+- **The client-address defect:** the pages leave out every per-address behaviour, each with an MDX comment, as S2 did for `TRUSTED_PROXIES`. S3 found that the sign-in throttle is affected too: only the per-account counter works (`loginThrottle.freeAttempts` has no effect; the first block came after the 21st failure). The issue text of S2 gains that paragraph; not filed.
+- **Approving with Reviewer alone** leaves an account that cannot use the application. Documented as a pitfall, no Scorpion issue.
+- **Checked live** on `0.19.0-full` in the Compose project `kb-k3-administer` (web on port 3310, Mailpit on 8325), seeded with `seed --demo`, driven with Playwright. The image is kept after the sprint, as the user asked.
+
 ### S4: user journeys and how-tos
 
 **Goal:** a user of any profile can register, sign in, set up their profile and work with tokens using only the KB.
