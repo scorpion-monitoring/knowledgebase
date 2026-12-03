@@ -1,0 +1,89 @@
+---
+title: Read the audit trail
+description: Find out who did what with the filters of the Logs screen, open one entry, export the trail as CSV, and change how long it is kept.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Answer questions such as "who gave this person the role Admin?" or "what changed in the mail settings last week?" from the audit trail, and hand a part of it to someone else as a file. [The audit trail](/admin/administer/audit-trail/) explains what it records.
+
+## Before you start
+
+You need the role Admin, or a role with <Permission id="core.audit.read" /> to read and <Permission id="core.audit.export" /> to export.
+
+## Steps: find entries
+
+<Steps>
+
+1. Go to **Administration** → **Logs**. The newest entries come first, with **Time**, **User**, **What** (the action, and for a request its route), **Outcome** and **Source**.
+
+2. Narrow the list with the filters and choose **Apply filters**:
+   - **User id**: the id of an account. A person's id is in the address of their account page.
+   - **Endpoint starts with**: the beginning of a route template, for example `/api/internal/users`.
+   - **Action**: an event name such as `authz.role.assigned@1`, or `api.POST` for requests with that method.
+   - **Method**, **Outcome** (**OK**, **Denied**, **Error**) and **Source** (**Event**, **API request**).
+   - **From (day, UTC)** and **To (day, UTC)**.
+
+   **Clear filters** shows everything again. The filters are part of the page's address, so you can bookmark or share a search.
+
+3. The page shows how many entries match, for example "Showing 50 of 134". **Load more** shows the next ones.
+
+4. Choose the time of an entry to open it. The page **Log entry** shows the person, the action, the source, the outcome, what it was done to, and the details of the event, or the route, request id and recorded body of a request.
+
+</Steps>
+
+## Steps: export as CSV
+
+<Steps>
+
+1. On **Logs**, set the filters for the entries you want.
+
+2. Choose **Download CSV**. The browser saves a file named `audit-` followed by the date, with the entries that match the filters, newest first.
+
+</Steps>
+
+The download is itself an entry in the trail (`audit.exported`). One file holds at most <Setting module="core.audit" key="csvMaxRows" /> rows (50 000 by default); narrow the dates and export several files for more. A cell that a spreadsheet would read as a formula starts with `'`, so opening the file runs nothing.
+
+## Steps: change how long the trail is kept
+
+<Steps>
+
+1. Go to **Administration** → **Settings** → **Audit trail**.
+
+2. Change **Keep audit entries for (days)** for events and **Keep the request log for (days)** for requests. Turn the channels **Admin** and **Api** on or off.
+
+3. Choose **Save**.
+
+</Steps>
+
+The next nightly run of the retention job deletes what is now older than the limit. A raised limit keeps entries from then on; entries already deleted do not come back.
+
+## Check that it worked
+
+- A search finds the entries you expect, and an entry's details name the change.
+- The CSV file opens in a spreadsheet with one row per entry, and the trail has an `audit.exported` entry for it.
+- **Administration** → **System** shows the retention numbers under **Retention**.
+
+## Undo or roll back
+
+Reading and exporting change nothing. Retention can be set back, but entries deleted in between are gone; back up the database first if you might need them.
+
+## Related settings
+
+- <Setting module="core.audit" key="retentionDays" /> and <Setting module="core.audit" key="apiRetentionDays" />: how long entries are kept.
+- <Setting module="core.audit" key="channels" />: which entries beyond the critical ones are recorded.
+- <Setting module="core.audit" key="csvMaxRows" />: the size of one export.
+
+{/*source: scorpion@v0.19.0 modules/core-audit/README.md ("Routes": filters method, user, endpoint (route-template prefix), action, outcome, source, from, to; the export streams the same filters, X-Row-Cap, audit.exported; ADR-0024 formula guard; "Pages": /admin/logs with Load more, /admin/logs/:id; "Jobs": retention) and modules/core-audit/ui/messages.ts (admin.logs.*)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the filters and columns of Logs, "Showing 50 of 132", the filter action=settings.changed@1 in the address ("Showing 13 of 13"), Log entry of settings.changed@1 with its Details, Download CSV saved audit-2026-12-03.csv and added audit.exported, the Audit trail settings form*/}
