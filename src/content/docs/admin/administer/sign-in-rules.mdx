@@ -1,0 +1,64 @@
+---
+title: Change the sign-in rules
+description: Change the session lifetimes, the breach check of new passwords and the throttle on failed sign-ins in the settings of accounts and sign-in.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Adapt the protection of password accounts to the rules of your organisation: how long sessions last, whether new passwords are checked against known breaches, and how the instance slows down repeated failed sign-ins. [Passwords, sign-in throttling and sessions](/admin/administer/sign-in-protection/) explains what each rule does.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />.
+- Know the values your organisation requires. The [settings](/admin/reference/settings/) reference lists the defaults and the allowed range of each value.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings** and choose **Accounts and sign-in**. The page shows the version of the stored settings, for example "core.identity · Version 3".
+
+2. Change the values in the group you need:
+   - **Sessions**: **Inactivity days**, **Absolute days** and **Recent auth seconds**.
+   - **Check new passwords against known breaches**: clear it for an instance that may not call out to the internet.
+   - **Throttle on failed sign-ins**: **Free attempts per account**, **Base delay seconds**, **Max delay seconds**, **Forget after seconds**, **Audit window seconds** and **Audit max unknown names**.
+
+3. Choose **Save**. The page confirms "The settings were saved." and shows the next version.
+
+</Steps>
+
+The form refuses a value outside its range and names the field, and nothing is saved. For example, **Absolute days** below **Inactivity days** gives "The changes were not saved. Please correct the following:" and "Sessions: absoluteDays must not be less than inactivityDays".
+
+{/*Left out on purpose (decided 2026-12-03, K3 S3): the form's field Free attempts (loginThrottle.freeAttempts) has no effect in v0.19.0 because the server never knows the client address (docs/backlog.md, "Found in K3"). Add it when Scorpion fixes the defect.*/}
+
+## Check that it worked
+
+- The page shows the new values and a higher version.
+- The new rules apply within 5 seconds, without a restart. New session lifetimes apply to sessions that start afterwards; to apply them to everybody at once, [end every session](/admin/administer/end-sessions/).
+
+## Undo or roll back
+
+Set the old values again and save. The audit trail records each change of the settings, so you can look up what they were. The defaults are in the [settings](/admin/reference/settings/) reference.
+
+## Related settings
+
+- <Setting module="core.identity" key="sessions" />: the session lifetimes and the recent-authentication window.
+- <Setting module="core.identity" key="passwordBreachCheck" />: the breach check of new passwords.
+- <Setting module="core.identity" key="loginThrottle" />: the throttle on failed sign-ins and how failures are counted for the audit trail.
+- <Setting module="core.identity" key="mailBudgets" />: how many reset and confirmation mails one address or one person can be sent.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md (settings: ranges, sessions.* apply to sessions created afterwards) and modules/core-settings/README.md (PUT /settings/{module} with the version that was read; a change takes effect within 5 seconds; audited)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/admin/messages.ts (admin.settings.module.core.identity, admin.settings.version, admin.settings.saved) and CHANGELOG.md 0.7.0 1bed4c3 (settings saved with the version that was read)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the groups and field labels of Accounts and sign-in, the refusals "Sessions: absoluteDays must not be less than inactivityDays" and "Sessions › Inactivity days: Too small: expected number to be >=1", "The settings were saved."*/}
