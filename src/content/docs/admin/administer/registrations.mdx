@@ -1,0 +1,70 @@
+---
+title: Approve or reject registrations
+description: Decide on the accounts that wait for approval, and choose the role an approved account gets.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Let a person who registered use the instance, or turn the registration down. A new account waits for approval: it cannot sign in until an administrator approves it, and the approval gives it a role.
+
+Accounts wait for approval whether the person registered with a password or signed in with an OIDC provider for the first time. The setting <Setting module="core.identity" key="approvalPolicy" /> decides this, and `v0.19.0` has one policy, `manual`: every new account waits.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.identity.user.list-pending" />, <Permission id="core.identity.user.approve" />, <Permission id="core.identity.user.reject" /> and <Permission id="core.authz.role.assign" />. Without the last one you cannot approve, because an approval gives a role.
+- You cannot decide on your own registration.
+- Know which role the person needs. [Roles and permissions](/admin/administer/roles-and-permissions/) describes Admin, Reviewer and User.
+
+## Steps
+
+<Steps>
+
+1. Find out that someone is waiting. When a person registers, everybody who holds the role Admin gets a mail **Registration request from** followed by the user name, and an item in their inbox. The dashboard card **Registrations waiting for approval** shows how many accounts wait.
+
+2. Open the list. Follow the link in the mail, choose **Review the registrations** on the dashboard card, or go to **Administration** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address and the time of the request, oldest first.
+
+3. Choose the role under **Role given on approval**. Every account you approve on this page gets this role, and only this role. Choose **User** for an ordinary account.
+
+   Do not approve with **Reviewer** alone. Reviewer does not include the permissions of User, so a person who holds only Reviewer cannot use their own account: the application treats them as signed out. Approve with **User**, then give Reviewer on the person's account page, as [Give roles and change their permissions](/admin/administer/manage-roles/) describes.
+
+4. Choose **Approve** in the row of the account. The page confirms the approval, the account is active, and the person gets a mail that their account was approved, with a link to sign in.
+
+5. To turn a registration down, choose **Reject** in its row. The dialog **Reject this account?** says that the person is told and cannot register again with that name for a while. Choose **Reject** to confirm. The page confirms the rejection, and the person gets a mail that the registration was not approved.
+
+</Steps>
+
+If another administrator decided on the account first, the page says "This account is no longer waiting. The list has been refreshed."
+
+## Check that it worked
+
+- **Pending approvals** no longer lists the account. When nobody is left it says "Nobody is waiting for approval."
+- Under **Administration** → **Users**, the account has the status **Active**. A rejected account appears only when you set **Status** to **Rejected**.
+- An approved person can sign in. Before the approval, the sign-in page told them "Your account is waiting for approval".
+
+## Undo or roll back
+
+An approval cannot be taken back as such. To limit what an approved person can do, change their roles on their account page; to stop them from signing in, deactivate the account there. `v0.19.0` cannot reactivate a deactivated account.
+
+A rejection cannot be undone. The rejected account keeps its user name and email address until the hourly cleanup removes it, <Setting module="core.identity" key="retention.purgeAfterDays" /> days after the rejection (30 by default). Until then, a new registration with that user name is refused with "This username is already taken.", and one with that address creates no account. Afterwards the person can register again.
+
+## Related settings
+
+- <Setting module="core.identity" key="approvalPolicy" />: how a new account becomes active.
+- <Setting module="core.identity" key="retention.purgeAfterDays" />: how long a rejected account keeps its user name and address.
+- <Permission id="core.identity.user.list-pending" />, <Permission id="core.identity.user.approve" /> and <Permission id="core.identity.user.reject" />, on the [permissions](/admin/reference/permissions/) page.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md (routes approve and reject: one role, default user, 403 own account or without core.authz.role.assign; "Registering without revealing": the registration request goes to every holder of the Admin role; "Approval policies": manual returns pending for everyone; "OIDC sign-in": a first sign-in creates a pending account; settings retention.purgeAfterDays; route deactivate: no reactivation)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/admin/messages.ts (admin.pending.*, admin.users.status.*, nav.admin.pending) and ui/messages.ts (pending-approval page)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: two registrations, the mails "Registration request from kb-applicant-a" with the link to /admin/users/pending, the dashboard card, approve with Reviewer ("kb-applicant-a was approved.", mail "Your account on Scorpion was approved"), reject with its dialog ("kb-applicant-b was rejected.", mail "Your registration on Scorpion was not approved"), the Rejected filter, a new registration with the rejected name (409 "This username is already taken."), and an account with only Reviewer shown as signed out*/}

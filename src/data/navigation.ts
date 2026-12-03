@@ -30,6 +30,7 @@ export const adminPages = {
   ] as string[],
   administer: [
     'admin/administer/roles-and-permissions',
+    'admin/administer/registrations',
   ] as string[],
   reference: [
     'admin/reference/environment',
