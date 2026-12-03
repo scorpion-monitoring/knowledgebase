@@ -98,6 +98,14 @@ Every page is checked against a running v0.19.0 instance, started as in S2 or wi
 - **Checked live** on `0.19.0-full` in the Compose project `kb-k3-user` (web on 3320 with host networking, Mailpit on 8335), seeded with `seed --demo`, driven with Playwright. J02 used Scorpion's own stub provider (`packages/testing/src/oidc-provider.ts`, copied with a fixed port, run from the same image as `kb-k3-user-oidc` on 3329), which has no sign-in page: the journey describes the provider's side only in general terms.
 - **Found while previewing:** the profile matrix made `start/profiles` and the routers scroll sideways at 375 px; fixed in `kb.css`.
 
+**Decided in S4** (pull request 2, `feature/k3-user-how-to`, 2026-12-03):
+
+- **Seven user how-tos** in `user/how-to/`, in this order in `userHowTo`: connect a sign-in provider (`since: v0.7.0`, the mailed link `<Since v0.6.0>`), see and end your sessions, read your inbox, choose which messages reach you, change the theme and the language (all `since: v0.7.0`), arrange your dashboard (`since: v0.13.0`, export and import `<Since v0.18.0>`) and find out what your instance runs (`since: v0.14.0`, a short page that links to `start/which-modules`). `user/index` introduces the guide and links the journeys and how-tos in three groups; J02 and J03 link to the new pages.
+- **No profile how-to:** display name, text and picture stay in J03 (asked and decided: J03 is the home).
+- **Linked identities:** the page describes connecting from the profile and through the mailed link after a provider sign-in with an existing address. v0.19.0 has no list of connected providers and no disconnect; the page leaves them out (decided: leave the limits out, no Scorpion issue; backlog).
+- **Notification settings:** five categories show their key as the heading and `onboarding` appears without a sender; the page describes the boxes by their sentence and leaves `onboarding` out (decided: describe, no Scorpion issue; backlog).
+- **Checked live** on the same `kb-k3-user` stack, with `recentAuthSeconds` lowered to 30 to see the identity check: connecting a provider both ways (stub provider "Example University"), ending one session, **Sign out here** and **Sign out everywhere** across three browsers, the bell and the inbox (mark read, delete, mark all read), notification switches kept after a reload, theme and language, the dashboard's edit mode, add, move, resize, keyboard drag, remove, reset, export and import, and the About page as a User. Every page was previewed in light and dark at 1280 and 375 px with no sideways scroll.
+
 ### S5: developer guide, core topics
 
 **Goal:** a module author can protect, configure and present a module. Pages under `developer/` (explanations and how-tos), every code block a tested sample (ADR-0007):
