@@ -1,0 +1,61 @@
+---
+title: Check job runs and the event outbox
+description: See whether the background jobs run and succeed, and put a dead event delivery back in the queue, on the System screen.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Check that the instance's background work happens: the scheduled jobs (sending mail, cleaning up, retention) and the delivery of events between modules. Do it after an upgrade, after moving jobs to a [separate worker](/admin/operate/worker/), or when something that should happen by itself does not.
+
+## Before you start
+
+You need the role Admin, or a role with <Permission id="core.audit.system.read" /> to open the screen and <Permission id="core.audit.system.manage" /> to requeue a delivery.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **System**.
+
+2. Look at **Job runs**: the latest runs of the scheduled jobs, newest first, with **Job**, **Started**, **Status**, **Duration** and **Result**. The result holds the counts a job returned, such as how many rows a retention job deleted, or the reason it failed. On a running instance, `core.notifications.deliver` runs every minute and `core.identity.login-failures` every five minutes; the [jobs](/developer/reference/jobs/) reference lists every job with its schedule.
+
+3. Look at **Event outbox**. **Waiting** counts events that are not delivered yet, **Oldest waiting** says how long the oldest one has waited, and **Dead** counts deliveries that ran out of attempts. A dead delivery stays until somebody puts it back in the queue; the event it carries waits with it.
+
+4. If **Dead deliveries** lists a delivery, find the cause first: its **Last error** and the [logs](/admin/operate/logs/) of the time in **Gave up**. When the cause is fixed, choose **Requeue** in its row and confirm in the dialog **Requeue this delivery?**. The page says that the delivery of the event is queued again.
+
+5. **Retention** shows how long the audit entries, the request log, delivered events and finished job runs are kept. **Change in the settings** opens the settings of the audit trail.
+
+</Steps>
+
+## Check that it worked
+
+- Every job you expect appears in **Job runs** with the status **Succeeded**, and its next run follows its schedule. No run at all means no process runs the jobs: check the [worker](/admin/operate/worker/).
+- **Waiting** goes back to 0 and **Oldest waiting** stays at a few seconds.
+- A requeued delivery disappears from **Dead deliveries**, and the trail records it.
+
+## Undo or roll back
+
+Nothing to undo: the screen only reads, and a requeue delivers an event once more.
+
+## Related settings
+
+- <Setting module="core.audit" key="outboxRetentionDays" />: how long delivered events are kept (14 days).
+- <Setting module="core.audit" key="jobRunRetentionDays" />: how long finished job runs are kept (90 days).
+
+The nightly jobs `core.audit.system.outbox-retention` and `core.audit.system.job-run-retention` delete what is older. An event with a waiting or dead delivery is never deleted.
+
+{/*source: scorpion@v0.19.0 modules/core-audit/README.md ("Pages": /admin/system with the outbox counts, dead deliveries with requeue, retention numbers and job runs; "Routes": GET /system/job-runs, GET /system/outbox, POST /system/outbox/deliveries/{id}/requeue, 409 not dead, audited as system.outbox.requeued; "Jobs": outbox and job-run retention never delete a pending, dead or running one; "Operating notes": the outbox keeps an event with a dead delivery until it is requeued) and modules/core-audit/ui/messages.ts*/}
+
+{/*source: generated jobs.json (core.notifications.deliver every minute, core.identity.login-failures every five minutes)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the System screen with Event outbox (Waiting 0, Dead 0, Oldest waiting 0 seconds, "No dead delivery."), Retention (365, 90, 14, 90 days) and Job runs (core.notifications.deliver and core.identity.login-failures, Succeeded) with pages. No dead event delivery occurred; the Requeue labels are from modules/core-audit/ui/messages.ts (admin.system.requeue*)*/}
