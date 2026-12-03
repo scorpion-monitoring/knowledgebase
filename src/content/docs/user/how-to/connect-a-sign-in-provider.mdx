@@ -1,0 +1,80 @@
+---
+title: Connect a sign-in provider to your account
+description: Sign in with your institution's account as well as your password, by connecting the provider from your profile or from a mailed link.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal
+
+Connect an identity provider, such as your home institution, to the account you already have, so that you can sign in with it through <Term id="single-sign-on" />. Your account, its roles and its data stay as they are; you gain a second way to sign in.
+
+## Before you start
+
+- An active account, and a provider that the instance lists: the profile section **Sign-in providers** has a button **Connect** followed by the provider's name. If it says "No sign-in provider is set up on this instance.", there is nothing to connect.
+- Connecting needs a recent sign-in. If you signed in more than a few minutes ago, the instance asks you to confirm your identity first: with your password, or, for an account without a password, by signing in at a provider the account already has.
+- If you have no account yet, do not connect anything: [sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) creates one.
+
+## Steps: connect from your profile
+
+<Steps>
+
+1. Open **Profile** under **Account** in the navigation, and find the section **Sign-in providers**.
+
+2. Choose **Connect** followed by the name of the provider, for example **Connect Example University**.
+
+3. If the dialog **Confirm your identity** appears ("This change needs a recent sign-in."), enter your password and choose **Confirm**.
+
+4. Your browser goes to the provider. Sign in there with the account you want to connect. The provider sends you back to the start page of the instance, and the provider is connected.
+
+</Steps>
+
+## Steps: connect from the mailed link
+
+<Since version="v0.6.0" /> If you choose the button of a provider on the sign-in page, and the address the provider gives belongs to an account you already have, the instance connects nothing and signs nobody in. The sign-in page says "If an account already uses the address your provider gave us, its owner has been sent a message with a link. Nobody was signed in." Your account's address gets a mail **Link** followed by the provider's name **to your Scorpion account?** (with the instance's name).
+
+<Steps>
+
+1. Open the link in the mail within 10 minutes. It works once.
+
+2. If you are not signed in, the sign-in page opens. Sign in to your existing account, with your password.
+
+3. The page **Connect a sign-in provider** says what confirming does. Choose **Connect the provider**.
+
+4. The page says that the provider is connected to your account and that you can use it to sign in.
+
+</Steps>
+
+If you did not try to sign in with a provider, ignore the mail: nothing changes until the link is opened by someone signed in to your account.
+
+## Check that it worked
+
+Sign out, choose the provider's button on the sign-in page, and sign in at the provider. You arrive on the start page signed in as your existing account.
+
+## If something goes wrong
+
+- **"This sign-in is already linked to an account."** That account at the provider is already connected, to your account or to another one. An account can have each provider once.
+- **"This link is not valid, was already used, or has expired."** More than 10 minutes passed, or the link was used. Choose the provider's button on the sign-in page again for a new mail.
+- **"The provider could not be reached. Try again later."** The instance could not reach the provider. Try again later.
+- **No mail arrived after the sign-in page said so.** The instance sends at most a few such mails an hour to one address, and none to an account that cannot sign in. Wait and try again later.
+
+## Related
+
+- [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/): a new account from a first sign-in at a provider.
+- [Choose how people sign in](/admin/administer/sign-in-methods/): how an administrator adds a provider.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": linking from the profile needs a session and a recent authentication, an identity that belongs to anyone or a provider the user already has is a 409; "Linking a provider by mail confirmation": nothing linked, /login?notice=check-mail, the mail to the account's own address, 10 minutes, single use, a session of that account, a recent authentication, the address's mail budget of 3 an hour, nothing sent for a rejected or deleted account; an account without a password confirms at a provider it already has)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (profile.providers.*, link.*, login.notice.checkMail, login.oidcError.already-linked) and CHANGELOG.md 0.6.0 c1ec3e4 (no automatic linking; the mail confirmation) and 0.7.0 73fe752 (connect a provider from the profile and from a mailed link)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03 with Scorpion's stub provider listed as "Example University": a provider sign-in with kb-ana's address (/login?notice=check-mail, the mail Link Example University to your Scorpion account?), the link opened while signed out (sign-in page, then Connect a sign-in provider, Connect the provider, "Example University is connected to your account. You can use it to sign in."), then a provider sign-in as kb-ana; Connect Example University on demo-user's profile 40 s after signing in with recentAuthSeconds at 30 (Confirm your identity, then the provider, then the start page), and a second attempt ending in /login?error=already-linked*/}
+
+{/*Left out (decided 2026-12-03, K3 S4): v0.19.0 shows no list of the connected providers on the profile and has no way to disconnect one.*/}
