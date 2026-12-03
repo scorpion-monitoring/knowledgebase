@@ -87,6 +87,7 @@ export const developerPages = {
     'developer/module-authoring/events',
     'developer/module-authoring/jobs',
     'developer/module-authoring/registries',
+    'developer/module-authoring/permissions',
     'developer/module-authoring/generate-a-profile',
   ] as string[],
   api: [] as string[],

@@ -1,0 +1,401 @@
+---
+title: Protect a module with permissions and a resource policy
+description: Declare a Scorpion module's permissions, give them to roles, and let the owner of one resource act on it through a resource policy.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Decide who may do what in your module. Most actions need a <Term id="permission" /> that a <Term id="role" /> grants everywhere: every User may create a board. Some belong to people inside one resource: the owner of a board may rename that board and no other. For those, the permission is **scoped**, and a **resource policy** that your module contributes to `core.authz` answers for one resource at a time.
+
+[Deny by default](/developer/architecture/deny-by-default/) explains why every route declares a permission and why the service checks again. This page shows how to build both checks.
+
+## How it works
+
+- **Declare** permissions in the manifest: `permissions: { '<id>': { description, scope?, impliedBy? } }`. An id starts with your module id. A permission with a `scope` is checked against a resource whose `type` equals the scope.
+- **Grant** a plain permission to a seeded role with an entry of the registry `authz.defaultRole`. Admin holds every permission that a loaded module declares and needs no entry.
+- **Check** in the service with the public service of `core.authz`: `ctx.deps['core.authz'].require(actor, permission, resource?)` resolves, or throws `Unauthorized` (401) for an anonymous caller and `Forbidden` (403) otherwise. `can(…)` gives the same answer as a boolean.
+- **Answer for one resource** with an entry of the registry `authz.resourcePolicy`: `{ resourceType, allows({ actor, permission, resource }) }`. Your module must depend on `core.authz` to contribute to either registry.
+
+`core.authz` decides in this order:
+
+1. An anonymous caller is refused (401). A permission that no loaded module declares is refused (403).
+2. A caller who decides on their own request is refused: when the resource has `approval: true` and `requestedBy` is the caller. This holds for Admin too.
+3. A caller with an <Term id="personal-access-token" /> passes only for a permission that the token's scopes name.
+4. A caller whose roles hold the permission passes.
+5. Only then, and only when the check names a resource of the permission's scope, each policy for that resource type is asked. The first that answers yes lets the caller through.
+
+A policy can only add access. It never undoes step 2, and it never sees a check without a resource.
+
+## Example
+
+`howto.boards` keeps boards with an owner. Every User may create a board; only its owner, or an Admin, may rename it.
+
+```json title="modules/howto-boards/package.json" sample="howto-permissions"
+{
+  "name": "@scorpion/howto-boards",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+The public interface takes the caller in every method, because the service decides:
+
+```ts title="modules/howto-boards/public.ts" sample="howto-permissions"
+import type { Actor } from '@scorpion/contracts';
+
+export interface Board {
+  id: string;
+  title: string;
+  ownerId: string;
+}
+
+export interface BoardsService {
+  /** Needs `howto.boards.board.write`. The caller becomes the owner. */
+  create(actor: Actor, title: string): Promise<Board>;
+  /** Needs `howto.boards.board.edit` on this board: Admin, or the owner through the resource policy. */
+  rename(actor: Actor, id: string, title: string): Promise<Board>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.boards': BoardsService;
+  }
+}
+```
+
+The table stores the owner's user id. `core.authz` has no user table, so there is no foreign key:
+
+```ts title="modules/howto-boards/db/schema.ts" sample="howto-permissions"
+import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const board = pgTable('howto_boards_board', {
+  id: uuid().primaryKey(),
+  title: text().notNull(),
+  // The user id of the owner. No foreign key: core.authz and core.identity own users.
+  ownerId: uuid().notNull(),
+});
+```
+
+The manifest declares the two permissions and the policy. Both routes name the plain permission `howto.boards.board.write`, which every User holds; `rename` then checks the scoped `howto.boards.board.edit` with the board:
+
+```ts title="modules/howto-boards/module.ts" sample="howto-permissions" wrap
+import {
+  createRoute,
+  NotFound,
+  z,
+  type AppEnv,
+  type RouteHandler,
+  type UserActor,
+} from '@scorpion/contracts';
+import type { Resource } from '@scorpion/core-authz/public';
+import { defineModule, ids, type ModuleContext } from '@scorpion/kernel';
+import { eq } from 'drizzle-orm';
+import { board } from './db/schema.ts';
+import type { BoardsService } from './public.ts';
+
+const WRITE = 'howto.boards.board.write';
+const EDIT = 'howto.boards.board.edit';
+const RESOURCE_TYPE = 'howto-board';
+
+const boardSchema = z.object({ id: z.string(), title: z.string(), ownerId: z.string() });
+const titleBody = {
+  required: true,
+  content: {
+    'application/json': { schema: z.strictObject({ title: z.string().min(1).max(100) }) },
+  },
+};
+
+const createBoard = createRoute({
+  method: 'post',
+  path: '/howto/boards',
+  permission: WRITE,
+  request: { body: titleBody },
+  responses: {
+    201: {
+      description: 'The new board.',
+      content: { 'application/json': { schema: boardSchema } },
+    },
+  },
+});
+
+// A delegated route: it names the plain permission every User holds. The service is the real check.
+const renameBoard = createRoute({
+  method: 'patch',
+  path: '/howto/boards/{id}',
+  permission: WRITE,
+  request: { params: z.object({ id: z.uuid() }), body: titleBody },
+  responses: {
+    200: {
+      description: 'The renamed board.',
+      content: { 'application/json': { schema: boardSchema } },
+    },
+  },
+});
+
+// The module's context, once the kernel has built the service. The policy reaches the database through it.
+let context: ModuleContext<'core.authz'> | undefined;
+
+async function ownerOf(id: string): Promise<string | undefined> {
+  if (!context) throw new Error('howto.boards: the module is not started');
+  const [row] = await context.db
+    .select({ ownerId: board.ownerId })
+    .from(board)
+    .where(eq(board.id, id));
+  return row?.ownerId;
+}
+
+function createBoardsService(ctx: ModuleContext<'core.authz'>): BoardsService {
+  const authz = ctx.deps['core.authz'];
+  return {
+    async create(actor, title) {
+      await authz.require(actor, WRITE);
+      const owner = actor as UserActor; // require() let only a signed-in person through
+      const [row] = await ctx.db
+        .insert(board)
+        .values({ id: ids.uuidv7(), title, ownerId: owner.userId })
+        .returning();
+      return row!;
+    },
+    async rename(actor, id, title) {
+      // Check first, with the resource: a caller who may not edit this board learns nothing about it.
+      const resource: Resource = { type: RESOURCE_TYPE, id };
+      await authz.require(actor, EDIT, resource);
+      const [row] = await ctx.db.update(board).set({ title }).where(eq(board.id, id)).returning();
+      if (!row) throw new NotFound('There is no such board.');
+      return row;
+    },
+  };
+}
+
+export default defineModule<BoardsService, 'core.authz'>({
+  id: 'howto.boards',
+  version: '0.1.0',
+  permissions: {
+    [WRITE]: { description: 'Create boards, and change your own with an access token' },
+    // Scoped: checked with a board. A token scope of WRITE passes its scope gate too.
+    [EDIT]: { scope: RESOURCE_TYPE, impliedBy: [WRITE], description: 'Rename a board' },
+  },
+  schema: () => import('./db/schema.ts'),
+  migrations: new URL('./migrations', import.meta.url),
+  contributes: {
+    // Every User may create boards. Nobody but Admin holds EDIT through a role.
+    'authz.defaultRole': [{ role: 'user', permissions: [WRITE] }],
+    // The owner of a board holds EDIT on that board, and on no other.
+    'authz.resourcePolicy': [
+      {
+        resourceType: RESOURCE_TYPE,
+        allows: async (request: { actor: UserActor; permission: string; resource: Resource }) =>
+          request.permission === EDIT &&
+          request.resource.id !== undefined &&
+          (await ownerOf(request.resource.id)) === request.actor.userId,
+      },
+    ],
+  },
+  services: (ctx) => {
+    context = ctx;
+    return createBoardsService(ctx);
+  },
+  routes: (r) => {
+    const boards = r.service<BoardsService>();
+    r.internal(createBoard, (async (c) => {
+      const { title } = c.req.valid('json');
+      return c.json(await boards.create(c.get('actor'), title), 201);
+    }) satisfies RouteHandler<typeof createBoard, AppEnv>);
+    r.internal(renameBoard, (async (c) => {
+      const { id } = c.req.valid('param');
+      const { title } = c.req.valid('json');
+      return c.json(await boards.rename(c.get('actor'), id, title), 200);
+    }) satisfies RouteHandler<typeof renameBoard, AppEnv>);
+  },
+});
+```
+
+- `howto.boards.board.edit` has `scope: 'howto-board'`. The policy answers for resources of that type and for that one permission; it says no to anything else.
+- The policy reads the database on every call, so a change of owner applies at the next check. It reaches the database through the context that `services` stores, as the job handler of [the tutorial](/developer/module-authoring/build-a-module/) reaches its service.
+- `rename` checks before it looks the board up. A User who names a board they may not edit gets 403 whether the board exists or not; only a caller who passed the check can see a 404.
+
+The test starts the real `core.authz`, gives people roles with `makeRoleAssignment` of `@scorpion/testing`, and checks each way in and each refusal:
+
+```ts title="modules/howto-boards/module.test.ts" sample="howto-permissions" wrap
+import { Forbidden, NotFound, type UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import type { AuthzService } from '@scorpion/core-authz/public';
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { makeRoleAssignment, startPostgres } from '@scorpion/testing';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import boards from './module.ts';
+import boardsPackage from './package.json' with { type: 'json' };
+import type { BoardsService } from './public.ts';
+
+const database = await startPostgres();
+let kernel: Kernel;
+let service: BoardsService;
+let authzService: AuthzService;
+
+// A person signed in with a session. core.authz ignores `roles` and reads the person's roles itself.
+async function person(role: 'user' | 'admin'): Promise<UserActor> {
+  const userId = randomUUID();
+  await makeRoleAssignment(kernel.pool, { id: userId }, role);
+  return { kind: 'user', userId, username: role, roles: [], via: 'session' };
+}
+// The same person calling with an access token that holds only these scopes.
+const withToken = (actor: UserActor, scopes: string[]): UserActor => ({
+  ...actor,
+  via: 'token',
+  scopes,
+});
+
+beforeAll(async () => {
+  kernel = createKernel({
+    profile: { name: 'howto', modules: ['core.authz', 'howto.boards'] },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      { manifest: boards, packageJson: boardsPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  service = kernel.services.get('howto.boards') as BoardsService;
+  authzService = kernel.services.get('core.authz') as AuthzService;
+});
+afterAll(async () => {
+  await kernel.stop();
+  await database.stop();
+});
+
+describe('howto.boards', () => {
+  it('gives both routes the plain permission, so the service decides on the board', () => {
+    const own = kernel.routes.filter((r) => r.module === 'howto.boards');
+    expect(own.map((r) => `${r.route.method} ${r.route.path} ${r.route.permission}`)).toEqual([
+      'post /howto/boards howto.boards.board.write',
+      'patch /howto/boards/{id} howto.boards.board.write',
+    ]);
+  });
+
+  it('lets the owner rename their board through the policy, and nobody else', async () => {
+    const owner = await person('user');
+    const other = await person('user');
+    const created = await service.create(owner, 'Draft');
+
+    expect((await service.rename(owner, created.id, 'Plan')).title).toBe('Plan');
+    await expect(service.rename(other, created.id, 'Mine now')).rejects.toThrow(Forbidden);
+  });
+
+  it('lets Admin rename any board, because Admin holds the permission through its role', async () => {
+    const owner = await person('user');
+    const admin = await person('admin');
+    const created = await service.create(owner, 'Draft');
+
+    expect((await service.rename(admin, created.id, 'Checked')).title).toBe('Checked');
+  });
+
+  it('answers 403, not 404, to a User who names a board that does not exist', async () => {
+    const user = await person('user');
+    const admin = await person('admin');
+    const missing = randomUUID();
+
+    await expect(service.rename(user, missing, 'x')).rejects.toThrow(Forbidden);
+    await expect(service.rename(admin, missing, 'x')).rejects.toThrow(NotFound);
+  });
+
+  it('asks the policy only when the check names a board', async () => {
+    const owner = await person('user');
+    const created = await service.create(owner, 'Draft');
+    const edit = 'howto.boards.board.edit';
+
+    expect(await authzService.can(owner, edit)).toBe(false);
+    expect(await authzService.can(owner, edit, { type: 'howto-board', id: created.id })).toBe(true);
+  });
+
+  it('lets a token with the write scope rename its owner’s board, through impliedBy', async () => {
+    const owner = await person('user');
+    const created = await service.create(owner, 'Draft');
+
+    const writer = withToken(owner, ['howto.boards.board.write']);
+    expect((await service.rename(writer, created.id, 'By token')).title).toBe('By token');
+
+    const reader = withToken(owner, ['core.authz.account.read']);
+    await expect(service.rename(reader, created.id, 'x')).rejects.toThrow(Forbidden);
+  });
+});
+```
+
+Install, generate the migration of the table, and run the test:
+
+```sh sample="howto-permissions" wrap
+pnpm install
+pnpm db:generate --filter @scorpion/howto-boards --name boards
+pnpm test --filter @scorpion/howto-boards
+```
+
+```text wrap
+ ✓ |@scorpion/howto-boards| module.test.ts (6 tests)
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+```
+
+## Tokens and implied scopes <Since version="v0.15.0" />
+
+A token passes only for what its scopes name **and** its owner holds. A token form offers the permissions its owner holds through roles, so it never offers a scoped permission such as `howto.boards.board.edit`, which the owner holds only through the policy. `impliedBy: [WRITE]` closes that gap: a token whose scopes name `howto.boards.board.write` passes the scope check of `howto.boards.board.edit` too. Nothing else changes. The owner must still hold `edit` on that board, through a role or the policy, so a token never does more than its owner. The last test shows both cases.
+
+The kernel refuses an `impliedBy` that names a permission of another module, the permission itself, or a permission that is implied in turn. `registry.services` uses the same pattern for the changes of a service.
+
+## Rules and pitfalls
+
+- **A route that names a scoped permission refuses the owner.** The pipeline checks the route's permission without a resource, so it never asks the policy. Give the route a plain permission and check the scoped one in the service ([ADR-0034](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0034-scoped-permissions-at-the-route-and-delegation.md), design A).
+- **A delegated route without the service check is a defect.** The route lets every User through; only the service stands between them and the board. Test the refusal, as the example does.
+- **Admin is not a policy case.** To tell an Admin from an owner, call `can(actor, permission)` without a resource: it never asks a policy.
+- **Pass `approval: true` and `requestedBy`** in the resource when your service decides on someone's request (a membership, a registration). `core.authz` then refuses the requester, Admin included, before any role or policy.
+- **A policy that throws is an error, never a grant.** Return `false` for what it does not know.
+- **Role changes reach other server processes within 5 seconds.** `core.authz` caches each person's permissions for that long. A policy reads your own data and has no such delay.
+- **Default grants are applied once.** An administrator who takes `howto.boards.board.write` from User keeps it taken at the next start; a permission you add in a later release still reaches existing instances. The administrator's side is [Roles and permissions](/admin/administer/roles-and-permissions/).
+- **Tests that import another module's manifest**, as this one imports `core.authz`, need an entry in `manifestImporters` to pass Scorpion's linter ([Build your first module](/developer/module-authoring/build-a-module/#next-steps)).
+- Scorpion's ADRs and `architecture.md` write the service check as `ctx.authz.require`. In the code it is the public service of `core.authz`, `ctx.deps['core.authz'].require`, which your module reaches because it depends on `core.authz`.
+
+The permissions of the core modules, with who holds them, are in the [permissions reference](/admin/reference/permissions/); for example, the token form lists what <Permission id="core.authz.account.read" /> returns.
+
+## Reference links
+
+- `core.authz` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-authz/README.md#how-a-decision-is-made): "How a decision is made", "Registries", "Built-in protections".
+- [ADR-0014](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0014-authorisation-model-and-dependency-direction.md): the authorisation model. [ADR-0034](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0034-scoped-permissions-at-the-route-and-delegation.md): scoped permissions at the route, and the first delegated role.
+- Kernel [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#the-manifest), "The manifest" (`permissions`).
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md ("Registries", "How a decision is made" steps 2 to 5, "Built-in protections", "The cache and its bound") and modules/core-authz/service/registries.ts (Resource, ResourcePolicyRequest, resourcePolicyEntrySchema)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-authz/service/authz.ts (decide: unauthenticated, undeclared, approval, withinScopes, grants, then policies of resource.type for a permission whose scope equals it)*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/src/manifest.ts (scope, impliedBy) and packages/kernel/src/composition.ts (the refusals of impliedBy) and modules/registry-services/module.ts (impliedBy on edit and edit-identity); CHANGELOG.md 0.15.0 (676da76, impliedBy) and 0.4.0 (d0475ff, core.authz)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0034 (design A, the service is the authorisation, Admin told apart with can() without a resource, 403 before the lookup)*/}
+
+{/*source: ran in a v0.19.0 worktree on 2026-12-03: the howto-permissions group, 6 tests passed; ESLint reported the manifest imports of module.test.ts until manifestImporters lists the file*/}
