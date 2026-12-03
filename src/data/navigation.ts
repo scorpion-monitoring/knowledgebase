@@ -22,6 +22,7 @@ export const adminPages = {
     'admin/operate/reverse-proxy',
     'admin/operate/first-administrator',
     'admin/operate/worker',
+    'admin/operate/health-and-metrics',
   ] as string[],
   administer: [] as string[],
   reference: [
