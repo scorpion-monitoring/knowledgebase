@@ -1,0 +1,243 @@
+---
+title: Give a module settings
+description: Declare a Scorpion module's settings as a Zod schema, label them for the administrator's form, and read them with ctx.settings.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import EnvVar from '@components/EnvVar.astro';
+import Permission from '@components/Permission.astro';
+import Since from '@components/Since.astro';
+
+## Goal or concept
+
+Let an administrator change how your module behaves without a new release or a restart: whether it sends reminders, how many days ahead. Such a value is a **setting**. Your module declares the settings it has as a Zod schema with a default for each key, `core.settings` stores what an administrator saves, and your module reads the result, validated and with its defaults, through `ctx.settings.get()`.
+
+[Use the module context](/developer/module-authoring/use-ctx/) shows `ctx.settings` in a profile without `core.settings`, where `get()` gives the defaults. This page adds the stored values, the form and the refusals.
+
+## How it works
+
+- **Declare** the schema in the manifest's `settings` and pass its output type as the fourth type argument of `defineModule`, so `get()` is typed.
+- **Read** with `await ctx.settings.get()` where you need the values. The kernel parses the stored JSON with your schema on every call: keys that were never saved get their defaults, and a stored key the schema no longer accepts falls back to its default, with a warning in the log that names the key but not the value.
+- **The form.** Under **Settings**, an administrator gets a form drawn from your schema's JSON Schema. It reads only Zod's `.meta({ title, description, group, order, widget })`: `title` is the label, `description` the hint below it, `group` a fieldset. A schema needs nothing else to get a form.
+- **Writes are checked** with your schema: a value it refuses is answered with 422 that names the field (`values.daysBefore`), and nothing is stored. Each save names the version it read; a stale version is answered with 409.
+- **Changes arrive within 5 seconds.** `core.settings` caches each module's stored settings for that long. The process that saved sees the change at once; other server processes see it when their cache entry expires.
+
+Your module does not need `core.settings` as a dependency to have settings: the kernel reads them through the registry `kernel.settingsStore`, which `core.settings` fills. Without it in the profile, `get()` gives the defaults.
+
+## Example
+
+`howto.reminders` computes when to remind people of a deadline, from two settings.
+
+```json title="modules/howto-reminders/package.json" sample="howto-settings"
+{
+  "name": "@scorpion/howto-reminders",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+`core.authz` and `core.settings` are development dependencies only: the module needs them in its test, not at run time.
+
+```ts title="modules/howto-reminders/public.ts" sample="howto-settings"
+export interface RemindersService {
+  /** When to remind people of `deadline`, or `null` when reminders are turned off. */
+  reminderDate(deadline: Date): Promise<Date | null>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.reminders': RemindersService;
+  }
+}
+```
+
+```ts title="modules/howto-reminders/module.ts" sample="howto-settings" wrap
+import { defineModule } from '@scorpion/kernel';
+import { z } from 'zod';
+import type { RemindersService } from './public.ts';
+
+// The settings of the module: every key has a default, so the module works before anyone saves anything.
+// `.meta()` labels the fields of the form an administrator sees under Settings.
+export const settings = z.strictObject({
+  enabled: z.boolean().default(true).meta({
+    title: 'Send reminders',
+    description: 'Turn the reminders of this module on or off.',
+  }),
+  daysBefore: z.number().int().min(1).max(30).default(7).meta({
+    title: 'Days before the deadline',
+    description: 'How many days before a deadline the reminder goes out.',
+    group: 'Timing',
+  }),
+});
+
+const DAY_MS = 86_400_000;
+
+// The fourth type argument types `ctx.settings.get()`.
+export default defineModule<RemindersService, never, never, z.output<typeof settings>>({
+  id: 'howto.reminders',
+  version: '0.1.0',
+  settings,
+  services: (ctx) => ({
+    async reminderDate(deadline) {
+      // Read the settings when they are needed, never once at start: an administrator may change them at any time.
+      const { enabled, daysBefore } = await ctx.settings.get();
+      return enabled ? new Date(deadline.getTime() - daysBefore * DAY_MS) : null;
+    },
+  }),
+});
+```
+
+The test starts `core.authz` and `core.settings` with the module, makes an Admin, and saves settings as that Admin through the same service method the form's route calls. `core.settings` does not start without <EnvVar name="SECRETS_KEY" />, so the test passes it a new random key with `createSettingsModule` and `makeSecretsKey`:
+
+```ts title="modules/howto-reminders/module.test.ts" sample="howto-settings" wrap
+import { Conflict, Invalid, type UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import { createSettingsModule, type SettingsInternalsBundle } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { makeRoleAssignment, makeSecretsKey, startPostgres } from '@scorpion/testing';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import reminders from './module.ts';
+import remindersPackage from './package.json' with { type: 'json' };
+import type { RemindersService } from './public.ts';
+
+const database = await startPostgres();
+let kernel: Kernel;
+let service: RemindersService;
+let settings: SettingsInternalsBundle;
+let admin: UserActor;
+
+beforeAll(async () => {
+  kernel = createKernel({
+    profile: { name: 'howto', modules: ['core.authz', 'core.settings', 'howto.reminders'] },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      // core.settings needs SECRETS_KEY. A test gives it a new random key instead of the environment.
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: makeSecretsKey() } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: reminders, packageJson: remindersPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  service = kernel.services.get('howto.reminders') as RemindersService;
+  settings = kernel.services.get('core.settings') as SettingsInternalsBundle;
+  admin = { kind: 'user', userId: randomUUID(), username: 'admin', roles: [], via: 'session' };
+  await makeRoleAssignment(kernel.pool, { id: admin.userId }, 'admin');
+});
+afterAll(async () => {
+  await kernel.stop();
+  await database.stop();
+});
+
+const deadline = new Date('2026-12-31T12:00:00Z');
+
+it('uses the defaults while nothing is stored', async () => {
+  expect(await service.reminderDate(deadline)).toEqual(new Date('2026-12-24T12:00:00Z'));
+});
+
+it('uses what an administrator saved, at the next read', async () => {
+  const { version } = await settings.settings.get(admin, 'howto.reminders');
+  await settings.settings.update(admin, 'howto.reminders', {
+    version,
+    values: { enabled: true, daysBefore: 3 },
+  });
+  expect(await service.reminderDate(deadline)).toEqual(new Date('2026-12-28T12:00:00Z'));
+});
+
+it('refuses a value the schema does not accept, naming the field', async () => {
+  const { version } = await settings.settings.get(admin, 'howto.reminders');
+  const write = settings.settings.update(admin, 'howto.reminders', {
+    version,
+    values: { enabled: true, daysBefore: 90 },
+  });
+  await expect(write).rejects.toThrow(Invalid);
+  await expect(write).rejects.toMatchObject({ errors: [{ path: 'values.daysBefore' }] });
+});
+
+it('refuses a save that names a version someone else has replaced', async () => {
+  const write = settings.settings.update(admin, 'howto.reminders', {
+    version: 0,
+    values: { enabled: false, daysBefore: 3 },
+  });
+  await expect(write).rejects.toThrow(Conflict);
+});
+
+it('describes the fields for the form with the titles from .meta()', async () => {
+  const schema = (await settings.settings.jsonSchema(admin, 'howto.reminders')) as {
+    properties: Record<string, { title?: string; group?: string }>;
+  };
+  expect(schema.properties.daysBefore).toMatchObject({
+    title: 'Days before the deadline',
+    group: 'Timing',
+  });
+});
+```
+
+```sh sample="howto-settings" wrap
+pnpm install
+pnpm test --filter @scorpion/howto-reminders
+```
+
+```text wrap
+ ✓ |@scorpion/howto-reminders| module.test.ts (5 tests)
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+```
+
+## A check that needs another module's data <Since version="v0.19.0" />
+
+A schema sees only your module's values. When a setting must name something another module owns, for example an indicator of a given category, contribute an entry to the registry `settings.check` of `core.settings`: `{ module, check(values, before) }`. `check` gets the values about to be stored and those stored before, and returns problems with paths inside the values; `core.settings` answers them as one 422 at the fields and stores nothing. It runs on every save of your module, inside the save's transaction. Ask only about the keys that changed, so that a later change of the other module's data never stops an administrator saving an unrelated setting. A check that throws refuses the save; it never causes a 500. Your module must depend on `core.settings` to contribute.
+
+## Rules and pitfalls
+
+- **Give every key a default.** `get()` throws only when a required key without a default was never stored, and until then the module cannot work.
+- **Read settings when you need them, not once at start.** A value kept in a variable misses every change an administrator makes.
+- **Never put a secret in a setting.** Settings are stored as plain JSON, shown in the form, and recorded in the audit trail with their values. Store secrets in the secrets store ([Read a secret](/developer/module-authoring/secrets/)).
+- **Make the schema strict** (`z.strictObject`), so a mistyped key in a save is refused instead of stored and ignored.
+- **A save replaces the whole object.** The form reads the effective values and sends all of them back. A key you remove from the schema in a later release disappears from the stored object at the next save.
+- **To change a default for existing instances**, keep their old behaviour with `seedSettingKey(moduleId, key, value)` of `core.settings` in an upgrade step; it stores one key only where none is stored. `seedSettings` stores a module's settings only where nothing is stored, so it never overwrites an administrator's values.
+- **Per-person choices are preferences, not settings.** A module registers a preference key with a schema in the registry `settings.userPreference`, and each person sets their own value. See the [core.settings README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-settings/README.md#user-preferences).
+- Reading and changing settings needs <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />, which only Admin holds by default. The administrator's side is [Change settings in the browser](/admin/administer/settings/); the settings of the core modules are in the [settings reference](/admin/reference/settings/).
+
+## Reference links
+
+- Kernel [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#settings), "Settings".
+- `core.settings` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/modules/core-settings/README.md#settings): "Settings", "A check that needs another module's data", "User preferences".
+- [ADR-0017](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0017-settings-port.md): the settings port.
+
+{/*source: scorpion@v0.19.0 packages/kernel/README.md ("Settings": the schema, the fourth type argument, kernel.settingsStore, defaults without a store, a rejected stored key falls back with a warning naming the key, get() throws only for a required key never stored, 5 seconds)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Settings": validated twice, 422 with field paths, unknown keys refused, optimistic versioning 409, a save replaces the whole object, .meta title description group order widget, the cache of 5 seconds; "Reading and seeding from code": seedSettings, seedSettingKey; "A check that needs another module's data"; "User preferences") and service/settings.ts (SettingsAdminService get, jsonSchema, update)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.4.0 (671ffbb, settings stored by the application) and 0.7.0 (1bed4c3, the settings form shows title and description from .meta); git log v0.19.0: settings.check first in v0.19.0 (9666c79)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-settings/README.md ("Routes": PUT /settings/{module} is audited with its body, the secret routes with no body)*/}
+
+{/*source: ran in a v0.19.0 worktree on 2026-12-03: the howto-settings group, 5 tests passed*/}
