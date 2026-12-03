@@ -1,0 +1,53 @@
+---
+title: Rate limits
+description: How Scorpion limits how fast requests may come, the default and strict groups, the bucket of each session and token, and how to change the numbers.
+pageType: explanation
+audience: admin
+modules: []
+roles: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+
+Every request to the API of an instance passes a rate limit before anything else happens. The limit protects the instance from a flood of requests, and it slows down anybody who tries to guess a password or a token. A refused request gets the status 429, the message "Too many requests. Try again in" followed by the number of seconds, and a `Retry-After` header with the same number.
+
+The numbers are the setting <Setting module="core.settings" key="rateLimits" />, which you change under **Administration** → **Settings** → **Instance settings**, in the group **Rate limits**. [Change settings in the browser](/admin/administer/settings/) has the steps.
+
+## Buckets: a burst, then a rate
+
+Each limit is a bucket with two numbers: **Burst**, how many requests may come at once, and **Per minute**, how fast the bucket fills again. A bucket of 120 and 120 allows 120 requests at once and then two a second. A request takes one from every bucket it counts against, and it is refused when one of them is empty.
+
+## The two groups
+
+Each route of the API belongs to one of two groups, and each group has its own buckets, so a flood of sign-in attempts does not use up the budget of the rest of the API.
+
+- **Default**, <Setting module="core.settings" key="rateLimits.default" />: a burst of 120, then 120 a minute. Almost every route.
+- **Strict**, <Setting module="core.settings" key="rateLimits.strict" />: a burst of 10, then 10 a minute. The routes that someone gains from by repeating them: signing in (also at a provider), registering, resetting or changing a password, confirming an email address or one's identity, creating the first administrator, creating and rotating access tokens, uploading files and storing a secret.
+
+## Whose bucket a request uses
+
+- **A signed-in person** <Since version="v0.15.0" />: the ordinary requests of a browser session count against a bucket of that session. People who work at the same time do not share a budget, and one person clicking through pages does not slow down another.
+- **A program with an access token or API key**: its requests count against a bucket of that token.
+- **Everybody else**, and every request to a strict route, counts against the bucket of the group.
+
+{/*Left out on purpose (decided 2026-12-03, K3 S3): the buckets per client address (ip:default, ip:strict, and the larger address buckets of sessions and tokens, SESSION_ADDRESS_FACTOR and TOKEN_ADDRESS_FACTOR). In v0.19.0 the server never knows the client address (docs/backlog.md, "Found in K3"), so every address bucket is keyed "unknown" and is one bucket for the whole instance. Add the per-address behaviour when Scorpion fixes the defect.*/}
+
+The strict group is not split by session or token. The strict numbers are what anybody can try at once on those routes, so keep them small.
+
+## Choosing the numbers
+
+The defaults suit most instances. Before you lower <Setting module="core.settings" key="rateLimits.default" />, keep in mind that one page of the web application makes several requests at once; the start page of a `full` instance makes about a dozen. A burst below that stops every browser from loading a page, including your own, so you could no longer open the settings to change it back.
+
+Raise the numbers when many programs or people use the instance at the same time and get 429 answers in normal work. A change applies within 5 seconds, without a restart.
+
+Changing the numbers needs <Permission id="core.settings.write" />.
+
+{/*source: scorpion@v0.19.0 apps/server/src/pipeline/rate-limit.ts (RATE_LIMITS, limitsFromSettings, bucketKeys, rateLimit and sessionRateLimit: groups default and strict, a refused request does not charge the next bucket, the 429 problem with Retry-After) and modules/core-settings/README.md ("Settings of this module": rateLimits.default and rateLimits.strict, the session bucket since M12a)*/}
+
+{/*source: scorpion@v0.19.0 routes with rateLimit 'strict' (grep in modules/*: auth/login, auth/register, auth/password-reset and confirm, auth/verify-email, auth/oidc start, link and callback, account/password, account/reauthenticate and oidc, account/email/verification, account/oidc-link/confirm, account/avatar, bootstrap/first-admin, tokens and tokens/rotate, files, organisation logo, service icon, secrets, bibliometrics citations refresh); CHANGELOG.md 0.4.0 (rateLimits setting), 0.10.0 (token buckets), 0.13.0 (about 11 requests for the start page), 0.15.0 0cf1f87 (session bucket)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the group Rate limits of Instance settings (Default and Strict, Burst and Per minute); with default 5 and 5, the sixth anonymous GET /api/internal/branding answered 429 "Too many requests. Try again in 12 seconds." with Retry-After 12, while a signed-in session kept getting 200; a sign-in alone then used up the session's budget of 5*/}

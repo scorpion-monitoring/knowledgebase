@@ -37,6 +37,7 @@ export const adminPages = {
     'admin/administer/sign-in-protection',
     'admin/administer/sign-in-rules',
     'admin/administer/settings',
+    'admin/administer/rate-limits',
   ] as string[],
   reference: [
     'admin/reference/environment',
