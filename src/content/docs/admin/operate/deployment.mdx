@@ -36,7 +36,7 @@ An image holds exactly the modules of its profile, and it refuses to start when 
 ## What runs in the container
 
 ```mermaid
-flowchart LR
+flowchart TB
   browser[Browser or API client] -->|HTTPS| proxy[Reverse proxy]
   proxy -->|HTTP, port 3000| web[Web server]
   subgraph container[Scorpion container]

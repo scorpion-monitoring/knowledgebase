@@ -15,13 +15,9 @@ import Permission from '@components/Permission.astro';
 
 A Scorpion instance is configured in three places. **Environment variables** say how the processes start. **Settings** say how the instance behaves, and an administrator changes them while it runs. **Secrets** are passwords and keys that the instance needs but never shows again. Each kind has its own place to change it, and a value belongs to exactly one of them.
 
-| | Environment variables | Settings | Secrets |
-| --- | --- | --- | --- |
-| What for | What a process needs before it can reach the database: where the database is, the secrets key, its address, how much it logs | How the instance behaves: sign-in, mail, rate limits, branding, the options of each module | Passwords and keys for other systems, such as the mail relay's password or an OIDC client secret |
-| Where they live | The environment of each container (in the Compose setup, `compose.yaml` and `.env`) | The database, one stored object per module | The database, encrypted with <EnvVar name="SECRETS_KEY" /> |
-| Who changes them | The operator of the containers | An administrator, under **Administration** → **Settings** | An administrator, with <CliCommand name="set-secret" /> or under **Settings** → **Secrets** |
-| When a change takes effect | When the process restarts | Within 5 seconds, without a restart | The next time the instance uses the secret |
-| Reference | [Environment variables](/admin/reference/environment/) | [Settings](/admin/reference/settings/) | — |
+- **Environment variables** live in the environment of each container (in the Compose setup, `compose.yaml` and `.env`). The operator of the containers changes them, and a change takes effect when the process restarts. See [Environment variables](/admin/reference/environment/).
+- **Settings** live in the database, one stored object per module. An administrator changes them under **Administration** → **Settings**, and a change takes effect within 5 seconds, without a restart. See [Settings](/admin/reference/settings/).
+- **Secrets** live in the database, encrypted with <EnvVar name="SECRETS_KEY" />. An administrator sets them with <CliCommand name="set-secret" /> or under **Settings** → **Secrets**, and the instance uses a new value the next time it needs the secret.
 
 ## Environment variables
 
