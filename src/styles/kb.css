@@ -25,6 +25,9 @@ a.kb-badge:hover {
 }
 .kb-matrix {
   overflow-x: auto;
+  /* The containing block of the table's absolutely positioned .sr-only words, so that the scroll box
+     clips them; without it they widen the page at phone width. */
+  position: relative;
 }
 .kb-matrix td {
   text-align: center;
