@@ -28,7 +28,15 @@ export const adminPages = {
     'admin/operate/migrations',
     'admin/operate/upgrade',
   ] as string[],
-  administer: [] as string[],
+  administer: [
+    'admin/administer/roles-and-permissions',
+    'admin/administer/registrations',
+    'admin/administer/manage-roles',
+    'admin/administer/end-sessions',
+    'admin/administer/sign-in-methods',
+    'admin/administer/sign-in-protection',
+    'admin/administer/sign-in-rules',
+  ] as string[],
   reference: [
     'admin/reference/environment',
     'admin/reference/cli',

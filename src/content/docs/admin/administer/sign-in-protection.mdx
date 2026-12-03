@@ -1,0 +1,61 @@
+---
+title: Passwords, sign-in throttling and sessions
+description: The rules a new password must meet, how Scorpion slows down repeated failed sign-ins, how sign-ins are audited, and when a session ends.
+pageType: explanation
+audience: admin
+modules: []
+roles: []
+since: v0.6.0
+verifiedAgainst: v0.19.0
+---
+
+import CliCommand from '@components/CliCommand.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+Scorpion protects password accounts in four ways: it refuses weak passwords, it slows down repeated failed sign-ins, it records sign-ins in the audit trail, and it ends sessions after a set time. This page explains each and names the settings that change them. [Change the sign-in rules](/admin/administer/sign-in-rules/) has the steps.
+
+Accounts that sign in at an OIDC provider have no password in Scorpion; the provider's own rules apply to their <Term id="authentication" />.
+
+## Rules for a new password
+
+Every place that sets a password applies the same rules: registering, resetting a forgotten password, changing a password, the first-run token and <CliCommand name="create-admin" />. A refused password changes nothing; the form names the rule it broke.
+
+- **Length:** at least 8 and at most 255 characters. There are no rules for character classes. A long sentence is a good password.
+- **No names:** the password must not be or contain the name of the instance, the product name, the host name of the instance, the person's user name or the part of their email address before the `@`, in any case. Neither may it contain `Scorpion`, `de.NBI`, `NFDI` or `IPK`. The form then says that the password contains the name of the service or of the person.
+- **Not known to be leaked:** Scorpion asks the Have I Been Pwned range API whether the password appears in known breaches. Only the first five characters of the password's SHA-1 hash leave the server. A password found there is refused as appearing "in lists of leaked or common passwords".
+
+The breach check never blocks a password when the service does not answer within 2 seconds. Scorpion then accepts the password, logs the warning "the password breach check is unavailable; the password was accepted" and counts the failure in the metric `scorpion_password_breach_check_failures_total` (see [Health, readiness and metrics](/admin/operate/health-and-metrics/)). An instance that may not call out to the internet turns the check off with <Setting module="core.identity" key="passwordBreachCheck" />.
+
+## Throttling failed sign-ins
+
+Scorpion counts failed password sign-ins for each user name. After <Setting module="core.identity" key="loginThrottle.freeAttemptsPerAccount" /> failures (20 by default), every further failure blocks sign-ins with that user name for a while: first for <Setting module="core.identity" key="loginThrottle.baseDelaySeconds" /> (15 seconds), and twice as long after each further failure, up to <Setting module="core.identity" key="loginThrottle.maxDelaySeconds" /> (15 minutes). While a user name is blocked, a sign-in is refused before the password is checked, with "Too many failed attempts. Try again in" and the number of seconds. Attempts during the block are not counted and do not make it longer.
+
+{/*Left out on purpose (decided 2026-12-03, K3 S3): loginThrottle.freeAttempts, the counter "for one account from one network" (5 by default). In v0.19.0 the server never knows the client address (docs/backlog.md, "Found in K3", the client-address defect), so login-throttle.ts gets no address and counts only the account key: checked on a 0.19.0-full instance on 2026-12-03, the 21st failure set the first block and freeAttempts had no effect. Add the per-network counter when Scorpion fixes the defect.*/}
+
+Nothing locks an account for good. A counter without a failure for <Setting module="core.identity" key="loginThrottle.forgetAfterSeconds" /> (one hour) starts again, and a successful sign-in resets it. The count is the same for a user name that has no account, so the answer does not tell whether an account exists.
+
+A wrong password when a signed-in person confirms their identity or changes their password counts against their account too.
+
+## Sign-ins in the audit trail <Since version="v0.15.0" />
+
+Every successful sign-in, with a password or at a provider, is an entry in the audit trail, recorded in the same transaction that opens the session.
+
+Failed sign-ins are counted, not listed one by one. The failures of one user name in one window of <Setting module="core.identity" key="loginThrottle.auditWindowSeconds" /> (one hour) become one entry with the count, written by the job `core.identity.login-failures` within five minutes after the window closes. The entry says whether the failure was a sign-in, a confirmation of identity or a password change, and names the account when the user name belongs to one. It never holds the user name that was tried, the address or the password. For a user name that is no account, it holds a short hash, so that repeated attempts with one name can be told apart. Above <Setting module="core.identity" key="loginThrottle.auditMaxUnknownNames" /> such names in one window (200), further ones are counted together in one entry.
+
+## When a session ends
+
+A session ends <Setting module="core.identity" key="sessions.inactivityDays" /> after it was last used (7 days), and at the latest <Setting module="core.identity" key="sessions.absoluteDays" /> after it began (30 days), however often it is used. It also ends when the person signs out, when an administrator [ends it](/admin/administer/end-sessions/), and when the account is deactivated. A session keeps the limits it started with: a changed value applies to sessions that start afterwards.
+
+Some changes to a person's own account need a recent sign-in: changing the email address, linking a sign-in provider, ending one of their sessions and signing out everywhere. The person must have signed in or confirmed their identity within <Setting module="core.identity" key="sessions.recentAuthSeconds" /> (5 minutes); otherwise the page asks for the password again, or sends the person to their provider.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/validation.ts (PASSWORD_MIN 8, PASSWORD_MAX 255), service/password-policy.ts (messages, fail open with the warning), service/password-words.ts (PROJECT_WORDS and the instance, product, host, username and address sources) and README.md ("Passwords and the throttle": the places a password is set, breach check with 2 s timeout and the counter; settings passwordBreachCheck)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/service/login-throttle.ts (delay doubling from baseDelaySeconds to maxDelaySeconds, assertOpen before the password and without counting, forgetAfterSeconds, unknown names counted alike) and README.md ("Passwords and the throttle": re-authentication and password change count on the account; settings loginThrottle.*); ui/messages.ts (login.throttled.*)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("The audit of sign-ins": identity.session.created@1 in the session's transaction; identity_login_failure per name, context and window; job core.identity.login-failures every five minutes; nameKey; overflow above auditMaxUnknownNames) and CHANGELOG.md 0.15.0 0cf1f87*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("Sessions, the cookie and CSRF": two ends, a session keeps the ends it was created with, recent authentication for email change, linking, ending a session and log out everywhere) and CHANGELOG.md 0.6.0 d04ff75 and c1ec3e4*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: failed sign-ins for demo-user at one every 6.5 s: 401 for the first 21, then 429 "Too many failed sign-in attempts. Try again in 9 seconds." with Retry-After; one row in identity_login_throttle (21 failures) and one in identity_login_failure (sign-in, 21, an account); registration refused for "my-Scorpion-password-2026" and for a password of 5 characters; the breach check was unavailable and logged its warning*/}

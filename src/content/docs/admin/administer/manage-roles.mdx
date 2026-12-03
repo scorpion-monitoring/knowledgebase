@@ -1,0 +1,72 @@
+---
+title: Give roles and change their permissions
+description: Give a person a role or take it away, and change which permissions the roles Reviewer and User hold.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+
+## Goal
+
+Change what people may do in the instance: give a person a role or take one away, or change which permissions a role holds for everybody who has it. [Roles and permissions](/admin/administer/roles-and-permissions/) explains the roles and the rules that protect them.
+
+## Before you start
+
+- You need the role Admin. Another role needs <Permission id="core.identity.user.read" /> to open an account, both <Permission id="core.identity.role.assign" /> and <Permission id="core.authz.role.assign" /> (with their `read` counterparts) to change a person's roles, and <Permission id="core.authz.role.read" /> and <Permission id="core.authz.role.manage" /> to change the permissions of a role.
+- You cannot change your own roles. Ask another administrator.
+
+## Steps: give a person a role or take it away
+
+<Steps>
+
+1. Go to **Administration** → **Users**. Find the person with **Search by username or address**, and choose their user name to open their account page.
+
+2. The section **Roles** lists the roles the account holds. To give another one, choose it under **Give a role** and choose **Give the role**. The page confirms that the person now holds the role.
+
+3. To take a role away, choose **Remove** next to it. The dialog **Remove this role?** names the person and the role. Choose **Remove** to confirm.
+
+</Steps>
+
+The role Admin cannot be removed from the last administrator who can sign in. The page then says "The last Admin who can sign in cannot be removed. Give the role to someone else first."
+
+## Steps: change the permissions of a role
+
+<Steps>
+
+1. Go to **Administration** → **Roles**. The page has a tab for each role, **Admin**, **Reviewer** and **User**. Admin holds every permission and cannot be edited.
+
+2. Choose the tab of the role. The page says how many permissions the role holds and lists every permission of the instance, grouped by module, with a description. A ticked box is a permission the role holds.
+
+3. Tick or clear the boxes. **Select all of** and **Select none of** followed by a module's name change a whole module at once. The tab of a role with changes that are not saved shows "(edited)", and you can move between tabs without losing them.
+
+4. Choose **Save the permissions**. The page confirms that the permissions of the role were saved. **Discard the changes** returns the role to what is saved. If you leave the page with changes that are not saved, the browser asks first.
+
+</Steps>
+
+## Check that it worked
+
+- The account page lists the person's roles as they are now.
+- On **Roles**, the tab shows the new number of permissions.
+- The person has the new permissions at their next request. On an instance with several server processes, allow up to 5 seconds.
+
+## Undo or roll back
+
+Give back the role you removed, or remove the role you gave. For the permissions of a role, tick or clear the same boxes again and save. The audit trail records each change with the permissions added and removed, so you can see what a role held before.
+
+The User role starts with the permissions the modules give it. A permission you remove does not come back by itself, even after an upgrade.
+
+## Related settings
+
+None. The permissions of each core module, with their descriptions, are on the [permissions](/admin/reference/permissions/) page.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md (routes POST /users/{id}/roles and DELETE /users/{id}/roles/{role}: needs core.identity.role.* and core.authz.role.*, 403 own roles, 409 last Admin; page /admin/users/:id) and modules/core-authz/README.md (PUT /roles/{key}/permissions: core.authz.role.manage, Admin not editable, 422 unknown permission; event authz.role.permissions.changed@1 with added and removed; defaults applied once; 5-second cache)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/routes.ts (/admin/roles needs core.authz.role.read), ui/admin/Roles.svelte (tabs, "(edited)", guardLeave) and ui/admin/messages.ts (admin.roles.*); modules/core-identity/ui/admin/messages.ts (admin.users.search, admin.user.roles.*)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the Roles tabs and buttons, the account page of kb-applicant-a, Give a role (options Admin and User when the account held Reviewer), "kb-applicant-a now holds the role User.", the dialog "Remove this role?" and "kb-applicant-a no longer holds the role Reviewer."*/}

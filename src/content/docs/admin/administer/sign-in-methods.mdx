@@ -1,0 +1,105 @@
+---
+title: Choose how people sign in
+description: Add an OIDC provider for single sign-on, and turn sign-in with a password on or off.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+import CliCommand from '@components/CliCommand.astro';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Term from '@components/Term.astro';
+
+## Goal
+
+Decide how people sign in to the instance. Scorpion has two ways, and an instance can offer both:
+
+- **Password accounts**: a user name and a password kept by the instance. They are on by default.
+- **Sign-in providers**: <Term id="single-sign-on" /> through an OpenID Connect (OIDC) provider, such as the identity service of a research infrastructure. A new instance has none.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />. To store a client secret you also need <Permission id="core.settings.secret.write" />, or a shell on the host. [Configuration](/admin/operate/configuration/#settings) explains how settings are stored.
+- For a provider, you need a client registered at the provider: its issuer URL, a client ID and, for a confidential client, a client secret.
+
+## Steps: add a sign-in provider
+
+<Steps>
+
+1. Choose an id for the provider: lower-case letters, digits and `-`, starting with a letter, at most 32 characters, for example `life-science-aai`. The id is part of the provider's addresses, so do not change it later.
+
+2. Register the instance at the provider with this redirect URI, where <EnvVar name="ORIGIN" /> and <EnvVar name="BASE_PATH" /> are those of the instance:
+
+   ```text wrap
+   <ORIGIN><BASE_PATH>/api/internal/auth/oidc/<id>/callback
+   ```
+
+   For the id `life-science-aai` on `https://scorpion.example.org`, that is `https://scorpion.example.org/api/internal/auth/oidc/life-science-aai/callback`. The provider must accept exactly this address.
+
+3. Go to **Administration** → **Settings** → **Accounts and sign-in**. Under **Sign-in providers (OIDC)**, choose **Add**, and fill in the new item:
+   - **Id**: the id from step 1.
+   - **Name shown on the button**: the provider's name as people know it.
+   - **Icon**: optional, a picture for the button.
+   - **Issuer URL**: the provider's issuer. It must start with `https://`. Scorpion reads the provider's configuration from the issuer URL followed by `/.well-known/openid-configuration`.
+   - **Client ID**: the client ID the provider gave you.
+   - **Scopes**: `openid`, `email` and `profile` are filled in. Keep `openid`; the instance refuses a list without it.
+
+4. Choose **Save**. A wrong value is named at the top of the form, for example "Issuer URL: must be an https URL (http only for localhost)", and nothing is saved.
+
+5. If the provider gave you a client secret, store it as the secret `oidc.<id>.client-secret`, for example `oidc.life-science-aai.client-secret`, with <CliCommand name="set-secret" /> or on the **Secrets** screen, as [Secrets and key rotation](/admin/operate/secrets/) describes. Without a stored secret, the instance signs in at the provider as a public client. At every start it then logs the message "OIDC providers without a stored client secret run as public clients", with the ids of those providers.
+
+</Steps>
+
+Several providers are shown in the order of the list. The arrows of an item move it up and down.
+
+## Steps: turn password accounts off or on
+
+<Steps>
+
+1. Before you turn password accounts off, make sure that every administrator can sign in at a provider: each of them links the provider to their account on their profile page. Otherwise nobody can sign in to administer the instance when the current sessions end.
+
+2. Go to **Administration** → **Settings** → **Accounts and sign-in**.
+
+3. Clear **Password accounts** to turn them off, or tick it to turn them on. Choose **Save**.
+
+</Steps>
+
+With password accounts off, the sign-in page still shows the password fields, but a sign-in with a password is refused with "This instance does not sign people in with a password.", and a registration with "This instance does not take new accounts with a password." Resetting and changing a password are refused too. Sessions that are open stay open, and sign-in providers work as before.
+
+## What happens at a first sign-in with a provider
+
+A person who signs in at a provider for the first time gets a new account, which waits for approval like a registration with a password: see [Approve or reject registrations](/admin/administer/registrations/). Scorpion stores the person's email address only when the provider says that it is verified, and makes a user name from the name the provider sends.
+
+If an account of the instance already has that email address, Scorpion does not link the provider to it and does not sign anybody in. It sends a mail to the account's address instead, and the provider is linked only when the account holder signs in to their account and confirms the link in that mail within 10 minutes. A provider's word for an email address is never enough to enter an existing account.
+
+List only providers you trust. A listed provider can create accounts with any address it vouches for; they wait for approval.
+
+## Check that it worked
+
+- **A provider:** the sign-in page shows a button **Sign in with** followed by the provider's name. Choose it: the browser goes to the provider. If the instance cannot reach the provider, the sign-in page says "The sign-in provider could not be reached. Try again later."
+- **Password accounts:** sign in with a password in a private browser window. With password accounts off, the sign-in page answers with the message above.
+
+## Undo or roll back
+
+- To remove a provider, choose **Remove** on its item under **Sign-in providers (OIDC)** and choose **Save**. The button disappears from the sign-in page. Then delete its client secret on the **Secrets** screen.
+- To turn password accounts back on, tick **Password accounts** and save. Passwords that were set before still work.
+
+## Related settings
+
+- <Setting module="core.identity" key="oidcProviders" />: the sign-in providers.
+- <Setting module="core.identity" key="localAccounts" />: whether people register and sign in with a password.
+- <Setting module="core.identity" key="approvalPolicy" />: whether a new account waits for approval.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": id rules, issuer https or http for localhost, scopes default and openid required, redirect URI <ORIGIN><BASE_PATH>/api/internal/auth/oidc/<id>/callback, client secret oidc.<provider id>.client-secret, public client with PKCE without one, start-up log, first login creates a pending account, address stored only with email_verified true, username from preferred_username, trust; "Linking a provider by mail confirmation": 10 minutes, nothing linked or signed in; settings localAccounts: register, login, reset and password change refused, existing sessions and OIDC not affected)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/service/oidc.ts (redirect URI built from ORIGIN and BASE_PATH) and service/settings.ts (iconHash, scopes must include openid)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (login.withProvider, login.localOff, login.providerFailed, register local-accounts message)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the form of Sign-in providers (OIDC) (Id, Name shown on the button, Icon, Issuer URL, Client ID, Scopes with three items), the refusal of "Bad ID" and an http issuer, the button "Sign in with Example AAI", the message for an unreachable provider, the start-up log line before set-secret and none after, Password accounts off: both refusals on the sign-in and register pages, the administrator's session stayed open*/}

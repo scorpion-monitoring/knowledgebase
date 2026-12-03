@@ -1,0 +1,76 @@
+---
+title: End sessions
+description: Sign one person out on every device, or sign everybody except yourself out of the instance.
+pageType: how-to
+audience: admin
+modules: []
+roles: [Admin]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+End sessions in the browser so that people have to sign in again. End the sessions of one person when their device or password may be in the wrong hands. End every session of everybody when you suspect that a session was stolen, or after you changed a rule that applies only to new sessions, such as the session lifetimes.
+
+People can end their own sessions on their profile page. This page is about ending the sessions of others.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.identity.session.manage-any" />. To open a person's account page you also need <Permission id="core.identity.user.read" />.
+- Ending sessions does not stop access tokens. A token keeps working until it expires or is revoked.
+
+## Steps: end the sessions of one person
+
+<Steps>
+
+1. Go to **Administration** → **Users** and choose the person's user name to open their account page.
+
+2. In the section **Sessions**, choose **End all sessions of this account**.
+
+3. The dialog **End all sessions?** says that the person is signed out on every device. Choose **End all sessions**. The page says how many sessions ended.
+
+4. If the person's access tokens may be in the wrong hands too, revoke them in the section **Access tokens** of the same page: choose **Revoke** in the row of each token and confirm.
+
+</Steps>
+
+The person can sign in again at once. To stop them from signing in, choose **Deactivate this account** on the same page instead: that also ends every session.
+
+## Steps: end every session of everybody
+
+<Steps>
+
+1. Go to **Administration** → **Users**.
+
+2. Below the list, in the section **End every session**, choose **End every session of everybody**.
+
+3. The dialog **End every session of everybody?** says that everybody except you is signed out and that this cannot be undone. Choose **End every session**. The page says how many sessions ended.
+
+</Steps>
+
+Your own session in this browser stays open. Your sessions on other devices end.
+
+## Check that it worked
+
+The page reports the number of sessions that ended, for example "2 sessions ended." The next page a signed-out person opens asks them to sign in. On an instance with several server processes, another process can still accept an ended session for up to 5 seconds.
+
+The audit trail records each of these actions with the number of sessions ended.
+
+## Undo or roll back
+
+Ended sessions cannot be restored. People sign in again.
+
+## Related settings
+
+- <Setting module="core.identity" key="sessions.inactivityDays" /> and <Setting module="core.identity" key="sessions.absoluteDays" />: when a session ends by itself. A changed value applies only to sessions created afterwards, so end every session if the new limits must apply to everybody at once. [Change the sign-in rules](/admin/administer/sign-in-rules/) has the steps.
+- <Permission id="core.identity.session.manage-any" />, on the [permissions](/admin/reference/permissions/) page.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md (POST /users/{id}/sessions/revoke and POST /system/sessions/revoke-all: core.identity.session.manage-any, every session except the caller's own, audited with the count; "Sessions, the cookie and CSRF": 5-second cache; settings sessions.*: applies to sessions created afterwards; deactivate ends sessions) and service/session-admin.ts (the caller's own session is spared; tokens are not touched)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/admin/messages.ts (admin.user.sessions.*, admin.users.endAll.*, admin.user.tokens.*, admin.user.deactivate.button)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: "End all sessions?" for kb-applicant-a with two sessions, "2 sessions ended."; "End every session of everybody?" and "9 sessions ended.", the administrator's own session stayed open; neither asked for a new sign-in*/}
