@@ -17,6 +17,7 @@ export const userHowTo: string[] = [
   'user/how-to/sessions',
   'user/how-to/inbox',
   'user/how-to/notification-settings',
+  'user/how-to/theme-and-language',
 ];
 /** Administrator guide pages by section. */
 export const adminPages = {

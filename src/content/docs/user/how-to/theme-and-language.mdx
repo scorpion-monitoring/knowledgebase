@@ -1,0 +1,58 @@
+---
+title: Change the theme and the language
+description: Choose a light or dark look for this browser, and the language of the pages and of the mail you get.
+pageType: how-to
+audience: user
+modules: []
+roles: [User]
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## Goal
+
+Make the instance look and read the way you want: a light or dark theme, and English or German.
+
+## Before you start
+
+- The theme works for everybody, signed in or not. The language preference needs an account and a sign-in.
+- The colours of both themes are chosen by the administrators of the instance. You choose only between them.
+
+## Steps: choose the theme
+
+<Steps>
+
+1. At the top right are three buttons: **System**, **Light** and **Dark**. **System** follows the setting of your computer or phone.
+
+2. Choose one. The page changes at once.
+
+</Steps>
+
+The choice is kept in this browser only. Another browser, or another computer, starts with **System** until you choose there too.
+
+## Steps: choose the language
+
+<Steps>
+
+1. Open **Profile** under **Account** in the navigation, and find the section **Preferences**.
+
+2. Under **Language**, choose **English**, **Deutsch** or **As my browser says**.
+
+3. Choose **Save** in that section. The message **Saved.** appears, and the pages change to the language at once.
+
+</Steps>
+
+**As my browser says** uses the language your browser asks for, and English when that is neither English nor German. The mail the instance sends to your account, such as an approval or the confirmation of a new address, is in the language you chose. A password reset mail is in the language of the browser you asked for it from, because you are not signed in then.
+
+## If something goes wrong
+
+- **"The preference could not be saved. Try again."** The request failed; try again.
+- **The theme went back to System.** You are in another browser, or the browser's stored site data was cleared. Choose the theme again.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (profile.prefs.*: Language, As my browser says, English, Deutsch, the hint that the theme is kept in this browser only, Saved., the failure) and ui/profile/Preferences.svelte (saves the preference notifications.locale, or removes it for As my browser says; the page follows at once)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 b6a9afe (light, dark and system themes for visitors) and 73fe752 (the page follows the language preference, then Accept-Language, then English); 0.15.0 0d7da6e (administrators set the colours of both themes); modules/core-identity/service/recovery.ts (the reset mail takes the language of the request) and identity-mail.ts (other mails to an account take its preference)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the buttons System, Light and Dark (stored as scorpion.theme in the browser; a second browser showed System), Language set to Deutsch (the navigation in German after a reload) and back to As my browser says*/}
