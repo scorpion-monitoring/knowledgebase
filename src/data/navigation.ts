@@ -26,6 +26,7 @@ export const adminPages = {
     'admin/operate/logs',
     'admin/operate/secrets',
     'admin/operate/migrations',
+    'admin/operate/upgrade',
   ] as string[],
   administer: [] as string[],
   reference: [
