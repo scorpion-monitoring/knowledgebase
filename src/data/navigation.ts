@@ -23,6 +23,7 @@ export const adminPages = {
     'admin/operate/first-administrator',
     'admin/operate/worker',
     'admin/operate/health-and-metrics',
+    'admin/operate/logs',
   ] as string[],
   administer: [] as string[],
   reference: [
