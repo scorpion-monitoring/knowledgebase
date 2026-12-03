@@ -42,6 +42,7 @@ export const adminPages = {
     'admin/administer/vocabularies',
     'admin/administer/email',
     'admin/administer/mail-delivery',
+    'admin/administer/audit-trail',
   ] as string[],
   reference: [
     'admin/reference/environment',

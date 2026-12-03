@@ -1,0 +1,59 @@
+---
+title: The audit trail
+description: What Scorpion records in its audit trail, what it never records, how long entries are kept, and why entries cannot be changed.
+pageType: explanation
+audience: admin
+modules: []
+roles: []
+since: v0.5.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+The audit trail records who did what in the instance: role and permission changes, approvals, settings and secrets, sign-ins, tokens, and the actions of the modules that matter for accountability. Administrators read it under **Administration** → **Logs**; [Read the audit trail](/admin/administer/audit-log/) has the steps.
+
+## Two kinds of entries
+
+- **Events** (source **Event**): something that happened in a module, such as `authz.role.assigned@1` (a role was given) or `settings.changed@1` (settings were saved). The action of the entry is the event's name. Each entry names the person who acted, what it was done to, and details such as the keys of the settings that changed.
+- **Requests** (source **API request**): a call of a route that is marked for the trail, such as approving an account, saving settings or exporting the trail. The entry says who called, which route (as a template, such as `/api/internal/users/{id}/approve`), the result, and the request id that finds the call in the [logs](/admin/operate/logs/). It is written also when the call was refused (**Denied**) or invalid (**Error**). For a few routes, such as saving settings, it also holds the body.
+
+Calls of the public API (`/api/v1`) are requests too, with their own retention.
+
+## What is always recorded
+
+Some events are critical and recorded whatever the channel settings say: changes of roles and of their permissions, settings and secrets, sign-ins and counted failed sign-ins, approvals and rejections, access tokens, and an administrator ending sessions. Optional modules add their own, for example publishing a service. [Passwords, sign-in throttling and sessions](/admin/administer/sign-in-protection/) explains how sign-ins are recorded.
+
+Two settings switch the rest on and off. **Admin** (<Setting module="core.audit" key="channels.admin" />) covers the other administrative events and requests; **Api** (<Setting module="core.audit" key="channels.api" />) covers the calls of the public API. Both are on by default.
+
+## What is never recorded
+
+- **No secret.** A secret's value never reaches the trail: the routes that store secrets record no body, and in the bodies that are recorded every value whose name ends in `password`, `token`, `secret`, `code`, `value` and similar words is replaced by `[redacted]`.
+- **No user name or email address.** Entries keep ids. The Logs screen shows the name the account has today; after an account is purged, it shows "deleted account" and the beginning of its id.
+- **Not every read.** Paging through the trail on the Logs screen is not recorded. Opening one entry and exporting are.
+
+{/*Left out on purpose (decided 2026-12-03, K3 S3): the client address of an entry (the ip column, shown as "Client address" on an entry and in the CSV) and its shortening after ipTruncateAfterDays. In v0.19.0 the server never knows the client address (docs/backlog.md, "Found in K3"), so the column stays empty. Add both when Scorpion fixes the defect.*/}
+
+## Entries cannot be changed
+
+The trail is append-only. The database refuses to change or delete an entry, except for the daily retention job. There is no route or screen that edits it. Whoever administers the database itself can still remove the protection, so the trail is evidence against users of the application, not against the database's owner.
+
+## How long entries are kept
+
+The job `core.audit.retention` runs every night at 03:37 UTC and deletes:
+
+- event entries older than <Setting module="core.audit" key="retentionDays" /> (365 days);
+- request entries older than <Setting module="core.audit" key="apiRetentionDays" /> (90 days), because they grow faster.
+
+Because entries keep account ids, the privacy text of the instance should say that the id of a deleted account stays in the trail until its retention period ends ([branding](/admin/administer/branding/)). To keep the trail longer, raise the retention; to stop recording calls of the public API, turn off **Api**.
+
+## Who may read it
+
+Reading the trail needs <Permission id="core.audit.read" />; exporting it needs <Permission id="core.audit.export" />. Admin holds both; no other role does unless you add them.
+
+{/*source: scorpion@v0.19.0 modules/core-audit/README.md ("The table": sources event and api, action, outcome ok, denied, error, route template, request_id, payload without username; append-only trigger and the retention exception; "What is logged": critical events and the decisions, channels, requests with audit also when refused or invalid, body only with audit body true, redaction by name, the list is not audited; "Pages": the name the account has now, deleted account; settings channels.*, retentionDays, apiRetentionDays; "Jobs": core.audit.retention 37 3 UTC; permissions)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-audit/service/decisions.ts (critical events) and CHANGELOG.md 0.5.0 (the module, its pages in 0.7.0)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: entries of settings.changed@1 with keys, module and version; api.PUT entries for /api/internal/settings/{module}; identity.session.created@1; audit.exported after a download; the Audit trail settings form (Channels Admin and Api, the retention fields)*/}
