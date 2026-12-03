@@ -1,0 +1,73 @@
+---
+title: Roles and permissions
+description: How Scorpion grants access through the three built-in roles Admin, Reviewer and User, what each holds by default, and the rules that protect them.
+pageType: explanation
+audience: admin
+modules: []
+roles: []
+since: v0.4.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Term from '@components/Term.astro';
+
+Everything a signed-in person may do in Scorpion follows from their roles. A <Term id="permission" /> allows one kind of action, such as approving an account or reading the services of the registry. A <Term id="role" /> is a named set of permissions. You give people roles, never single permissions.
+
+This page explains the roles an instance has and the rules around them. [Give roles and change their permissions](/admin/administer/manage-roles/) has the steps.
+
+## Where permissions come from
+
+Every module declares its own permissions. The instance knows exactly the permissions of the modules in its profile, and the [permissions](/admin/reference/permissions/) reference lists those of the core modules. The **Roles** screen under **Administration** lists every permission of the instance, grouped by module, with the module's description of it.
+
+A person holds every permission of every role they have. A signed-in person with no role is refused everything that is not public.
+
+## The three roles
+
+A new instance has three roles: **Admin**, **Reviewer** and **User**. They cannot be deleted, and Scorpion `v0.19.0` has no way to add another role. What you can change is which permissions Reviewer and User hold.
+
+- **Admin** holds every permission of every module of the instance. Scorpion works this out each time it checks a permission, so a module added by a later release reaches Admin at once. You cannot edit Admin.
+- **User** is the role of an ordinary account. It holds what a person needs for their own account: their profile, password, sessions, access tokens, notifications, preferences and dashboard. The optional modules add what an ordinary member of the research infrastructure does with them, such as reading the service registry or reporting KPI values. On a `full` instance of `v0.19.0`, User holds 38 permissions.
+- **Reviewer** gets nothing from the core modules. The optional modules give it the permissions their review work needs. On a `full` instance of `v0.19.0`, Reviewer holds 4 permissions, among them publishing a service. Reviewer does not include User: give a reviewer both roles.
+
+The administrative permissions, such as approving accounts, giving roles or changing settings, belong to Admin alone until you add them to another role.
+
+### Default permissions are applied once
+
+A module gives User or Reviewer its permissions the first time the instance starts with that module, and Scorpion remembers that it did. If you remove a permission from User, it does not come back at the next start. A permission that a module adds in a later release still reaches the role when you upgrade.
+
+A permission whose module is no longer in the profile stays stored with the role, but it is never granted.
+
+## Rules that hold for everybody
+
+These rules are checked by the server, and they hold for Admin too:
+
+- **Nobody changes their own roles.** You cannot give yourself a role or take one away.
+- **Nobody decides on their own registration.** An approver cannot approve or reject their own account.
+- **The last Admin stays.** The role Admin cannot be removed from the last person who holds it and can sign in. Give it to someone else first.
+
+Changing a person's roles needs two pairs of permissions: <Permission id="core.identity.role.read" /> and <Permission id="core.identity.role.assign" />, which allow administering accounts, and <Permission id="core.authz.role.read" /> and <Permission id="core.authz.role.assign" />, which allow changing roles at all. Admin holds all four. If you give another role the right to change roles, give it both pairs. Changing which permissions a role holds needs <Permission id="core.authz.role.manage" />.
+
+## When a change takes effect
+
+A change of roles or of a role's permissions takes effect at once. An instance with several server processes caches a person's permissions for up to 5 seconds, so another process may still use the old permissions for that long.
+
+An access token can never do more than its owner. Its scopes are permissions, and a request with the token is allowed only what the scopes name and the owner holds at that moment. When a person loses a role, their tokens lose it too.
+
+Every change of a role or of its permissions is recorded in the audit trail.
+
+## Permissions for one resource
+
+Some permissions have a scope, for example `service`. For those, the module also decides for each resource, and it can allow the permission for one resource through a rule of its own: the approved members of a service provider, for example, can change that provider's services. These rules belong to the optional modules; the [permissions](/admin/reference/permissions/) reference shows the scope of each permission.
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md ("How a decision is made" 4: a scoped permission is checked globally at the route, its resource check belongs to the service; registry authz.resourcePolicy) and CHANGELOG.md 0.9.0 dc50d50 (the approved members of its provider change a service)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md (roles are data; seeded admin, reviewer and user with system = true; Admin resolved at check time and not editable; authz.defaultRole applied once per role and permission; a stored permission no longer declared is ignored; built-in protections; two permission pairs; 5-second permission cache; token scope ∩ owner; resource policies)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("Roles and permissions": the permissions of the role user, Reviewer gets nothing from identity, the administrative permissions are Admin only; "last Admin who can sign in")*/}
+
+{/*source: scorpion@v0.19.0 modules/core-authz/README.md and modules/core-identity/README.md (routes: no route creates or deletes a role, only PUT /roles/{key}/permissions)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: Administration, Roles shows Admin, Reviewer and User; User holds 38 permissions, Reviewer 4 (kpi.impact.read, registry.organisations.organisation.read, registry.services.service.publish, registry.services.service.read); an account with only Reviewer gets 403 from GET /auth/me*/}
+
+{/*source: scorpion@v0.19.0 modules/core-ui-shell/ui/admin/messages.ts (admin.roles.lead: a change takes effect at once and is recorded in the audit trail)*/}
