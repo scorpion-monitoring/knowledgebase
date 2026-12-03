@@ -1,0 +1,115 @@
+---
+title: Upgrade to a new release
+description: Move a Scorpion instance to a newer release, using the operator notes of the changelog, with a backup to roll back to.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## Goal
+
+Run a newer Scorpion release on an existing instance, keep its data, and be able to go back if something goes wrong.
+
+An upgrade replaces the image. The new image applies its database migrations when it starts, and the data stays where it is. Migrations only go forward, so the way back is the backup you make before the upgrade.
+
+## Before you start
+
+- An instance in the Compose setup of [Install with Docker Compose](/admin/operate/install/). The commands run in its directory.
+- The release you run now. It is in the image tag in `compose.yaml` (`0.19.0-full` is release `v0.19.0`), and every signed-in person sees it as **Version** on the **About** page.
+- The release you want, and the changelog of that release: `CHANGELOG.md` in the Scorpion repository at its tag, or the notes of the release on GitHub.
+- A time when the instance may be unavailable for a few minutes.
+
+## Steps
+
+<Steps>
+
+1. Read the changelog for every release after yours, up to and including the new one. You skip none of them: the new image brings all their changes at once. Look for:
+   - entries that start with **Operators** or **Breaking for operators**: something you must do, before or after the upgrade;
+   - new migrations, new settings and changed defaults;
+   - changes people will notice, such as moved addresses or ended sessions. For example, `0.15.0` moved the public pages from `/public/…` to `/catalog/…` without a redirect, and `0.6.0` ended every session older than 30 days.
+
+   Write down what you must do and when.
+
+2. Back up the database and `.env`. With the database of the Compose setup:
+
+   ```sh
+   docker compose exec -T postgres pg_dump -U scorpion -d scorpion --format=custom > scorpion-before-upgrade.dump
+   cp .env env-before-upgrade
+   ```
+
+   Keep both together: the stored secrets in the dump can only be read with the key in `.env`.
+
+3. Change the image tag in `compose.yaml` to the new release, for example from `0.19.0-full` to the same profile of the new release. Change it in every Scorpion service, including a [worker](/admin/operate/worker/). Keep the profile: another profile is another set of modules.
+
+4. Do what the changelog asks you to do before the start, for example a new environment variable.
+
+5. Pull the new image and start it:
+
+   ```sh
+   docker compose pull
+   docker compose up --detach --wait
+   ```
+
+   Docker Compose replaces the containers. The new image applies the pending migrations when it starts; a large migration can take a while, and `/readyz` answers 503 until it is done. To apply them before the instance starts, see [Database migrations](/admin/operate/migrations/).
+
+6. Do what the changelog asks you to do after the start, for example a new setting.
+
+</Steps>
+
+## Check that it worked
+
+The instance is ready, and the **About** page shows the new version:
+
+```sh
+curl --fail http://localhost:3000/readyz
+docker compose logs --since 10m scorpion | grep '"level":50'
+```
+
+The second command shows the error lines since the start; there should be none. Then sign in and try the tasks the changelog says have changed.
+
+## Undo or roll back
+
+If the new release does not work for you, go back to the old release with the backup. Everything that was changed after the backup is lost.
+
+<Steps>
+
+1. Stop the Scorpion services, so that nothing writes to the database:
+
+   ```sh
+   docker compose stop scorpion
+   ```
+
+   Stop the `worker` service too, if you run one.
+
+2. Replace the database with the backup: drop it, create it empty, and restore the dump into it.
+
+   ```sh
+   docker compose exec -T postgres dropdb -U scorpion scorpion
+   docker compose exec -T postgres createdb -U scorpion scorpion
+   docker compose exec -T postgres pg_restore -U scorpion -d scorpion --single-transaction < scorpion-before-upgrade.dump
+   ```
+
+   Restore into an empty database. A restore over the existing one fails on the job queue's tables.
+
+3. Set the image tag in `compose.yaml` back to the old release, restore `.env` from `env-before-upgrade`, and start:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+</Steps>
+
+Never start an older image on a database that a newer release has migrated: the old code does not know the new schema. Always restore the backup first.
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md (operator notes: "Operators:", "Breaking for operators", 0.6.0 sessions older than 30 days end, 0.15.0 /public to /catalog without a redirect)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0004-migration-journal-and-locking.md (forward-only) and packages/kernel/README.md (migrations at every start)*/}
+
+{/*source: scorpion@v0.19.0 .github/workflows/ci.yml (release images <x.y.z>-<profile>) and docs/adr/0045-about-page-and-instance-info.md (About page shows the version)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02: pg_dump of the Compose database; pg_restore --clean over the live database fails on pgboss queue_stats partitions; dropdb, createdb and pg_restore --single-transaction restore it and the instance starts ready*/}

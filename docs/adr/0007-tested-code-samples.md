@@ -27,3 +27,15 @@ Fence attributes. On a published page under `src/content/docs/developer/`:
 - Examples must be complete files or commands, which matches the developer page template ("Example (complete, runnable)"). A fragment that cannot run on its own is written as prose or as part of a complete file.
 - Commands on pages must work unattended in CI: no prompts and no placeholders a reader has to fill in.
 - A Scorpion release bump runs every sample against the new release, so a changed kernel API fails the bump pull request.
+
+## Amendment 2026-12-02: the install page (K3 S2)
+
+K3's acceptance requires that following the install page from scratch produces a running `full` instance with an administrator account. The K3 sprint plan asked whether the rule above should cover `admin/operate/` (question Q4). Decided 2026-12-02: **the install page only.**
+
+- Every block in a runnable language on `admin/operate/install` must be a sample, as on a developer page. The list of such administrator pages is `ADMIN_SAMPLE_PAGES` in `scripts/lib/samples.ts`. Other pages under `admin/` may carry samples but need not; their commands are checked by hand against a running instance of the pinned release.
+- An administrator group runs in a **new empty directory**, not in the Scorpion checkout, because an operator follows the page on a machine without one. The directory is removed when the group ends. A file sample's `title` is a path in that directory.
+- `yaml` and `yml` are file languages too, so a Compose file is a sample.
+- A `sh` block with `cleanup` runs when the group ends, after the other steps and also after a failure (for example `docker compose down --volumes`). It does not count as the command that tests the group. A failing cleanup fails a group that passed.
+- The rule fixture `unsampled-admin-code` fails `pnpm check` for an install page with a command that is not a sample.
+
+The install page pulls the published image. Scorpion's packages on ghcr.io are private at `v0.19.0` (question Q1, decided 2026-12-02: Scorpion makes the package public), so the install group fails in CI until they are public.

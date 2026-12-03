@@ -1,0 +1,97 @@
+---
+title: Reverse proxy, origin and base path
+description: Serve a Scorpion instance under a public HTTPS address, optionally below a path, behind a reverse proxy.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+import RequiresModule from '@components/RequiresModule.astro';
+
+## Goal
+
+Make an instance reachable under its public address, for example `https://scorpion.example.org`, or below a path of a shared host, for example `https://tools.example.org/scorpion`. A reverse proxy that you run (nginx, Apache, Caddy, Traefik or another) terminates HTTPS and passes the requests on to the instance.
+
+## Before you start
+
+- A running instance, for example from [Install with Docker Compose](/admin/operate/install/).
+- A reverse proxy that can reach port 3000 of the Scorpion container, with a TLS certificate for the public host name.
+
+Scorpion needs HTTPS on every address other than `localhost`. Its session cookie is sent only over HTTPS, so without it nobody can stay signed in.
+
+The container has one address for everything: its web server on port 3000. The web server serves the pages and passes every request under `/api`, and `/healthz` and `/readyz`, on to the API in the same container. The proxy therefore forwards everything to port 3000 and needs no rule of its own for the API.
+
+## Steps
+
+<Steps>
+
+1. Choose the public address and set <EnvVar name="ORIGIN" /> to it: the scheme, the host name and, if it is not the default, the port. No path and no trailing slash: `https://scorpion.example.org`, not `https://scorpion.example.org/`. In the Compose setup of the install page, change the value in `.env`.
+
+   Scorpion builds every absolute address from <EnvVar name="ORIGIN" />: the links in its mails, the redirect address it gives to OIDC sign-in providers, and the identifiers in public records. A wrong value makes those links point somewhere else; an invalid one stops the start-up.
+
+2. If the instance is to live below a path, set <EnvVar name="BASE_PATH" /> to that path: a slash followed by one or more segments, with no trailing slash, for example `/scorpion`. Leave it unset to serve the instance at the root of the host. In the Compose setup, add it to the `environment` of the `scorpion` service:
+
+   ```yaml
+       environment:
+         DATABASE_URL: postgres://scorpion:${POSTGRES_PASSWORD}@postgres:5432/scorpion
+         SECRETS_KEY: ${SECRETS_KEY:?Set SECRETS_KEY in .env}
+         ORIGIN: ${ORIGIN:?Set ORIGIN in .env}
+         BASE_PATH: /scorpion
+   ```
+
+   Every route of the instance then lives below the path: the pages, `/scorpion/api/…`, `/scorpion/healthz`, `/scorpion/readyz` and the theme stylesheet `/scorpion/theme.css`. A request that is not below it answers 404. One image serves any path; there is nothing to rebuild.
+
+3. Restart the instance, so that it reads the new values:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+4. Configure the reverse proxy:
+   - Forward every request below the base path to port 3000 of the container, **with the path unchanged**. Do not strip the base path: the web server expects it.
+   - Pass the request body and the answer unbuffered. The header of a signed-in page keeps a connection open to `/api/internal/inbox/stream` (server-sent events) and gets a heartbeat every 25 seconds. A proxy that buffers it or ends a connection after less than about 30 seconds of silence makes the page fall back to asking once a minute.
+   - <RequiresModule id="kpi.ingestion">Allow request bodies of at least 2 MiB: that is the largest file a person can import measurements from. Some proxies allow only 1 MB by default.</RequiresModule>
+   - Do not publish port 3001 of the container through the proxy. It is the API's own port and serves the metrics; see [Health, readiness and metrics](/admin/operate/health-and-metrics/).
+
+5. If you use OIDC sign-in providers, register the new redirect address at each provider. It is the origin and base path followed by `/api/internal/auth/oidc/<provider id>/callback`, so it changes when either of them changes.
+
+</Steps>
+
+## Check that it worked
+
+Ask for the readiness of the instance through the proxy, with your own address and path:
+
+```sh
+curl --fail https://tools.example.org/scorpion/readyz
+```
+
+```text
+{"status":"ready","checks":{"database":"ok","migrations":"complete","kernel":"started"}}
+```
+
+Then open the address in a browser and sign in. Signing in works only when the browser reaches the instance over HTTPS (or on `localhost`).
+
+## Undo or roll back
+
+Remove <EnvVar name="BASE_PATH" /> to serve the instance at the root again, set <EnvVar name="ORIGIN" /> back to the old address, and restart. Links in mails that were sent before keep the old address.
+
+## Related settings
+
+- <EnvVar name="ORIGIN" />, <EnvVar name="BASE_PATH" /> and <EnvVar name="PORT" />, on the [environment variables](/admin/reference/environment/) page.
+
+{/*source: scorpion@v0.19.0 docs/adr/0027-web-shell-catch-all-proxy-and-typed-client.md ("One public origin, two processes": the web server streams <BASE_PATH>/api, /healthz and /readyz to the API, everything else to SvelteKit, BASE_PATH is a run-time value)*/}
+
+{/*source: scorpion@v0.19.0 apps/web/src/front/front.ts (isApiPath; a request not under BASE_PATH is a 404) and packages/kernel/src/config.ts (validation of ORIGIN and BASE_PATH)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/service/mail-links.ts, service/oidc.ts (OIDC callback address), modules/core-notifications/service/notifications.ts, modules/registry-services/service/services.ts (absolute addresses from ORIGIN and BASE_PATH)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 (inbox stream: heartbeat every 25 s, a reverse proxy must not buffer it or cut it before about 30 s) and 0.12.0 (file import up to 2 MiB)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.15.0 (theme stylesheet <base path>/theme.css); checked on a 0.19.0-full instance on 2026-12-02 with BASE_PATH=/scorpion: /scorpion/healthz, /scorpion/readyz and /scorpion/theme.css answer 200, /healthz and / answer 404*/}
+
+{/*TRUSTED_PROXIES is left out until Scorpion fixes the client address (docs/backlog.md, "Found in K3"; decided 2026-12-02).*/}

@@ -8,7 +8,23 @@ since: v0.2.0
 verifiedAgainst: v0.19.0
 ---
 
-This guide is for people who deploy, operate and administer a Scorpion instance. It describes Scorpion `v0.19.0`. The pages on operating and administering an instance are being written in KB milestone K3.
+This guide is for people who deploy, operate and administer a Scorpion instance. It describes Scorpion `v0.19.0`. The pages on administering an instance are being written in KB milestone K3.
+
+## Operate
+
+Installing, configuring and running an instance:
+
+- [Deployment overview](/admin/operate/deployment/): the parts of an instance, the image of each profile, and what an instance needs.
+- [Install with Docker Compose](/admin/operate/install/): a running instance of the `full` profile with its first administrator.
+- [Configuration](/admin/operate/configuration/): environment variables, settings and secrets, and where each one is changed.
+- [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/): serving the instance under a public HTTPS address.
+- [The first administrator](/admin/operate/first-administrator/): the command and the one-time token.
+- [Run a separate worker](/admin/operate/worker/): background jobs, events and mail in a container of their own.
+- [Health, readiness and metrics](/admin/operate/health-and-metrics/): `/healthz`, `/readyz` and the Prometheus metrics.
+- [Logs](/admin/operate/logs/): reading the logs, the log level, and what is never logged.
+- [Secrets and key rotation](/admin/operate/secrets/): storing secrets and changing the key that encrypts them.
+- [Database migrations](/admin/operate/migrations/): what happens at start-up, and the migrate command.
+- [Upgrade to a new release](/admin/operate/upgrade/): with the changelog's operator notes and a backup.
 
 ## Reference
 

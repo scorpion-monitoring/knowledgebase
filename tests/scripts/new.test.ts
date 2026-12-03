@@ -76,8 +76,9 @@ describe('pnpm new', () => {
       'Undo or roll back',
       'Related settings',
     ]);
+    // Appended at the end of the section's list.
     expect(read(dir, 'src/data/navigation.ts')).toMatch(
-      /operate: \[\s*'admin\/operate\/configure-oidc'/,
+      /operate: \[[^\]]*'admin\/operate\/configure-oidc',?\s*\]/,
     );
   });
 

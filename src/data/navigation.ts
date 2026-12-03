@@ -15,7 +15,19 @@ export type NavEntry =
 export const userHowTo: string[] = [];
 /** Administrator guide pages by section. */
 export const adminPages = {
-  operate: [] as string[],
+  operate: [
+    'admin/operate/deployment',
+    'admin/operate/install',
+    'admin/operate/configuration',
+    'admin/operate/reverse-proxy',
+    'admin/operate/first-administrator',
+    'admin/operate/worker',
+    'admin/operate/health-and-metrics',
+    'admin/operate/logs',
+    'admin/operate/secrets',
+    'admin/operate/migrations',
+    'admin/operate/upgrade',
+  ] as string[],
   administer: [] as string[],
   reference: [
     'admin/reference/environment',

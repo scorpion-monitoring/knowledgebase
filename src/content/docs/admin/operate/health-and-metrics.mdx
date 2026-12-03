@@ -1,0 +1,115 @@
+---
+title: Health, readiness and metrics
+description: Check that a Scorpion instance is alive and ready with /healthz and /readyz, and scrape its Prometheus metrics from /metrics.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.7.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+
+## Goal
+
+Connect an instance to your monitoring. Every instance has three routes for this:
+
+| Route | Answers | Use it for |
+| --- | --- | --- |
+| `/healthz` | 200 as long as the process runs | Restarting a process that hangs (liveness) |
+| `/readyz` | 200 when the instance can serve requests, else 503 | Sending traffic to it, and waiting after a start or an upgrade (readiness) |
+| `/metrics` | Prometheus metrics, on the API's own port | Dashboards and alerts |
+
+The three routes need no sign-in, are not rate limited, and carry no personal data. Like every route, they live below <EnvVar name="BASE_PATH" />: with `/scorpion`, the first one is `/scorpion/healthz`.
+
+## Before you start
+
+- A running instance, for example from [Install with Docker Compose](/admin/operate/install/).
+- For the metrics, a Prometheus server (or another scraper of the Prometheus text format) that can reach the Scorpion container on its internal network.
+
+## Steps
+
+<Steps>
+
+1. Check liveness with `/healthz` on the public port:
+
+   ```sh
+   curl --fail http://localhost:3000/healthz
+   ```
+
+   ```text
+   {"status":"ok","profile":"full"}
+   ```
+
+   It never touches the database and answers while the instance is still applying migrations. The image's own Docker health check asks it every 30 seconds, so `docker compose ps` shows the container as healthy or unhealthy.
+
+2. Check readiness with `/readyz`:
+
+   ```sh
+   curl --fail http://localhost:3000/readyz
+   ```
+
+   ```text
+   {"status":"ready","checks":{"database":"ok","migrations":"complete","kernel":"started"}}
+   ```
+
+   It answers 200 only when the database answers a query, every migration is applied and the instance has finished starting. Otherwise it answers 503 with `"status":"unavailable"`, and the three checks say why: `database` is `ok` or `unavailable`, `migrations` is `complete`, `pending` or `unknown`, and `kernel` is `started`, `starting` or `stopping`. It also answers 503 while the instance shuts down, so a load balancer stops sending it requests. Point the health check of a load balancer or reverse proxy at `/readyz`.
+
+3. Scrape the metrics. `/metrics` is served by the API on port 3001 inside the container, not by the web server: on the public port it answers 404. Do not publish port 3001. Instead, run the scraper on the same Docker network and let it reach the container by its service name. A scrape job for the Compose setup of the install page:
+
+   ```yaml
+   scrape_configs:
+     - job_name: scorpion
+       metrics_path: /metrics
+       static_configs:
+         - targets: ['scorpion:3001']
+   ```
+
+   With a base path, `metrics_path` includes it, for example `/scorpion/metrics`. The port is the API's port inside the image, 3001.
+
+</Steps>
+
+## What the metrics say
+
+Besides the standard metrics of a Node.js process (CPU, memory, event loop, garbage collection), the instance exports:
+
+| Metric | What it measures |
+| --- | --- |
+| `scorpion_http_request_duration_seconds` | Duration of the API's requests, by method, route pattern and status code |
+| `scorpion_job_duration_seconds` | Duration of the attempts of background jobs, by job and outcome (`succeeded` or `failed`), in the process that runs the jobs |
+| `scorpion_outbox_lag_seconds` | Age of the oldest event delivery that is still waiting; 0 when none waits |
+| `scorpion_outbox_pending_deliveries` | Event deliveries waiting to be delivered or retried |
+| `scorpion_outbox_dead_deliveries` | Event deliveries that ran out of attempts |
+| `scorpion_password_breach_check_failures_total` | Password checks that found the breach service unavailable; the password was accepted |
+
+Three are worth an alert:
+
+- **`scorpion_outbox_lag_seconds` keeps growing.** Events are not delivered: nothing runs the background work, or a handler keeps failing. Check the [worker](/admin/operate/worker/) and the [logs](/admin/operate/logs/).
+- **`scorpion_outbox_dead_deliveries` is above 0.** A delivery has given up: a module did not get an event, so what it does in reaction, for example an entry in the audit trail, is missing.
+- **`/readyz` answers 503 for longer than a start-up takes.** The database is unreachable, or a migration did not finish.
+
+The outbox metrics read the queue from the database, so they are right whichever process runs the background work. A [separate worker](/admin/operate/worker/) has no HTTP port: its job durations are not in `/metrics`.
+
+## Check that it worked
+
+In Prometheus, the target `scorpion:3001` is up, and the query `scorpion_outbox_lag_seconds` returns a value.
+
+## Undo or roll back
+
+Remove the scrape job. Nothing in the instance changes.
+
+## Related settings
+
+- <EnvVar name="BASE_PATH" /> and <EnvVar name="PORT" />, on the [environment variables](/admin/reference/environment/) page. The API's port is `API_PORT` (default 3001), which the image sets for you; it is not in the reference because the docs export does not list it.
+
+{/*source: scorpion@v0.19.0 apps/server/src/system-routes.ts (healthz, readyz and metrics: public, answers, the three readiness checks) and apps/server/src/app.ts (all three mounted below BASE_PATH)*/}
+
+{/*source: scorpion@v0.19.0 apps/server/src/metrics.ts (metric names and help texts; default Node.js metrics; outbox gauges read the database)*/}
+
+{/*source: scorpion@v0.19.0 docker/Dockerfile (HEALTHCHECK every 30 s on /healthz below BASE_PATH; /metrics served by the API and not proxied) and .env.example (API_PORT 3001 in an image)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.3.0 (/healthz, /readyz and /metrics are not rate limited) and 0.7.0 (/metrics on API_PORT, not on the public port)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02: /metrics 404 on port 3000, 37 metric families on scorpion:3001 from another container of the network, /scorpion/metrics with BASE_PATH=/scorpion*/}

@@ -1,13 +1,17 @@
-// Developer-guide code samples (ADR-0007). A fenced code block on a page under
-// `src/content/docs/developer/` that carries `sample="<group>"` in its meta is part of a sample group:
+// Tested code samples (ADR-0007 and its amendment). A fenced code block on a page under
+// `src/content/docs/developer/` or `src/content/docs/admin/` that carries `sample="<group>"` in its meta is
+// part of a sample group:
 //
-//   ```ts title="modules/kb-notes/module.ts" sample="notes"   → write this file (path in the Scorpion checkout)
-//   ```sh sample="notes"                                       → run these commands (bash, in the checkout root)
+//   ```ts title="modules/kb-notes/module.ts" sample="notes"   → write this file (path in the working directory)
+//   ```sh sample="notes"                                       → run these commands (bash, in the working directory)
 //   ```sh sample="notes" background waitFor="http://…"         → start in the background, wait for the URL
+//   ```sh sample="notes" cleanup                               → run when the group ends, also after a failure
 //
-// The steps of a group run in page order against a checkout of the Scorpion release in scorpion.json.
-// A later file step with the same path replaces the file, so a tutorial can grow a file step by step.
-// Every fence in a runnable language on a developer page must belong to a group (`checkSamples`).
+// The steps of a group run in page order. A developer group's working directory is a checkout of the Scorpion
+// release in scorpion.json; an administrator group's is a new empty directory, because an operator follows
+// the page on a machine without a checkout. A later file step with the same path replaces the file, so a
+// tutorial can grow a file step by step. Every fence in a runnable language on a page that requires samples
+// (`requiresSamples`) must belong to a group.
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import {
@@ -25,11 +29,39 @@ import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frontmatterOf, listPages } from '../../src/data/pages';
 
-/** Languages whose fences must be samples on developer pages. */
-export const RUNNABLE = new Set(['ts', 'tsx', 'js', 'mjs', 'json', 'jsonc', 'svelte']);
+/** Languages whose fences are file samples, and must be samples on a page that requires them. */
+export const RUNNABLE = new Set([
+  'ts',
+  'tsx',
+  'js',
+  'mjs',
+  'json',
+  'jsonc',
+  'svelte',
+  'yaml',
+  'yml',
+]);
 /** Languages that make a fence a command step. */
 export const SHELL = new Set(['sh', 'bash', 'shell']);
 const MUST_BE_SAMPLE = new Set([...RUNNABLE, ...SHELL]);
+
+/**
+ * Administrator pages whose runnable blocks must all be samples (ADR-0007, amendment of 2026-12-02: the
+ * install page only). Other administrator pages may carry samples, but need not.
+ */
+export const ADMIN_SAMPLE_PAGES = new Set(['admin/operate/install']);
+
+/** Whether every runnable block on the page with this slug must be a sample. */
+export function requiresSamples(slug: string): boolean {
+  return slug.startsWith('developer/') || ADMIN_SAMPLE_PAGES.has(slug);
+}
+
+/** Where a group of this page runs: in the Scorpion checkout, or in a new empty directory. */
+function workdirOf(slug: string): SampleGroup['workdir'] | undefined {
+  if (slug.startsWith('developer/')) return 'scorpion';
+  if (slug.startsWith('admin/')) return 'empty';
+  return undefined;
+}
 
 export interface Fence {
   lang: string;
@@ -45,6 +77,8 @@ export type Step =
       kind: 'command';
       script: string;
       background: boolean;
+      /** Runs when the group ends, whether it passed or not (for example `docker compose down`). */
+      cleanup?: boolean;
       waitFor?: string;
       line: number;
     };
@@ -53,6 +87,8 @@ export interface SampleGroup {
   name: string;
   /** Page file, relative to the KB root. */
   page: string;
+  /** `scorpion`: the Scorpion checkout (developer pages); `empty`: a new empty directory (administrator pages). */
+  workdir: 'scorpion' | 'empty';
   steps: Step[];
 }
 
@@ -108,15 +144,16 @@ function safePath(path: string): boolean {
 }
 
 /**
- * Sample groups of the published developer pages, and every rule they break. Drafts are skipped:
- * they describe unreleased behaviour and cannot run against the pinned release.
+ * Sample groups of the published developer and administrator pages, and every rule they break. Drafts
+ * are skipped: they describe unreleased behaviour and cannot run against the pinned release.
  */
 export function collectSamples(root: string): { groups: SampleGroup[]; problems: SampleProblem[] } {
   const docs = join(root, 'src/content/docs');
   const groups = new Map<string, SampleGroup>();
   const problems: SampleProblem[] = [];
   for (const p of listPages(docs)) {
-    if (!p.slug.startsWith('developer/')) continue;
+    const workdir = workdirOf(p.slug);
+    if (!workdir) continue;
     const source = readFileSync(p.file, 'utf8');
     const data = (parse(frontmatterOf(source)) ?? {}) as Record<string, unknown>;
     if (data.draft === true) continue;
@@ -125,10 +162,10 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
       const at = `${file}:${f.line}`;
       const name = f.meta.sample;
       if (name === undefined) {
-        if (MUST_BE_SAMPLE.has(f.lang)) {
+        if (MUST_BE_SAMPLE.has(f.lang) && requiresSamples(p.slug)) {
           problems.push({
             file: at,
-            message: `a \`${f.lang}\` code block on a developer page must be a tested sample: add sample="<group>" (see CONTRIBUTING.md, "Code samples")`,
+            message: `a \`${f.lang}\` code block on this page must be a tested sample: add sample="<group>" (see CONTRIBUTING.md, "Code samples")`,
           });
         }
         continue;
@@ -141,7 +178,7 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
         continue;
       }
       let group = groups.get(name);
-      if (!group) groups.set(name, (group = { name, page: file, steps: [] }));
+      if (!group) groups.set(name, (group = { name, page: file, workdir, steps: [] }));
       if (group.page !== file) {
         problems.push({
           file: at,
@@ -151,10 +188,19 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
       }
       if (SHELL.has(f.lang)) {
         const waitFor = typeof f.meta.waitFor === 'string' ? f.meta.waitFor : undefined;
+        const cleanup = f.meta.cleanup === true;
+        if (cleanup && (f.meta.background === true || waitFor)) {
+          problems.push({
+            file: at,
+            message: 'a cleanup step runs in the foreground: drop background and waitFor',
+          });
+          continue;
+        }
         group.steps.push({
           kind: 'command',
           script: f.code,
           background: f.meta.background === true,
+          cleanup,
           waitFor,
           line: f.line,
         });
@@ -163,7 +209,7 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
         if (typeof path !== 'string' || !safePath(path)) {
           problems.push({
             file: at,
-            message: 'a file sample needs title="<path relative to the Scorpion checkout>"',
+            message: 'a file sample needs title="<path relative to the working directory>"',
           });
           continue;
         }
@@ -172,7 +218,7 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
     }
   }
   for (const g of groups.values()) {
-    if (!g.steps.some((s) => s.kind === 'command' && !s.background)) {
+    if (!g.steps.some((s) => s.kind === 'command' && !s.background && !s.cleanup)) {
       problems.push({
         file: g.page,
         message: `sample group "${g.name}" runs nothing: add a sh block that builds or tests it`,
@@ -186,7 +232,7 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
 // Runner
 
 export interface RunOptions {
-  /** The Scorpion checkout. */
+  /** The Scorpion checkout (the working directory of developer groups). */
   scorpion: string;
   /** Release the checkout must be at (`git describe --tags --exact-match`); undefined skips the check. */
   expectRef?: string;
@@ -308,16 +354,21 @@ async function waitForUrl(url: string, ms: number, alive: () => boolean): Promis
 }
 
 export async function runGroup(group: SampleGroup, options: RunOptions): Promise<GroupResult> {
-  const { scorpion: dir } = options;
+  // An administrator group starts in a new empty directory, which is removed when the group ends.
+  const dir =
+    group.workdir === 'empty' ? mkdtempSync(join(tmpdir(), 'kb-admin-sample-')) : options.scorpion;
   const log = options.log ?? (() => {});
+  const timeoutMs = options.timeoutMs ?? 1_200_000;
   const created = new Set<string>();
   const background: ChildProcess[] = [];
+  const cleanups: Extract<Step, { kind: 'command' }>[] = [];
+  let result: GroupResult | undefined;
   const fail = (line: number, why: string): GroupResult => ({
     group: group.name,
     ok: false,
     failure: `${group.page}:${line}: ${why}`,
   });
-  reset(dir, created);
+  if (group.workdir === 'scorpion') reset(dir, created);
   try {
     for (const step of group.steps) {
       if (step.kind === 'file') {
@@ -326,6 +377,10 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
         if (missing) created.add(missing);
         mkdirSync(dirname(join(dir, step.path)), { recursive: true });
         writeFileSync(join(dir, step.path), step.content);
+        continue;
+      }
+      if (step.cleanup) {
+        cleanups.push(step);
         continue;
       }
       log(`  $ ${step.script.split('\n').join('\n  $ ')}`);
@@ -358,7 +413,7 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
         }
         continue;
       }
-      const r = await runCommand(dir, step.script, options.timeoutMs ?? 1_200_000, log);
+      const r = await runCommand(dir, step.script, timeoutMs, log);
       if (r.code !== 0) {
         return fail(
           step.line,
@@ -366,11 +421,21 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
         );
       }
     }
-    return { group: group.name, ok: true };
+    return (result = { group: group.name, ok: true });
   } finally {
     // Wait until every background process has gone, so that the next group finds its ports free.
     await Promise.all(background.map((child) => stopGroup(child)));
-    reset(dir, created);
+    // Cleanup steps run in page order, after a failure too; a failing one fails a group that passed.
+    for (const step of cleanups) {
+      log(`  (cleanup) $ ${step.script.split('\n').join('\n  $ ')}`);
+      const r = await runCommand(dir, step.script, timeoutMs, log);
+      if (r.code !== 0 && result?.ok) {
+        result.ok = false;
+        result.failure = `${group.page}:${step.line}: cleanup exit code ${r.code}\n${r.output.split('\n').slice(-30).join('\n')}`;
+      }
+    }
+    if (group.workdir === 'empty') rmSync(dir, { recursive: true, force: true });
+    else reset(dir, created);
   }
 }
 

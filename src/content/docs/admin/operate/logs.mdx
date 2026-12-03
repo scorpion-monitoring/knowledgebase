@@ -1,0 +1,93 @@
+---
+title: Logs
+description: Read the logs of a Scorpion instance, set how much it logs with LOG_LEVEL, and know what it never logs.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.2.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import EnvVar from '@components/EnvVar.astro';
+
+## Goal
+
+Read what an instance logs, find the log lines of one request, and choose how much it logs.
+
+## Before you start
+
+A running instance, for example from [Install with Docker Compose](/admin/operate/install/). The commands use its Compose setup.
+
+## Steps
+
+<Steps>
+
+1. Read the logs. Every process writes to its standard output, one JSON object per line, and Docker keeps the output:
+
+   ```sh
+   docker compose logs --follow scorpion
+   ```
+
+   ```text
+   {"level":30,"time":1796223786390,"pid":14,"hostname":"bc3c1f463df5","module":"core.identity","migrations":13,"msg":"migrations applied"}
+   {"level":30,"time":1796223788996,"pid":14,"hostname":"bc3c1f463df5","requestId":"21d07d14-489a-4b0e-80cf-27015bda347a","method":"GET","path":"/readyz","status":200,"durationMs":24,"msg":"request"}
+   ```
+
+   Each line has `level` (a number: 60 fatal, 50 error, 40 warn, 30 info, 20 debug, 10 trace), `time` (milliseconds since 1970), `msg`, and, where it applies, `module` (the module that logged it), `requestId` and `jobId`. The web server adds a few plain-text lines of its own, such as `web: listening on 3000`. Send the output to your log system with a Docker logging driver, and set its rotation there.
+
+2. Find one request. The API writes one line per request, with `requestId`, `method`, `path`, `status` and `durationMs`. A request that ends with a status of 400 or more is a `warn` line (`request rejected`), one of 500 or more an `error` line (`request failed`). Every answer carries the id in the header `X-Request-Id`, and every error answer also in its body as `requestId`. When someone reports an error, ask for that id and search for it:
+
+   ```sh
+   docker compose logs scorpion | grep 21d07d14-489a-4b0e-80cf-27015bda347a
+   ```
+
+   A caller, such as your reverse proxy, may send its own `X-Request-Id` (8 to 128 letters, digits, `.`, `_` or `-`); the instance then uses that one, so you can follow a request across both logs.
+
+3. Choose how much the instance logs with <EnvVar name="LOG_LEVEL" />: `fatal`, `error`, `warn`, `info` (the default), `debug`, `trace` or `silent`. A level includes every level above it. With `warn`, for example, the lines of successful requests and the start-up messages disappear, and rejected and failed requests stay. Add it to the `environment` of every Scorpion service and recreate the containers:
+
+   ```yaml
+       environment:
+         # … as before …
+         LOG_LEVEL: warn
+   ```
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+</Steps>
+
+## What is never logged
+
+The instance does not write secrets to its logs:
+
+- Fields with names such as `password`, `secret`, `token`, `apiKey`, `authorization` and `cookie`, the database URL and the secrets keys are replaced by `[redacted]`, wherever they appear in a log line.
+- Inside messages, a password in a URL, a bearer token and a Scorpion access token are masked too, for example in an error message that names the database URL.
+- The request line has the path without the query string, which can carry a token.
+- A start-up error about the environment names the variable and the problem, never the value.
+
+The one exception is the first-run token of a new instance. It is printed once on standard error, as a block of text outside the log lines, so that the operator can use it: see [The first administrator](/admin/operate/first-administrator/). Your log system keeps it with the rest of the output. It is valid for one hour and only until the first administrator exists.
+
+## Check that it worked
+
+After a change of <EnvVar name="LOG_LEVEL" />, `docker compose logs --since 1m scorpion` shows only lines of the chosen level and above.
+
+## Undo or roll back
+
+Remove <EnvVar name="LOG_LEVEL" /> to go back to `info`, and recreate the containers.
+
+## Related settings
+
+- <EnvVar name="LOG_LEVEL" />, on the [environment variables](/admin/reference/environment/) page.
+
+{/*source: scorpion@v0.19.0 packages/kernel/src/logger.ts and redact.ts (pino JSON lines on standard output; fields redacted by name; credentials in URLs, bearer tokens and scp_ tokens masked in strings)*/}
+
+{/*source: scorpion@v0.19.0 apps/server/src/pipeline/logging.ts (one line per request: requestId, method, path without query, status, durationMs; info, warn from 400, error from 500) and pipeline/request-id.ts (X-Request-Id accepted when it matches 8 to 128 of A-Za-z0-9._-, else generated; set on every answer)*/}
+
+{/*source: scorpion@v0.19.0 packages/kernel/src/config.ts (LOG_LEVEL values, default info) and packages/kernel/README.md ("Start-up errors": values are never echoed)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0010-first-run-token-and-bootstrap-admin.md ("Where it is shown": the one secret that may be printed, on standard error, not through the logger)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02: log lines above; LOG_LEVEL=warn drops the request lines*/}

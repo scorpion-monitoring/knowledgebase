@@ -1,0 +1,122 @@
+---
+title: The first administrator
+description: Create the first administrator of a new Scorpion instance, with the create-admin command or with the one-time first-run token.
+pageType: how-to
+audience: admin
+modules: []
+roles: []
+since: v0.3.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import CliCommand from '@components/CliCommand.astro';
+import Since from '@components/Since.astro';
+
+## Goal
+
+Give a new instance its first administrator. A new instance has no administrator, and the first person who registers does not become one. Until someone holds the role Admin, the instance offers two ways to create the first administrator:
+
+- the command <CliCommand name="create-admin" />, for an operator who can run commands in the container;
+- a one-time **first-run token**, for an operator who can read the container's output, entered in a form in the browser.
+
+Both create an active local account with a password and the role Admin. You can also use <CliCommand name="create-admin" /> later, to add another administrator.
+
+## Before you start
+
+- A running instance, for example from [Install with Docker Compose](/admin/operate/install/). The commands below use the Compose setup of that page and run in its directory.
+- A user name, an email address and a password for the account. The password must meet the instance's password rules.
+
+## Steps: with the command
+
+<Steps>
+
+1. Put the password in a file that only you can read, or generate one:
+
+   ```sh
+   (umask 077; openssl rand -base64 24 > admin-password.txt)
+   ```
+
+2. Run the command in the container, with your user name and address instead of `admin` and `admin@example.org`:
+
+   ```sh
+   docker compose exec -T scorpion node apps/server/src/cli.ts create-admin --username admin --email admin@example.org < admin-password.txt
+   ```
+
+   In the image, a command of Scorpion runs as `node apps/server/src/cli.ts` followed by the command. The command reads the password from standard input, or asks for it when you run it in a terminal without `-T` and without the file; it never takes the password as an argument, so it does not end up in your shell history. It answers:
+
+   ```text
+   Created the administrator "admin".
+   ```
+
+3. Sign in with the new account, then delete the password file.
+
+</Steps>
+
+The command ends any first-run token that is still waiting. If the name or the address is taken, or the password breaks a rule, it exits with code 1 and names the field, never the value, and creates nothing.
+
+## Steps: with the first-run token <Since version="v0.7.0" />
+
+<Steps>
+
+1. Read the token from the output of the container. When the instance starts and nobody holds the role Admin, it prints the token once, as a block of text on standard error:
+
+   ```sh
+   docker compose logs scorpion
+   ```
+
+   ```text
+   ================================================================================
+    This instance has no administrator yet.
+    First-run token (single use, valid until 2026-12-02T16:03:06.556Z):
+
+      sfr_AcK72SkdUotHXZ8ckE-gYcacWA3y-Fbzh1quAa7BqzA
+   ```
+
+   The token starts with `sfr_`, works once, and is valid for one hour. It is the one secret the instance ever prints. It is not a log line and it is printed only once: a restart while it is still valid does not show it again. If you run a [separate worker](/admin/operate/worker/), the token is printed by whichever process started first, so look at the output of both.
+
+2. Open the instance in a browser. As long as it has no administrator, every page shows the form **Set up the first administrator**.
+
+3. Enter the token in **One-time token**, and the new account's **Username**, **Email address** and **Password**. Choose **Create the administrator**.
+
+4. Sign in with the new account. The form is gone for good.
+
+</Steps>
+
+A name or address that is taken, or a password that breaks a rule, does not use the token up: correct the field and send the form again.
+
+## Check that it worked
+
+The instance no longer asks for a first administrator:
+
+```sh
+curl --fail http://localhost:3000/api/internal/bootstrap/status
+```
+
+```text
+{"needsFirstAdmin":false}
+```
+
+## If something goes wrong
+
+- **The token was lost or has expired.** Run <CliCommand name="create-admin" /> instead. Or wait until the token has expired and restart the instance: it then prints a new one.
+- **The form says the token is not valid.** It is unknown, already used or expired. Restart the instance for a new token, or use the command.
+- **The form does not appear.** Somebody already holds the role Admin. Sign in with that account, or add an administrator with <CliCommand name="create-admin" />.
+
+## Undo or roll back
+
+There is no command that removes an administrator. Another administrator can take the role from the account or deactivate it; the last active administrator can be neither removed from the role nor deactivated.
+
+## Related settings
+
+- [Command line](/admin/reference/cli/): <CliCommand name="create-admin" />.
+
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("Bootstrap: create-admin and the first-run token": password from the prompt or the first line of stdin, never an argument, exit codes 0/1/2, ends outstanding tokens; token sfr_ plus 43 characters, one hour, single use, standard error, not repeated after a restart; a refused attempt does not use the token up)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0010-first-run-token-and-bootstrap-admin.md ("Consequences": the token is printed by whichever process starts first)*/}
+
+{/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (first.title, first.token, first.username, first.email, first.password, first.submit) and apps/web/src/lib/server/page.ts (every page shows the form while needsFirstAdmin is true)*/}
+
+{/*source: scorpion@v0.19.0 CHANGELOG.md 0.7.0 (GET /bootstrap/status; "the last Admin" who can sign in can be neither removed from the role nor deactivated)*/}
+
+{/*source: checked on a 0.19.0-full instance on 2026-12-02: token block in docker compose logs, form at /, /setup 404 afterwards, create-admin from standard input*/}
