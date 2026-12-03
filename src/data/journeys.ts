@@ -10,7 +10,7 @@ export interface Journey {
   slug: string;
   title: string;
   actors: readonly string[];
-  /** Scorpion roles the actors need, where the journey names one. */
+  /** Scorpion roles the actors need. Checked against the spec for J01 to J04 (K3); the others list only the roles the journey names until their milestone checks them. */
   roles: readonly string[];
   /** Optional modules the journey needs. */
   modules: readonly ModuleId[];
@@ -58,19 +58,21 @@ export const journeys: readonly Journey[] = [
     2,
     'sign-in-with-oidc',
     'Sign in with your institution (OIDC)',
-    ['User'],
+    ['New user', 'Admin'],
     [],
     ['journeys/j02-sign-in-with-oidc.spec.ts'],
     'K3',
+    ['Admin'],
   ),
   j(
     3,
     'set-up-profile',
-    'Set up your profile and link identities',
+    'Set up your profile',
     ['User'],
     [],
     ['journeys/j03-set-up-profile.spec.ts'],
     'K3',
+    ['User'],
   ),
   j(
     4,
@@ -80,6 +82,7 @@ export const journeys: readonly Journey[] = [
     [],
     ['journeys/j04-personal-access-token.spec.ts'],
     'K3',
+    ['User'],
   ),
   j(
     5,
