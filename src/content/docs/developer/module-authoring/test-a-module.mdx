@@ -1,0 +1,385 @@
+---
+title: Test a module
+description: Test a Scorpion module against real Postgres with a test harness, the factories of @scorpion/testing and a defect regression test, and let it pass the linter.
+pageType: how-to
+audience: developer
+modules: []
+since: v0.1.0
+verifiedAgainst: v0.19.0
+---
+
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Prove that your module's services do what they promise, refuse what they must, and never leave half-written data, against the same database the server runs on. Scorpion has no mocked database: every service test starts a kernel over a real Postgres in a container, with the real core modules your module depends on.
+
+Scorpion's rules for module tests:
+
+- Every service method has an integration test against real Postgres, with a case where the <Term id="permission" /> is missing and, for a write of more than one row, a case where it rolls back.
+- Pure calculations get table-driven unit tests, without a database.
+- Every public route has a contract test against its OpenAPI schema.
+- A defect of the legacy application that your module touches has a named regression test.
+- Test data comes from the factories of `@scorpion/testing`, not from SQL written in the test.
+
+## How it works
+
+- **`startPostgres()`** starts a PostgreSQL 16 container with Testcontainers and returns `{ url, createDatabase, stop }`. `createDatabase()` makes an empty database in the same container, so tests that share one container do not see each other's tables. Docker must be running; the first run pulls the image.
+- **A harness** (`test/harness.ts`) builds a kernel over a fixture profile: your module and the modules it needs, each with its manifest and `package.json`. `kernel.start()` runs the migrations, so the tables exist.
+- **Factories** insert rows of the core and registry modules directly, through `kernel.pool`, so a test sets up a role, a user or a service without going through a service it is not testing. They need the owning module's migrations to have run:
+
+  | Factory | Rows of |
+  | --- | --- |
+  | `makeRole`, `makeRoleAssignment` | `core.authz` |
+  | `makeUser`, `makeAuthMethod`, `makeSession`, `makeToken` | `core.identity` |
+  | `makeSetting`, `makePreference`, `makeSecret`, `makeVocabulary`, and `makeSecretsKey` for a key | `core.settings` |
+  | `makeAuditEvent` | `core.audit` |
+  | `makeDelivery`, `makeInboxItem`, and `mailbox` to read queued mail | `core.notifications` |
+  | `makeOrganisation`, `makeMembership` | `registry.organisations` |
+  | `makeService` | `registry.services` |
+  | `makeIndicator`, `makeKpiSet`, `makeServiceKpis`, `makeServiceKpiHistory` | `kpi.framework` |
+  | `makeMeasurement` | `kpi.ingestion` |
+  | `makePublication`, `makeDoiMetadata`, `makeCitationSnapshot` | `bibliometrics` |
+
+  `core.authz` has no user table, so a role assignment needs only a user id: a random UUID is a person.
+- **Defect regression tests.** Scorpion's `docs/FEATURES.md` §5 lists 15 defects of the legacy application that must not come back. Each has a regression test named `defect-NN.<topic>.test.ts`, which nobody deletes or weakens. A module that adds something in a defect's area, such as a route (defect 1: internal endpoints without checks) or a page `load` (defect 12: a loader that returns a response), adds its own.
+- **The `manifestImporters` rule.** Scorpion's linter lets a file import another module's manifest (`@scorpion/<name>/module` or its `package.json`) only if it is listed in `manifestImporters` in `eslint.config.js`. Normally only the generated profile files compose modules; a harness does the same for a test, so it is added to the list.
+
+## Example
+
+`howto.lists` stores a list and its items in one transaction.
+
+```json title="modules/howto-lists/package.json" sample="howto-testing"
+{
+  "name": "@scorpion/howto-lists",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+`tsconfig.json` makes the module a TypeScript project, which Scorpion's linter needs:
+
+```json title="modules/howto-lists/tsconfig.json" sample="howto-testing"
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": ["*.ts", "package.json", "db", "test"],
+  "references": [
+    { "path": "../../packages/kernel" },
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/testing" },
+    { "path": "../core-authz" }
+  ]
+}
+```
+
+```ts title="modules/howto-lists/public.ts" sample="howto-testing"
+import type { Actor } from '@scorpion/contracts';
+
+export interface ListsService {
+  /** Needs `howto.lists.list.write`. Stores a list and its items together, or nothing. Returns the list's id. */
+  create(actor: Actor, title: string, items: string[]): Promise<string>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.lists': ListsService;
+  }
+}
+```
+
+The database refuses the same text twice in one list. The rollback test uses that:
+
+```ts title="modules/howto-lists/db/schema.ts" sample="howto-testing" wrap
+import { pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+
+export const list = pgTable('howto_lists_list', {
+  id: uuid().primaryKey(),
+  title: text().notNull(),
+});
+
+export const item = pgTable(
+  'howto_lists_item',
+  {
+    id: uuid().primaryKey(),
+    listId: uuid()
+      .notNull()
+      .references(() => list.id, { onDelete: 'cascade' }),
+    text: text().notNull(),
+  },
+  // The same text twice in one list is refused by the database.
+  (table) => [unique().on(table.listId, table.text)],
+);
+```
+
+```ts title="modules/howto-lists/module.ts" sample="howto-testing" wrap
+import { createRoute, z, type AppEnv, type RouteHandler } from '@scorpion/contracts';
+import { defineModule, ids } from '@scorpion/kernel';
+import { item, list } from './db/schema.ts';
+import type { ListsService } from './public.ts';
+
+const WRITE = 'howto.lists.list.write';
+
+const createList = createRoute({
+  method: 'post',
+  path: '/howto/lists',
+  permission: WRITE,
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.strictObject({
+            title: z.string().min(1).max(100),
+            items: z.array(z.string().min(1).max(100)).max(50),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'The new list.',
+      content: { 'application/json': { schema: z.object({ id: z.string() }) } },
+    },
+  },
+});
+
+export default defineModule<ListsService, 'core.authz'>({
+  id: 'howto.lists',
+  version: '0.1.0',
+  permissions: { [WRITE]: { description: 'Create lists' } },
+  schema: () => import('./db/schema.ts'),
+  migrations: new URL('./migrations', import.meta.url),
+  contributes: { 'authz.defaultRole': [{ role: 'user', permissions: [WRITE] }] },
+  services: (ctx) => ({
+    async create(actor, title, items) {
+      // The service checks the permission again: every caller is protected, not only the route's.
+      await ctx.deps['core.authz'].require(actor, WRITE);
+      const id = ids.uuidv7();
+      // More than one row: one transaction, so a failing item leaves no list behind.
+      await ctx.db.tx(async (tx) => {
+        await tx.insert(list).values({ id, title });
+        for (const text of items)
+          await tx.insert(item).values({ id: ids.uuidv7(), listId: id, text });
+      });
+      return id;
+    },
+  }),
+  routes: (r) => {
+    const lists = r.service<ListsService>();
+    r.internal(createList, (async (c) => {
+      const { title, items } = c.req.valid('json');
+      return c.json({ id: await lists.create(c.get('actor'), title, items) }, 201);
+    }) satisfies RouteHandler<typeof createList, AppEnv>);
+  },
+});
+```
+
+The harness starts one container for the test file. Each test that calls `start()` gets a kernel on a new, empty database, and `person()` makes a signed-in person with the roles it is given:
+
+```ts title="modules/howto-lists/test/harness.ts" sample="howto-testing" wrap
+// Starts a kernel over a fixture profile, this module and the real core.authz, on its own database.
+// One Postgres container per test file; each test that calls `start()` gets an empty database.
+import type { UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { makeRoleAssignment, startPostgres } from '@scorpion/testing';
+import { randomUUID } from 'node:crypto';
+import { afterAll } from 'vitest';
+import lists from '../module.ts';
+import listsPackage from '../package.json' with { type: 'json' };
+import type { ListsService } from '../public.ts';
+
+export interface Lists {
+  kernel: Kernel;
+  service: ListsService;
+  /** A person signed in with a session, holding the given roles (none: a signed-in person without a role). */
+  person: (...roles: string[]) => Promise<UserActor>;
+}
+
+export function useLists(): { start(): Promise<Lists> } {
+  const database = startPostgres();
+  const kernels: Kernel[] = [];
+  afterAll(async () => {
+    for (const kernel of kernels) await kernel.stop();
+    await (await database).stop();
+  });
+  return {
+    async start() {
+      const kernel = createKernel({
+        profile: { name: 'howto', modules: ['core.authz', 'howto.lists'] },
+        sources: [
+          { manifest: authz, packageJson: authzPackage },
+          { manifest: lists, packageJson: listsPackage },
+        ],
+        config: loadConfig({
+          DATABASE_URL: await (await database).createDatabase(),
+          PROFILE: 'howto',
+        }),
+        log: createLogger({ level: 'silent' }),
+      });
+      kernels.push(kernel);
+      await kernel.start();
+      return {
+        kernel,
+        service: kernel.services.get('howto.lists') as ListsService,
+        person: async (...roles) => {
+          const userId = randomUUID();
+          for (const role of roles) await makeRoleAssignment(kernel.pool, { id: userId }, role);
+          return { kind: 'user', userId, username: 'person', roles: [], via: 'session' };
+        },
+      };
+    },
+  };
+}
+```
+
+The service tests: the result, both refusals, and the rollback:
+
+```ts title="modules/howto-lists/module.test.ts" sample="howto-testing" wrap
+import { ANONYMOUS, Forbidden, Unauthorized } from '@scorpion/contracts';
+import { describe, expect, it } from 'vitest';
+import { useLists } from './test/harness.ts';
+
+const h = useLists();
+
+const count = async (
+  pool: { query(sql: string): Promise<{ rows: { n: number }[] }> },
+  table: string,
+) => (await pool.query(`select count(*)::int as n from ${table}`)).rows[0]!.n;
+
+describe('howto.lists: create', () => {
+  it('stores a list with its items', async () => {
+    const { kernel, service, person } = await h.start();
+    await service.create(await person('user'), 'Groceries', ['bread', 'milk']);
+    expect(await count(kernel.pool, 'howto_lists_list')).toBe(1);
+    expect(await count(kernel.pool, 'howto_lists_item')).toBe(2);
+  });
+
+  it('refuses a caller without the permission: 401 for a visitor, 403 for a person without a role', async () => {
+    const { service, person } = await h.start();
+    await expect(service.create(ANONYMOUS, 'x', [])).rejects.toThrow(Unauthorized);
+    await expect(service.create(await person(), 'x', [])).rejects.toThrow(Forbidden);
+  });
+
+  it('rolls back the list when an item fails, so nothing half-written is left', async () => {
+    const { kernel, service, person } = await h.start();
+    await expect(service.create(await person('user'), 'Twice', ['tea', 'tea'])).rejects.toThrow();
+    expect(await count(kernel.pool, 'howto_lists_list')).toBe(0);
+    expect(await count(kernel.pool, 'howto_lists_item')).toBe(0);
+  });
+});
+```
+
+The regression test for defect 1. It says which defect it guards in its name, its titles and its first comment:
+
+```ts title="modules/howto-lists/defect-01.lists-routes.test.ts" sample="howto-testing" wrap
+// Defect 1 of FEATURES §5: the legacy app's internal endpoints had no role or ownership checks. Every route of
+// this module names a permission of its own, none is public, and the service refuses a caller the route would
+// have refused. Never weaken or delete this test.
+import { Forbidden } from '@scorpion/contracts';
+import { describe, expect, it } from 'vitest';
+import { useLists } from './test/harness.ts';
+
+const h = useLists();
+
+describe('defect 1: no route of howto.lists is open', () => {
+  it('defect-01: every route names a permission of the module', async () => {
+    const { kernel } = await h.start();
+    const own = kernel.routes.filter((r) => r.module === 'howto.lists');
+    expect(own.length).toBeGreaterThan(0);
+    for (const { route } of own) {
+      expect(route.public, route.path).not.toBe(true);
+      expect(route.permission, route.path).toMatch(/^howto\.lists\./);
+    }
+  });
+
+  it('defect-01: the service refuses a signed-in person whose roles hold nothing', async () => {
+    const { service, person } = await h.start();
+    await expect(service.create(await person(), 'x', ['y'])).rejects.toThrow(Forbidden);
+  });
+});
+```
+
+Install, generate the migration and run the tests:
+
+```sh sample="howto-testing" wrap
+pnpm install
+pnpm db:generate --filter @scorpion/howto-lists --name lists
+pnpm test --filter @scorpion/howto-lists
+```
+
+```text wrap
+ ✓ |@scorpion/howto-lists| defect-01.lists-routes.test.ts (2 tests)
+ ✓ |@scorpion/howto-lists| module.test.ts (3 tests)
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+```
+
+### Let the harness pass the linter
+
+Run on the module now, Scorpion's linter refuses the harness's imports:
+
+```text wrap
+modules/howto-lists/test/harness.ts
+  4:19  error  '@scorpion/core-authz/module' is a module's manifest. Only the generated profile file imports it; import '@scorpion/core-authz/public' instead        @scorpion/module-boundaries
+  5:26  error  '@scorpion/core-authz/package.json' is a module's manifest. Only the generated profile file imports it; import '@scorpion/core-authz/public' instead  @scorpion/module-boundaries
+✖ 2 problems (2 errors, 0 warnings)
+```
+
+Add the harness to `manifestImporters` in the options of the rule `@scorpion/module-boundaries` in `eslint.config.js`, below the harnesses of Scorpion's own modules. The first command does that edit; the second lints the module, which now passes:
+
+```sh sample="howto-testing" wrap
+sed -i "s#^            'modules/bibliometrics/test/harness.ts',#&\n            'modules/howto-lists/test/harness.ts',#" eslint.config.js
+pnpm exec eslint modules/howto-lists
+```
+
+## Rules and pitfalls
+
+- **List every file that imports a manifest.** Here only the harness does. A test file that builds its own kernel, as the examples of the other how-tos do, needs its own entry.
+- **One container per test file, one database per kernel.** Starting a container per test is slow; sharing a database lets one test's rows break another.
+- **Stop what you start.** Stop each kernel and then the container in `afterAll`, as the harness above does.
+- **Test the refusal through the service**, not only the route. The service is the check every caller passes, and a delegated route lets every User through to it ([Protect a module](/developer/module-authoring/permissions/)).
+- **Use the real core modules.** Scorpion's own module tests start the real `core.authz` and `core.settings`. `testAuthorizer` of `@scorpion/testing` is a stand-in from before `core.authz` existed; the testing README still describes it.
+- **A Svelte page or widget** is tested in the web app's test project, rendered on the server ([Add a page, a link and a dashboard widget](/developer/module-authoring/ui/)); what a person does in the browser, Scorpion's Playwright specs test.
+- **Defect tests are never weakened.** If a change makes one fail, the change is wrong, or the defect is back.
+
+## Reference links
+
+- Kernel [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/kernel/README.md#testing-a-module), "Testing a module".
+- [@scorpion/testing README](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/testing/README.md) and its [`src/index.ts`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/packages/testing/src/index.ts), the full list of helpers.
+- Scorpion's `CLAUDE.md`, "Testing rules", and [`docs/FEATURES.md`](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/FEATURES.md) §5, the defects.
+- [ADR-0002](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/docs/adr/0002-dependencies-from-package-json.md): dependencies and the `manifestImporters` option.
+
+{/*source: scorpion@v0.19.0 CLAUDE.md ("Testing rules": integration tests against real Postgres with a denied-permission and a rollback case, table-driven unit tests, contract tests, defect-NN.topic.test.ts never deleted or weakened, use the factories) and docs/FEATURES.md section 5 (15 defects; 1 internal endpoints without checks, 12 loaders returning a Response)*/}
+
+{/*source: scorpion@v0.19.0 packages/testing/README.md and src/index.ts (startPostgres, createDatabase, the factories and their modules, mailbox, testAuthorizer described as a stand-in until M3), src/postgres.ts (PostgreSQL 16 image) and src/authz.ts (a user is only an id)*/}
+
+{/*source: scorpion@v0.19.0 eslint.config.js (manifestImporters of @scorpion/module-boundaries, the harnesses of the modules listed) and tools/eslint-plugin/src/module-boundaries.js (a listed file may import manifests and packages that are not dependencies)*/}
+
+{/*source: scorpion@v0.19.0 git history: startPostgres first in v0.1.0, the first defect-01 test in v0.2.0, makeRoleAssignment in v0.4.0*/}
+
+{/*source: ran in a v0.19.0 worktree on 2026-12-03: the howto-testing group, 5 tests passed; ESLint reported the two errors shown until the harness was listed, then passed*/}

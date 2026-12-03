@@ -95,6 +95,7 @@ export const developerPages = {
     'developer/module-authoring/vocabularies',
     'developer/module-authoring/ui',
     'developer/module-authoring/generate-a-profile',
+    'developer/module-authoring/test-a-module',
   ] as string[],
   api: [] as string[],
   reference: [
