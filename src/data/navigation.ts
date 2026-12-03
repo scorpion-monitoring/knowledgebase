@@ -78,6 +78,7 @@ export const developerPages = {
     'developer/architecture/events-and-outbox',
     'developer/architecture/jobs',
     'developer/architecture/web-shell',
+    'developer/architecture/ui-kit',
   ] as string[],
   'module-authoring': [
     'developer/module-authoring/build-a-module',
