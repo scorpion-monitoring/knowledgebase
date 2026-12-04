@@ -1,18 +1,19 @@
 ---
-title: "KPI data submission"
-description: "What the KPI data submission module does, where it is included and where to find its documentation."
+title: 'KPI data submission'
+description: 'What the KPI data submission module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [kpi.ingestion]
 since: v0.12.0
-draft: true
+verifiedAgainst: v0.20.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Term from '@components/Term.astro';
 
 ## What it does
 
-This page is filled in KB milestone K5a.
+The KPI data submission module records the <Term id="measurement">measurements</Term> of each service: one value per indicator and month, entered in a form, imported from a CSV or XLSX file, or sent through the public API. The approved members of a service's provider and the administrators record them, and a monthly reminder mails the members of a provider whose services still lack a mandatory value for the previous month.
 
 ## Included in profiles
 
@@ -20,12 +21,24 @@ This page is filled in KB milestone K5a.
 
 ## Depends on
 
-- `kpi.framework`
-- `registry.organisations`
-- `registry.services`
+- [KPI framework](/modules/kpi-framework/): the indicators and the KPI set of each service.
+- [Organisations](/modules/registry-organisations/): the members of a provider, who may record values and who get the reminder.
+- [Services](/modules/registry-services/): every value belongs to a service.
+
+The [KPI analytics](/modules/kpi-analytics/) module builds on it.
 
 ## For users
 
+The user pages and journeys of this module are not published yet.
+
 ## For administrators
 
+- The permissions, settings and jobs of the module are on the [reference](/modules/kpi-ingestion/reference/) page.
+
 ## For developers
+
+- The events the module emits and the registries it declares are on the [reference](/modules/kpi-ingestion/reference/) page.
+
+{/*source: scorpion@v0.20.0 modules/kpi-ingestion/README.md (introduction, "Manifest", "The Data Submission page", "The reporting reminder") and CHANGELOG.md 0.12.0 (8a03ff9: Admin or an approved member of the service's provider may write; 88eca76: the reminder mails the approved members of each provider about missing mandatory values of the previous month)*/}
+
+{/*source: the docs export of v0.20.0 (modules.json: dependencies kpi.framework, registry.organisations, registry.services and core modules; profiles denbi, full and nfdi). The README says "the full profile only"; the KB follows the export (K5a plan Q7)*/}
