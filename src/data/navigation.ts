@@ -106,12 +106,18 @@ export const developerPages = {
 };
 /** Extra pages per module directory, besides `index` and `reference` (relative to modules/<dir>/). */
 export const modulePages: Record<string, string[]> = {
-  'public-api': ['user/call-the-api'],
+  'public-api': ['user/call-the-api', 'admin/origins-and-description'],
   'registry-organisations': [
     'admin/organisation-types',
     'admin/manage-organisations',
     'admin/memberships',
     'admin/membership-settings',
+  ],
+  'registry-services': [
+    'admin/publication',
+    'admin/catalogue-and-contact',
+    'admin/licence-data',
+    'admin/service-form',
   ],
 };
 

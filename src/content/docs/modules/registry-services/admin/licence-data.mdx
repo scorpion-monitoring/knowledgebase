@@ -1,0 +1,50 @@
+---
+title: Where the licence list comes from
+description: How the instance gets the SPDX licence list for the licence of a service, how long it keeps it, and what happens on an instance without access to GitHub.
+pageType: explanation
+audience: admin
+modules: [registry.services]
+roles: []
+since: v0.9.0
+verifiedAgainst: v0.19.0
+---
+
+import Term from '@components/Term.astro';
+
+The licence of a service is an <Term id="spdx-licence-identifier" />, such as `MIT` or `GPL-3.0-only`. The instance checks every licence against the SPDX licence list, and the service form searches that list by name or id. The same list says whether a licence has <Term id="osi-approval" /> and whether it is deprecated, which the service page and the licence figures of other modules use.
+
+## Where the list comes from
+
+The instance reads the list from the SPDX project's data on GitHub:
+
+```text
+https://raw.githubusercontent.com/spdx/license-list-data/main/json/licenses.json
+```
+
+No setting and no environment variable changes this address. An instance either reaches it or uses its own copy.
+
+- **The fetch.** The instance waits at most 5 seconds for an answer and tries three times, with short pauses of 0.2 and 0.4 seconds between the attempts.
+- **The cache.** A list that was fetched is kept for 24 hours, in the database table `svc_license_cache` and in the memory of the process. Every process of the instance, a separate worker included, reads the same stored copy. After 24 hours the next lookup fetches the list again.
+- **The bundled copy.** Each Scorpion release carries a copy of the list; `v0.19.0` carries release 3.29.0 of the SPDX list. When the fetch fails, the instance uses whichever is newer: the copy it stored earlier, even if it is older than 24 hours, or the bundled copy. It tries the network again after a minute.
+
+A licence lookup never fails because GitHub cannot be reached; the worst case is an older list.
+
+## An instance without access to GitHub
+
+Many instances run behind a firewall that blocks outbound connections. Such an instance works with the bundled copy:
+
+- The table `svc_license_cache` stays empty, and the list is the one of the Scorpion release you run. It is updated when you upgrade.
+- Every minute, the instance tries the network again. The lookup that makes that attempt waits for the three attempts to time out, about 15 seconds, before it answers from the bundled copy. A person who searches the licence field, or saves a service, at that moment waits that long; the lookups in between answer at once.
+
+If the delay matters, allow outbound HTTPS from the instance to `raw.githubusercontent.com`. Otherwise nothing needs to be done.
+
+## Unknown and deprecated licences
+
+- **An id the list does not know** is refused. Saving a service with it, through the form or the API, answers `422` on the licence field: "… is not an SPDX licence id."
+- **A deprecated id**, such as `GPL-2.0`, is accepted, because services may have been registered with it before it was deprecated. The licence search marks it **deprecated** and lists it after the current ids, and the service page shows "(deprecated)" after the licence's name. Editors of the service can change it to the current id.
+
+{/*source: scorpion@v0.19.0 packages/integrations/src/spdx.ts (SPDX_URL, SPDX_TTL_MS 24 h, SPDX_TIMEOUT_MS 5 s, SPDX_ATTEMPTS 3, backoff, "stale beats bundled", the fallback remembered for a minute, has() true for deprecated ids), spdx-pin.ts and spdx-bundled.generated.ts (bundled release 3.29.0), packages/integrations/README.md ("spdx": three attempts with waits of 200 and 400 ms, the cache port, the newest of stale and bundled, again after a minute) and modules/registry-services/README.md ("SPDX licence list", "The record": svc_license_cache; an unknown id 422, a deprecated one accepted and marked; findLicencesAsSystem from the same list)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-services/ui/messages.ts (services.license.deprecated, services.detail.licenseDeprecated) and CHANGELOG.md 0.9.0 (2d444f8: the SPDX licence list in registry.services)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04, from a container without access to GitHub (a fetch of the address from inside the container timed out after 5 s): svc_license_cache stayed empty; the first GET /api/internal/licenses took 15.6 s and the next ones a few milliseconds; after 70 s idle the next search took 15.6 s again, then 0.02 s; the search for GPL-2.0 listed GPL-2.0 with deprecated true; PATCH of a service with license NOT-A-LICENCE was 422 '"NOT-A-LICENCE" is not an SPDX licence id.', with GPL-2.0 200, and the service page showed "GNU General Public License v2.0 only (GPL-2.0) (deprecated)"*/}

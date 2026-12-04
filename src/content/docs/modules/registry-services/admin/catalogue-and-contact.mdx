@@ -1,0 +1,65 @@
+---
+title: Choose the catalogue look and who sees contact points
+description: Pick one of the three looks for the search and filters of the service catalogues, and decide who sees a service's contact point.
+pageType: how-to
+audience: admin
+modules: [registry.services]
+roles: [Admin]
+since: v0.9.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+
+## Goal
+
+Set two things about how services are shown:
+
+- **The look of the catalogue filters** <Since version="v0.15.0" />, <Setting module="registry.services" key="catalogueFilters" />: how the search and the filters look in both catalogues, **Services** for signed-in people and the public **Service catalogue**. The three looks search and filter the same way, keep the filters in the address of the page, and work with the keyboard alone. Only the layout differs:
+  - `combined`, the default: one box for the name and the filters. The chosen filters are chips inside the box, and clicking into it lists the filters.
+  - `bar`: a search box with a row of filter buttons that each open a list, and the chosen filters as chips.
+  - `sidebar`: the filters as lists of checkboxes beside the table, with the number of services for each value.
+- **Who sees a service's contact point**, <Setting module="registry.services" key="exposeContactPoint" />. On, the default: every signed-in person sees it on the service's page. Off: only the administrators and the approved members of the service's provider see it. The contact point is a shared role address such as a helpdesk, never shown to visitors who are not signed in, never in a list and never in the Schema.org profile.
+
+An instance that had services before `v0.15.0` kept the look it had then, `sidebar`. A new instance starts with `combined`.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />.
+- [Change settings in the browser](/admin/administer/settings/) describes the settings screen in general.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings**. Under **Settings of the modules**, choose **registry.services**.
+
+2. Choose the look under **Look of the catalogue filters**: `sidebar`, `bar` or `combined`.
+
+3. Switch **Show service contact points** on or off.
+
+4. Choose **Save**. A change applies at once, without a restart.
+
+</Steps>
+
+## Check that it worked
+
+- Open **Services**, or `/catalog/services` in a private browser window. The search and the filters have the look you chose. Every person sees the same look: it is not a personal choice.
+- With **Show service contact points** off, a signed-in person who is not a member of a service's provider sees no **Contact** on the service's page.
+
+## Undo or roll back
+
+Choose the previous values and save. Neither setting changes any stored data.
+
+## Related settings
+
+- <Setting module="registry.services" key="allowPublic" />: whether the public catalogue exists at all. [Publish services and run the public catalogue](/modules/registry-services/admin/publication/) explains it.
+- <Setting module="registry.organisations" key="exposeContactPoint" />: the same rule for the contact point of an organisation.
+- <Permission id="registry.services.service.read-contact" />: the administrators and the members of a service's provider hold it for that service, whatever the setting says.
+
+{/*source: scorpion@v0.19.0 modules/registry-services/settings-schema.ts (catalogueFilters: sidebar, bar, combined, default combined, the description of the three looks; exposeContactPoint, title "Show service contact points"), README.md ("Settings"; "The upgrade step of catalogueFilters": sidebar is stored once for an instance with services created before 2026-11-17; "Contact point": never in a list, an event, a mail or a trusted read; "The Schema.org profile": never the contact point) and CHANGELOG.md 0.15.0 (569a240: the three looks, existing instances keep sidebar; c2e8cab: search as you type)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: the form registry.services (Show service contact points, Allow public services, Look of the catalogue filters with sidebar, bar and combined, Save; a new instance had combined); each look saved in turn, after which GET /api/internal/catalog/services answered filterStyle bar, sidebar and combined and the signed-out Service catalogue drew the filter buttons (bar, combined) or the checkbox lists with counts (sidebar); SeqFlow given a helpdesk contact point on seqflow.example.org, then with Show service contact points off kb-reviewer (not a member) saw no Contact on its page and no contactEmail in GET /services/by-slug/demo-seqflow, while demo-user, a member of its provider, still saw the address with "(helpdesk)" under Contact; both saw it with the setting on*/}
