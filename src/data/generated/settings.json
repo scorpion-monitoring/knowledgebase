@@ -449,6 +449,15 @@
             "title": "Name shown on the button",
             "type": "string"
           },
+          "displayNameClaims": {
+            "description": "The display name of a new account: the first of these claims that has a value. Two claims joined by a space are joined, as in \"given_name family_name\". Empty: no display name.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Display name claims",
+            "type": "array"
+          },
           "iconHash": {
             "pattern": "^[0-9a-f]{64}$",
             "title": "Icon",
@@ -466,6 +475,16 @@
             "title": "Issuer URL",
             "type": "string"
           },
+          "reviewClaims": {
+            "description": "Claims shown with a new account on the pending list and in the mail to the approvers, such as a community identifier or the home organisation.",
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,99}$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Claims shown to approvers",
+            "type": "array"
+          },
           "scopes": {
             "default": [
               "openid",
@@ -478,6 +497,22 @@
             },
             "maxItems": 20,
             "type": "array"
+          },
+          "trustEmail": {
+            "description": "Treat the address this provider sends as verified even when it does not say so (email_verified). It can then start the linking of an existing account by mail and counts as verified for the approval policy. Off by default.",
+            "title": "Trust the address",
+            "type": "boolean"
+          },
+          "userinfo": {
+            "description": "At a first sign-in, also read the userinfo endpoint, for providers that send some claims only there. Off by default.",
+            "title": "Read userinfo",
+            "type": "boolean"
+          },
+          "usernameClaim": {
+            "description": "The claim the username of a new account is made from. Empty: preferred_username. For a value with \"@\" only the part before it is used.",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,99}$",
+            "title": "Username claim",
+            "type": "string"
           }
         },
         "required": [

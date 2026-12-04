@@ -6,7 +6,7 @@ audience: admin
 modules: []
 roles: []
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -20,7 +20,7 @@ An upgrade replaces the image. The new image applies its database migrations whe
 ## Before you start
 
 - An instance in the Compose setup of [Install with Docker Compose](/admin/operate/install/). The commands run in its directory.
-- The release you run now. It is in the image tag in `compose.yaml` (`0.19.0-full` is release `v0.19.0`), and every signed-in person sees it as **Version** on the **About** page.
+- The release you run now. It is in the image tag in `compose.yaml` (`0.20.0-full` is release `v0.20.0`), and every signed-in person sees it as **Version** on the **About** page.
 - The release you want, and the changelog of that release: `CHANGELOG.md` in the Scorpion repository at its tag, or the notes of the release on GitHub.
 - A time when the instance may be unavailable for a few minutes.
 
@@ -44,7 +44,7 @@ An upgrade replaces the image. The new image applies its database migrations whe
 
    Keep both together: the stored secrets in the dump can only be read with the key in `.env`.
 
-3. Change the image tag in `compose.yaml` to the new release, for example from `0.19.0-full` to the same profile of the new release. Change it in every Scorpion service, including a [worker](/admin/operate/worker/). Keep the profile: another profile is another set of modules.
+3. Change the image tag in `compose.yaml` to the new release, for example from `0.20.0-full` to the same profile of the new release. Change it in every Scorpion service, including a [worker](/admin/operate/worker/). Keep the profile: another profile is another set of modules.
 
 4. Do what the changelog asks you to do before the start, for example a new environment variable.
 

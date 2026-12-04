@@ -6,7 +6,7 @@ audience: user
 modules: [public-api]
 roles: [User]
 since: v0.10.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -22,7 +22,7 @@ Let a script or another program read data of the instance through the public API
 
 - An active account and a token with the permission of each route you call. [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/) shows how to make one.
 - The address of the instance. The public API is at `/api/v1` under it, for example `https://scorpion.example.org/api/v1`.
-- The routes depend on the modules of the instance. These are the permissions of the public API in `v0.19.0`; the token form lists each under its module, with `v1` in its name:
+- The routes depend on the modules of the instance. These are the permissions of the public API in `v0.20.0`; the token form lists each under its module, with `v1` in its name:
   - <Permission id="registry.organisations.v1.read" />: the providers;
   - <Permission id="registry.services.v1.read" />: the services;
   - <Permission id="kpi.framework.v1.read" />: the indicators and KPI sets;

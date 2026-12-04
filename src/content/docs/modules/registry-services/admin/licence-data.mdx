@@ -6,7 +6,7 @@ audience: admin
 modules: [registry.services]
 roles: []
 since: v0.9.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import Term from '@components/Term.astro';
@@ -25,7 +25,7 @@ No setting and no environment variable changes this address. An instance either 
 
 - **The fetch.** The instance waits at most 5 seconds for an answer and tries three times, with short pauses of 0.2 and 0.4 seconds between the attempts.
 - **The cache.** A list that was fetched is kept for 24 hours, in the database table `svc_license_cache` and in the memory of the process. Every process of the instance, a separate worker included, reads the same stored copy. After 24 hours the next lookup fetches the list again.
-- **The bundled copy.** Each Scorpion release carries a copy of the list; `v0.19.0` carries release 3.29.0 of the SPDX list. When the fetch fails, the instance uses whichever is newer: the copy it stored earlier, even if it is older than 24 hours, or the bundled copy. It tries the network again after a minute.
+- **The bundled copy.** Each Scorpion release carries a copy of the list; `v0.20.0` carries release 3.29.0 of the SPDX list. When the fetch fails, the instance uses whichever is newer: the copy it stored earlier, even if it is older than 24 hours, or the bundled copy. It tries the network again after a minute.
 
 A licence lookup never fails because GitHub cannot be reached; the worst case is an older list.
 

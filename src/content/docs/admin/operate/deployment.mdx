@@ -5,7 +5,7 @@ pageType: explanation
 audience: admin
 modules: []
 since: v0.19.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import EnvVar from '@components/EnvVar.astro';
@@ -20,12 +20,12 @@ Scorpion is built from modules, and a [profile](/start/profiles/) is the list of
 
 Scorpion publishes an image of four profiles for every release, in the GitHub container registry:
 
-| Profile | Image of release `v0.19.0` |
+| Profile | Image of release `v0.20.0` |
 | --- | --- |
-| `full` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-full` |
-| `denbi` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-denbi` |
-| `nfdi` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-nfdi` |
-| `core-only` | `ghcr.io/scorpion-monitoring/scorpion:0.19.0-core-only` |
+| `full` | `ghcr.io/scorpion-monitoring/scorpion:0.20.0-full` |
+| `denbi` | `ghcr.io/scorpion-monitoring/scorpion:0.20.0-denbi` |
+| `nfdi` | `ghcr.io/scorpion-monitoring/scorpion:0.20.0-nfdi` |
+| `core-only` | `ghcr.io/scorpion-monitoring/scorpion:0.20.0-core-only` |
 
 The tag is the release without its `v`, followed by the profile. The `registry` profile still exists, but Scorpion stopped publishing its image in `v0.19.0`. To run it, build the image yourself from a checkout of the release, with Scorpion's `docker/Dockerfile` and `registry` as the profile build argument.
 

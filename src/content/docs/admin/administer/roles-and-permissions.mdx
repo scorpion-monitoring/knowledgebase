@@ -6,7 +6,7 @@ audience: admin
 modules: []
 roles: []
 since: v0.4.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import Permission from '@components/Permission.astro';
@@ -24,11 +24,11 @@ A person holds every permission of every role they have. A signed-in person with
 
 ## The three roles
 
-A new instance has three roles: **Admin**, **Reviewer** and **User**. They cannot be deleted, and Scorpion `v0.19.0` has no way to add another role. What you can change is which permissions Reviewer and User hold.
+A new instance has three roles: **Admin**, **Reviewer** and **User**. They cannot be deleted, and Scorpion `v0.20.0` has no way to add another role. What you can change is which permissions Reviewer and User hold.
 
 - **Admin** holds every permission of every module of the instance. Scorpion works this out each time it checks a permission, so a module added by a later release reaches Admin at once. You cannot edit Admin.
-- **User** is the role of an ordinary account. It holds what a person needs for their own account: their profile, password, sessions, access tokens, notifications, preferences and dashboard. The optional modules add what an ordinary member of the research infrastructure does with them, such as reading the service registry or reporting KPI values. On a `full` instance of `v0.19.0`, User holds 38 permissions.
-- **Reviewer** gets nothing from the core modules. The optional modules give it the permissions their review work needs. On a `full` instance of `v0.19.0`, Reviewer holds 4 permissions, among them publishing a service. Reviewer does not include User: give a reviewer both roles.
+- **User** is the role of an ordinary account. It holds what a person needs for their own account: their profile, password, sessions, access tokens, notifications, preferences and dashboard. The optional modules add what an ordinary member of the research infrastructure does with them, such as reading the service registry or reporting KPI values. On a `full` instance of `v0.20.0`, User holds 38 permissions.
+- **Reviewer** gets nothing from the core modules. The optional modules give it the permissions their review work needs. On a `full` instance of `v0.20.0`, Reviewer holds 4 permissions, among them publishing a service. Reviewer does not include User: give a reviewer both roles.
 
 The administrative permissions, such as approving accounts, giving roles or changing settings, belong to Admin alone until you add them to another role.
 
