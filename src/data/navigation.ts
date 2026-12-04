@@ -105,7 +105,13 @@ export const developerPages = {
     'developer/module-authoring/generate-a-profile',
     'developer/module-authoring/test-a-module',
   ] as string[],
-  api: ['developer/api/reference'] as string[],
+  api: [
+    'developer/api/how-it-works',
+    'developer/api/read-providers-and-services',
+    'developer/api/page-and-filter',
+    'developer/api/handle-errors',
+    'developer/api/reference',
+  ] as string[],
   reference: [
     'developer/reference/events',
     'developer/reference/jobs',

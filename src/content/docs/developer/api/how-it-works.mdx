@@ -1,0 +1,121 @@
+---
+title: How the public API works
+description: Version 1 and its promise, tokens and scopes, lists and pages, problem details, rate limits and browser clients of the public API.
+pageType: explanation
+audience: developer
+modules: [public-api]
+since: v0.10.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+The public API lets a program read the data of an instance: its service providers, its services and, in the `full` profile, its indicators and the values reported for them. It is served under `/api/v1` below the address of the instance, and every call carries a <Term id="personal-access-token" />. This page explains the rules that hold for every route. The how-tos in this section show them in use, and the [API reference](/developer/api/reference/) lists every route.
+
+## How it works
+
+### Version 1 and what may change
+
+`v1` in the path is the version of the contract. Changes inside version 1 are additive only: a release may add a route, an optional parameter, a field to an answer or a value a field can take. It never removes or renames a field, never adds a required request field, and never removes a route. A change that breaks a client goes to a new version.
+
+Scorpion checks this in its own CI: `pnpm openapi:diff` compares the OpenAPI description of the release with the one of the previous release tag and fails on a removed path, field or value. A client written against one release keeps working against later ones. It should ignore fields it does not know, because new fields arrive in answers without notice.
+
+### Tokens and their scopes
+
+Each route needs one <Term id="permission" />, for example <Permission id="registry.services.v1.read" /> for the services. A token carries scopes, which are permissions its owner chose when creating it. A call is allowed when the token's scopes name the route's permission **and** the owner holds that permission at the time of the call. The token never grants more than its owner has. If an administrator takes a permission away from the owner's role, or the owner's account is deactivated, the token stops working for those routes at once.
+
+A program sends the token in the header `Authorization: Bearer <token>`, or in `X-API-Key: <token>` if it cannot set `Authorization`. When both are present, `Authorization` wins. [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/) shows how a person makes one.
+
+### Lists and pages
+
+A route that lists things answers with a `metadata` block and a `result` list:
+
+```text
+{
+  "metadata": { "currentPage": 0, "pageSize": 100, "totalCount": 3, "totalPages": 1 },
+  "result": [ … ]
+}
+```
+
+- `page` counts from 0. `pageSize` is 1 to 100 and is 100 when it is left out. A larger value is refused with 422, not cut down to 100.
+- `totalCount` is the number of entries that match the filters, and `totalPages` is `totalCount` divided by `pageSize`, rounded up.
+- The order is fixed: by abbreviation without regard to case, then by id. A list read page by page neither repeats nor skips an entry, as long as nothing changes in between.
+- A page past the last one is an empty `result`, not an error. The last page is the one where `currentPage` is `totalPages` minus 1.
+- An unknown query parameter is refused with 422, so a typo in a parameter name does not go unnoticed.
+
+[Page through a list and use filters](/developer/api/page-and-filter/) shows a loop over the pages.
+
+### Problem details
+
+Every refusal is a JSON document of the type `application/problem+json`, following RFC 9457 (problem details for HTTP APIs):
+
+```text
+{
+  "type": "about:blank",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "The request is not valid.",
+  "requestId": "1de9dbeb-…",
+  "errors": [ { "in": "query", "path": "pageSize", "message": "Too big: expected number to be <=100" } ]
+}
+```
+
+`status` repeats the HTTP status, `title` is its name and `detail` says what went wrong in a sentence. A 422 adds `errors`, one entry for each bad part of the request, with where it is (`query` or `path`), which parameter, and why. `requestId` is also sent in the header `X-Request-Id` of every answer. An administrator can find the call in the instance's log and audit trail by it. [Handle errors and rate limits](/developer/api/handle-errors/) lists the answers and what a program does with each.
+
+### Rate limits
+
+Every call of the public API counts against a rate limit before the token is even checked. Each token has its own bucket, with the size of the instance's default rate limit. A call that finds the bucket empty is refused with the status 429 and a `Retry-After` header that says how many seconds to wait. The answer is a problem document like any other refusal. The description of the API (`openapi.json`) does not list the 429 answer for any route, but every route can give it.
+
+How large the bucket is, and how an administrator changes it, is on [Rate limits](/admin/administer/rate-limits/#tokens-and-the-public-api). A program should not assume a size, and should wait as long as `Retry-After` says.
+
+{/*source: scorpion@v0.20.0 apps/server/src/pipeline/rate-limit.ts (rateLimit: step 2, before authentication; bucketKeys: the credential bucket keyed by the hash of the token, the default group's size; tooManyRequests: 429 problem+json with retry-after) and docs/adr/0037-public-api.md (decision 1); the spec declares no 429 (K4 plan Q8: documented from the code, no Scorpion issue)*/}
+
+{/*Left out on purpose (K3 S3 and K4 plan Q9, confirmed in K4 S5 on a running 0.20.0-full): the address buckets of token calls (ip-token:, TOKEN_ADDRESS_FACTOR) and the failed-credential bucket per address (FAILED_CREDENTIAL_LIMIT). The server never knows the client address, so both are one bucket for the whole instance, and ten wrong tokens from any client make every token call answer 429 for a few seconds. See docs/backlog.md, "Found in K3", the client-address defect. Add the per-address behaviour when Scorpion fixes it.*/}
+
+### Browser clients
+
+A script in a web page on another site can call the public API only if its origin is allowed by <Setting module="public-api" key="corsOrigins" />. [Allow browser origins and describe the API](/modules/public-api/admin/origins-and-description/) is the administrator's side. For the program, three things matter:
+
+- An allowed origin gets `Access-Control-Allow-Origin` with that origin, never `*`. A page on any other origin cannot read the answers, and its preflight request is refused with 403 ("This origin is not allowed to call the API from a browser.").
+- Credentials are never allowed: the page sends the token in a header, and a cookie does not help it.
+- The headers `Retry-After` and `X-Request-Id` are readable by the page's script, so it can back off after a 429 and report a request id.
+
+A script on a server, or any program that is not a web page, needs no entry.
+
+{/*source: scorpion@v0.20.0 apps/server/src/pipeline/cors.ts (ALLOWED_HEADERS, EXPOSED_HEADERS, the exact comparison, no Allow-Credentials), modules/public-api/README.md ("CORS") and docs/adr/0037-public-api.md (decision 4)*/}
+
+### The instance describes its own API
+
+Every instance serves the OpenAPI 3.1 description of its own routes at `/api/v1/openapi.json`. That route needs no token. The description lists only the routes of the modules the instance has, and its `servers` entry is the address of the instance. A client generator can read it from there.
+
+The instance also has its own interactive reference at `/docs/reference`, linked from **API documentation** in its navigation, where a person can paste a token and try a call. It is in English only. This knowledge base has a [generated reference](/developer/api/v1/) of the `full` profile of the documented release.
+
+{/*source: scorpion@v0.20.0 modules/public-api/README.md ("The document": built per request, servers from the request's origin and base path, public and not audited), docs/adr/0038-api-reference-with-scalar.md (the reference at /docs/reference, English only) and CHANGELOG.md 0.10.0 cfdba94*/}
+
+### The KPI routes
+
+The reference also lists the routes of the KPI modules: the indicators and KPI sets, and the measurements of a service, read and written. They follow the rules of this page. Writing measurements, and what the KPI routes return, is documented with the KPI modules.
+
+## Rules and pitfalls
+
+- Give each program its own token with only the scopes it needs. A token's bucket and its audit entries are then those of one program.
+- Read `totalPages` from the answer instead of computing it, and stop at the last page. Ask for `pageSize=100` to make as few calls as possible.
+- Do not treat a 422 as "no results". A filter value that names nothing is refused with 422 on purpose, so that a typo is not mistaken for an empty list.
+- Ignore fields you do not know. A later release may add fields to every answer.
+- A 429 can come before the token is checked, so a 429 says nothing about whether the token is valid.
+
+## Reference links
+
+- [API reference](/developer/api/reference/): every route and the permission it needs.
+- [Rate limits](/admin/administer/rate-limits/): the sizes of the buckets and the setting that changes them.
+- [Allow browser origins and describe the API](/modules/public-api/admin/origins-and-description/): <Setting module="public-api" key="corsOrigins" /> and the title and contact of the description.
+- [Call the public API with a token](/modules/public-api/user/call-the-api/): the four steps for a person who wants to try a call.
+
+{/*source: scorpion@v0.20.0 docs/adr/0037-public-api.md (decision 6: the token model; decision 7: additive changes; decision 10: an unknown value or parameter is 422; decision 11: sort and paging) and CHANGELOG.md 0.10.0 6287925 and cfdba94 (pnpm openapi:diff); modules/core-identity/README.md ("Access tokens": Authorization wins over X-API-Key); package.json (openapi:diff: scripts/openapi-diff.ts)*/}
+
+{/*source: checked on a 0.20.0-full instance (Compose project kb-k4-api, seed --demo) on 2026-12-04: the envelope of GET /api/v1/providers, 422 for pageSize=101 and pageSize=0 and for an unknown parameter q with errors in/path/message and content type application/problem+json, X-Request-Id equal to requestId, 429 with Retry-After 5, the preflight from an origin that is not allowed (403, the detail above), /api/v1/openapi.json and /docs/reference without a token*/}

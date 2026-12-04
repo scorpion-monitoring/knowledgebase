@@ -1,0 +1,116 @@
+---
+title: Read providers and services, and follow the ids between them
+description: List the providers and services of an instance through the public API, and go from a service to its provider and its full record.
+pageType: how-to
+audience: developer
+modules: [public-api, registry.organisations, registry.services]
+since: v0.10.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Read who runs what on an instance: the <Term id="service-provider">service providers</Term> and the <Term id="service">services</Term>, and for one service its provider and its full record. A service in a list names its provider twice, by abbreviation (`provider`) and by id (`providerId`). The id is the stable way to follow the link.
+
+## How it works
+
+Four routes are involved. Their paths are relative to `/api/v1`:
+
+| Route | Answer | Permission |
+| --- | --- | --- |
+| `GET /providers` | the list of providers | <Permission id="registry.organisations.v1.read" /> |
+| `GET /providers/{id}` | one provider, as in the list | <Permission id="registry.organisations.v1.read" /> |
+| `GET /services` | the list of services | <Permission id="registry.services.v1.read" /> |
+| `GET /services/{id}` | one service, with `description`, `url` and `sameAs` added | <Permission id="registry.services.v1.read" /> |
+
+- A service row carries `providerId`, the id of its provider, and `consortiaIds`, the ids of its consortia, in the order of `consortia`.
+- `GET /services?provider=<abbreviation>` lists the services of one provider. `GET /services?service=<abbreviation>` finds one service by its abbreviation.
+- `{id}` is always an id (a UUID), never an abbreviation. An abbreviation in its place is refused with 422.
+- A provider row says in `isMember` whether the token's owner is an approved member of that provider.
+- The services list includes services that are not public, with `public: false`, when the token's owner may read them.
+- Neither a provider nor a service carries its contact point in the public API.
+
+The examples need a token with both permissions. They use the variables `SCORPION_URL`, the address of your instance (for example `export SCORPION_URL=https://scorpion.example.org`), and `TOKEN`, your token.
+
+## Example
+
+### With curl
+
+List the providers, then the services of the provider `SDI`:
+
+```sh sample="api-read" instance
+curl --fail-with-body --silent --show-error -H "Authorization: Bearer $TOKEN" "$SCORPION_URL/api/v1/providers"
+curl --fail-with-body --silent --show-error -H "Authorization: Bearer $TOKEN" "$SCORPION_URL/api/v1/services?provider=SDI"
+```
+
+The two answers on an instance with the demonstration data, shortened:
+
+```text
+{"metadata":{"currentPage":0,"pageSize":100,"totalCount":3,"totalPages":1},"result":[
+  {"id":"01a24136-235e-…","abbreviation":"DCF","name":"Demo Compute Facility","description":"…","website":"…","rorId":null,"sameAs":[],"isMember":false},
+  {"id":"01a24136-2332-…","abbreviation":"EBC","name":"Example Bioinformatics Centre",…,"isMember":true},
+  {"id":"01a24136-2350-…","abbreviation":"SDI","name":"Sample Data Institute",…,"isMember":false}]}
+{"metadata":{"currentPage":0,"pageSize":100,"totalCount":2,"totalPages":1},"result":[
+  {"id":"01a24136-6116-…","abbreviation":"demo-datavault","name":"DataVault","stage":"PROD","license":"Apache-2.0","public":true,
+   "provider":"SDI","providerId":"01a24136-2350-…","consortia":["ERN"],"consortiaIds":["01a24136-2368-…"],"category":"Demo core KPIs"},
+  {"id":"01a24136-613a-…","abbreviation":"demo-metacat","name":"MetaCat","stage":"DEV","license":"CC-BY-4.0","public":false,
+   "provider":"SDI","providerId":"01a24136-2350-…","consortia":[],"consortiaIds":[],"category":"Demo core KPIs"}]}
+```
+
+The ids differ on every instance.
+
+### With Python
+
+This script finds a service by its abbreviation, follows `providerId` to the provider, and reads the service's full record by its `id`. It uses the standard library only:
+
+```python title="follow_ids.py" sample="api-read" instance
+import json
+import os
+import urllib.request
+
+BASE = os.environ["SCORPION_URL"] + "/api/v1"
+HEADERS = {"Authorization": "Bearer " + os.environ["TOKEN"]}
+
+
+def get(path):
+    request = urllib.request.Request(BASE + path, headers=HEADERS)
+    with urllib.request.urlopen(request) as response:
+        return json.load(response)
+
+
+for service in get("/services?service=demo-datavault")["result"]:
+    provider = get("/providers/" + service["providerId"])
+    record = get("/services/" + service["id"])
+    print(f"{service['abbreviation']}: {service['name']}, operated by {provider['name']} ({provider['abbreviation']})")
+    print(f"  {record['description']}")
+```
+
+```sh sample="api-read" instance
+python3 follow_ids.py
+```
+
+It prints:
+
+```text
+demo-datavault: DataVault, operated by Sample Data Institute (SDI)
+  A fictional repository that stores and publishes research datasets with persistent identifiers.
+```
+
+## Rules and pitfalls
+
+- Follow `providerId`, not `provider`. An abbreviation can change; the id does not.
+- `consortiaIds` cannot be followed with `GET /providers/{id}`: a consortium is not a provider, and the answer is 404 "There is no such provider." The public API has no route for consortia; use the names in `consortia`.
+- A service's Schema.org record is at `GET /services/{id}/schema-org`. What it contains is explained on [The Schema.org profile of a service](/modules/registry-services/developer/schema-org-profile/).
+- An id that names nothing is 404 ("There is no such service.", "There is no such provider."). [Handle errors and rate limits](/developer/api/handle-errors/) shows how a program reads it.
+
+## Reference links
+
+- [How the public API works](/developer/api/how-it-works/): tokens, lists and pages, problem details.
+- [API reference](/developer/api/reference/): the routes, with the fields of each answer on its generated page.
+
+{/*source: scorpion@v0.20.0 docs/adr/0037-public-api.md (decision 9: the rows, providerId and consortiaIds, GET /providers/{id} so that the ids can be followed, no contact point; decision 12: a service that is not public is returned with public: false), the docs export openapi/full.json (GET /providers/{id}: an organisation that is not a provider is 404; consortiaIds in the order of consortia) and modules/registry-services/README.md (the v1 row)*/}
+
+{/*source: ran the api-read group against a 0.20.0-full instance (seed --demo) on 2026-12-04; the curl output above is from the same instance, shortened; also checked: 422 "Invalid UUID" for GET /api/v1/services/demo-datavault, 404 There is no such provider. for a consortium id*/}
