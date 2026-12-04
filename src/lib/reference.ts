@@ -6,10 +6,12 @@
 
 import { modules } from '../data/modules';
 import { readGenerated } from './generated';
+import { isOpenApiFile, routeRows } from './openapi';
 
 export type Row = Record<string, unknown>;
 
-export type ReferenceKind = 'env' | 'cli' | 'setting' | 'permission' | 'event' | 'job' | 'registry';
+export type ReferenceKind =
+  'env' | 'cli' | 'setting' | 'permission' | 'event' | 'job' | 'registry' | 'route';
 
 /** Rows whose module is not a module id: the kernel, and the server app (CLI commands). */
 const NON_MODULES = ['kernel', 'server'] as const;
@@ -152,6 +154,22 @@ export const kinds: Record<ReferenceKind, KindDef> = {
       { key: 'entrySchema', label: 'Entry', format: 'schema' },
     ],
   },
+  // The operations of the public API (src/lib/openapi.ts), from the spec of the profile the generated
+  // reference renders. The path links to the operation's generated page, the permission to its row.
+  route: {
+    file: 'openapi/full.json',
+    noun: 'routes',
+    idOf: (r) => `${String(r.method)} ${String(r.path)}`,
+    idColumn: 'method',
+    pageOf: () => 'developer/api/reference',
+    layout: 'table',
+    columns: [
+      { key: 'method', label: 'Method', format: 'code' },
+      { key: 'path', label: 'Path', format: 'operation' },
+      { key: 'permission', label: 'Permission', format: 'permission' },
+      { key: 'summary', label: 'What it does' },
+    ],
+  },
 };
 
 export function kindOfFile(file: string): ReferenceKind | undefined {
@@ -211,7 +229,18 @@ export interface Entry {
 }
 
 export function rowsOf(kind: ReferenceKind, root?: string): Row[] | undefined {
-  return readGenerated(kinds[kind].file, root);
+  return readRows(kinds[kind].file, root);
+}
+
+/** Rows of a generated file: a JSON array, or the operations of a spec (`openapi/<profile>.json`). */
+export function readRows(file: string, root?: string): Row[] | undefined {
+  if (!isOpenApiFile(file)) return readGenerated(file, root);
+  const permissions = readGenerated(kinds.permission.file, root) ?? [];
+  const moduleOf = (id: string) => {
+    const row = permissions.find((r) => String(r.id) === id);
+    return row ? moduleOfRow(row) : undefined;
+  };
+  return routeRows(file, moduleOf, root);
 }
 
 function entryOf(kind: ReferenceKind, row: Row): Entry {
@@ -444,6 +473,17 @@ export const formatters = {
       return `<li>${code(`${String(f.name)}${value}`)}${f.required ? ' (required)' : ''}</li>`;
     });
     return `<ul class="kb-flags">${items.join('')}</ul>`;
+  },
+  // Route rows (kind `route`): <GeneratedTable> adds `operationHref` and `permissionHref`.
+  operation: (v: unknown, row: Row) =>
+    typeof row.operationHref === 'string'
+      ? `<a href="${escapeHtml(row.operationHref)}">${code(String(v))}</a>`
+      : code(String(v)),
+  permission: (v: unknown, row: Row) => {
+    if (v === null || v === undefined) return none;
+    return typeof row.permissionHref === 'string'
+      ? `<a class="kb-ref kb-permission" href="${escapeHtml(row.permissionHref)}">${code(String(v))}</a>`
+      : code(String(v));
   },
   contributors: (v: unknown) => {
     if (!Array.isArray(v) || v.length === 0) return none;

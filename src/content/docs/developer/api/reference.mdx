@@ -1,0 +1,27 @@
+---
+title: API reference
+description: Every route of the public API v1 with the permission a token needs, and one generated page per route. Generated from the docs export.
+pageType: reference
+audience: developer
+modules: [public-api]
+since: v0.10.0
+verifiedAgainst: v0.20.0
+---
+
+import GeneratedTable from '@components/GeneratedTable.astro';
+
+The routes of the public API, version 1, in the `full` profile of Scorpion `v0.20.0`. The rows are generated from the OpenAPI description in the docs export of that release, so they list exactly what it has. The `denbi` and `nfdi` profiles have the same routes. An instance has only the routes of its own modules.
+
+Each path is relative to `/api/v1` under the address of the instance. **Permission** is the permission a token needs for the route. The token's owner must hold that permission too.
+
+## Routes and permissions
+
+<GeneratedTable file="openapi/full.json" />
+
+## Every route in detail
+
+The [generated API reference](/developer/api/v1/) has one page per route, with its parameters, its answers and their schemas. It shows the OpenAPI description of the release as it is, including what the description leaves out.
+
+{/*source: scorpion@v0.20.0 modules/public-api/README.md ("The document": the v1 routes under /api/v1, x-permission per operation, servers filled per request; "Tokens, limits and the audit trail": the token's scopes name the route's permission and its owner holds it)*/}
+
+{/*source: the docs export of v0.20.0, openapi/full.json, openapi/denbi.json and openapi/nfdi.json (the same operations)*/}

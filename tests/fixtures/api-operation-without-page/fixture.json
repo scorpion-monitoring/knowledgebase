@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-api-reference.ts","--dist","built"]],"expect":"fail","message":"GET /services/{id}/schema-org has no page in the generated API reference"}

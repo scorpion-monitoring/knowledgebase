@@ -158,4 +158,14 @@ describe('navigation', () => {
   it('drops missing pages and groups that end up empty', () => {
     expect(buildSidebar(true, root).map((g) => g.label)).toEqual(['Start here', 'Modules']);
   });
+  it('puts a generated group (ADR-0008) where navigation.ts says, and only when it is given', () => {
+    const generated = { label: 'API reference (v1)', items: [], collapsed: true };
+    const developer = buildSidebar(true, root, { 'api-reference': generated }).find(
+      (g) => g.label === 'Developer guide',
+    );
+    expect(developer?.items).toEqual([
+      { label: 'Public API', items: [generated], collapsed: false },
+    ]);
+    expect(buildSidebar(true, root).map((g) => g.label)).not.toContain('Developer guide');
+  });
 });
