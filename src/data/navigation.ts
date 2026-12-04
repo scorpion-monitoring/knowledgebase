@@ -108,12 +108,15 @@ export const developerPages = {
 export const modulePages: Record<string, string[]> = {
   'public-api': ['user/call-the-api', 'admin/origins-and-description'],
   'registry-organisations': [
+    'user/manage-members',
+    'user/edit-organisation',
     'admin/organisation-types',
     'admin/manage-organisations',
     'admin/memberships',
     'admin/membership-settings',
   ],
   'registry-services': [
+    'user/publish-a-service',
     'admin/publication',
     'admin/catalogue-and-contact',
     'admin/licence-data',
