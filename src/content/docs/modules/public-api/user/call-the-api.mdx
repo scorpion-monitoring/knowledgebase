@@ -11,7 +11,6 @@ verifiedAgainst: v0.20.0
 
 import { Steps } from '@astrojs/starlight/components';
 import Permission from '@components/Permission.astro';
-import Setting from '@components/Setting.astro';
 import Term from '@components/Term.astro';
 
 ## Goal
@@ -44,7 +43,7 @@ Let a script or another program read data of the instance through the public API
 
    With `--fail-with-body`, `curl` ends with an error when the instance refuses the call, and still shows the answer.
 
-4. Read the answer. A list comes as JSON with a `metadata` block and a `result` list. Pages are counted from 0, and `pageSize` is 1 to 100:
+4. Read the answer. A list comes as JSON with a `metadata` block and a `result` list:
 
    ```text wrap
    {
@@ -56,29 +55,21 @@ Let a script or another program read data of the instance through the public API
    }
    ```
 
-   To read the next page, ask for `page=1`, until `currentPage` is `totalPages` minus 1.
+   The list comes in pages. [Page through a list and use filters](/developer/api/page-and-filter/) shows how to read the next one and how to narrow the list.
 
 </Steps>
 
 ## Check that it worked
 
-The answer has the status 200 and the JSON above. A refusal is JSON too, with `title`, `status` and `detail`:
-
-| Status | `detail` | What to do |
-| --- | --- | --- |
-| 401 | "Authentication is required." | Send the token in the header. |
-| 401 | "The access token is not valid." | The token is wrong, expired, replaced or revoked. Copy it again or create a new one. |
-| 403 | "You are not allowed to do this." | The token lacks the permission of the route, or you no longer hold it yourself. |
-| 422 | "The request is not valid." | A parameter is wrong. The list `errors` names it, for example `"nonsense" is not a known value.` for an unknown stage. |
+The answer has the status 200 and the JSON above. A refusal is JSON too, with `title`, `status` and `detail`. [Handle errors and rate limits](/developer/api/handle-errors/) lists each refusal and what to do about it.
 
 ## Related
 
 - [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/): create, replace and revoke the token.
-- The instance describes its public API for programs at `/api/v1/openapi.json` (OpenAPI 3.1); that address needs no token.
-- A web page on another site can call the public API from the browser only if an administrator adds its origin to <Setting module="public-api" key="corsOrigins" />. A script or a server needs no entry.
+- [How the public API works](/developer/api/how-it-works/): for people who write programs against the API, the rules of every route, the description of the API for programs and calls from a web page.
 
-{/*source: scorpion@v0.19.0 modules/public-api/README.md and the docs export (openapi/full.json: the routes, page and pageSize "counted from 0", "1 to 100", the security schemes HTTPBearer and APIKeyHeader); modules/core-identity/README.md ("Access tokens": Authorization wins over X-API-Key)*/}
+{/*source: scorpion@v0.19.0 modules/public-api/README.md and the docs export (openapi/full.json: the routes and the security schemes HTTPBearer and APIKeyHeader); modules/core-identity/README.md ("Access tokens": Authorization wins over X-API-Key)*/}
 
-{/*source: checked on a 0.19.0-full instance on 2026-12-03: the API documentation page at /docs (Open the API reference, Routes and the permission each needs, the allowed-origins note), GET /api/v1/services?page=0&pageSize=2 with a token holding registry.services.v1.read (the answer above, shortened), the same with X-API-Key, 401 without a token and with a bad one, 403 on /api/v1/providers with that token, 422 for stage=nonsense*/}
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the API documentation page at /docs (Open the API reference, Routes and the permission each needs, the allowed-origins note), GET /api/v1/services?page=0&pageSize=2 with a token holding registry.services.v1.read (the answer above, shortened), the same with X-API-Key, the refusals moved to developer/api/handle-errors in K4 S5 (Q10)*/}
 
 {/*The rate limit of token calls is left out: it is per client address, which v0.19.0 does not see (backlog, "Found in K3", the client-address defect).*/}

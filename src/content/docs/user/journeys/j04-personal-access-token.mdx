@@ -72,7 +72,7 @@ A <Term id="personal-access-token" /> lets a program, such as a script that read
    curl -H "Authorization: Bearer $TOKEN" https://scorpion.example.org/api/v1/services
    ```
 
-   The new token gets the list. The old token gets the status 401 with "The access token is not valid." [Call the public API with a token](/modules/public-api/user/call-the-api/) explains the routes, the answers and the errors.
+   The new token gets the list. The old token gets the status 401 with "The access token is not valid." [Call the public API with a token](/modules/public-api/user/call-the-api/) explains the routes and the answers, and [Handle errors and rate limits](/developer/api/handle-errors/) every refusal.
 
    </RequiresModule>
 
@@ -100,7 +100,8 @@ You know how to give a program its own token with only the permissions it needs,
 
 ## Related
 
-- [Call the public API with a token](/modules/public-api/user/call-the-api/): the routes, the answers and the errors of the public API.
+- [Call the public API with a token](/modules/public-api/user/call-the-api/): the routes and the answers of the public API.
+- [Handle errors and rate limits](/developer/api/handle-errors/): every refusal of the public API and what to do.
 - [Set up your profile](/user/journeys/j03-set-up-profile/): the other sections of the same page.
 
 {/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j04-personal-access-token.spec.ts (the steps; Access tokens, Name, Create the token, at least one permission, the permission tree, This is the only time it is shown., I have copied it, Replace, Revoke, Really revoke, You have no access tokens., 401 for the old and the revoked token)*/}

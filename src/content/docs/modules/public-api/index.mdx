@@ -5,7 +5,7 @@ pageType: explanation
 audience: all
 modules: [public-api]
 since: v0.10.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
@@ -35,8 +35,12 @@ No other optional module. The routes it serves come from the modules of the prof
 
 ## For developers
 
-- Every instance describes its own API at `/api/v1/openapi.json` (OpenAPI 3.1), and **API documentation** → **Open the API reference** shows each route with its parameters and answers.
+- [How the public API works](/developer/api/how-it-works/): version 1 and its promise, tokens and scopes, lists and pages, problem details, rate limits, browser clients and the description each instance serves of its own API.
+- [Read providers and services, and follow the ids between them](/developer/api/read-providers-and-services/): list both and go from a service to its provider and its full record.
+- [Page through a list and use filters](/developer/api/page-and-filter/): read every page and narrow the services on the server.
+- [Handle errors and rate limits](/developer/api/handle-errors/): what each refusal means and how a program waits after a 429.
+- [API reference](/developer/api/reference/): every route of version 1 and the permission it needs, with a generated page per route.
 
 {/*source: scorpion@v0.19.0 modules/public-api/README.md (manifest, settings, the document) and the docs export (modules.json: dependencies core.settings only; openapi/<profile>.json: the routes per profile)*/}
 
-{/*source: checked on a 0.19.0-full instance on 2026-12-03: the API documentation page at /docs and its link Open the API reference*/}
+{/*source: checked on a 0.19.0-full instance on 2026-12-03: the API documentation page at /docs and its link Open the API reference; checked again on 0.20.0-full on 2026-12-04 (K4 S5)*/}
