@@ -1,0 +1,369 @@
+---
+title: Add an organisation type and take part in deletes and public profiles
+description: Contribute an organisation type, block the delete of an organisation your module refers to, and give an organisation a public profile.
+pageType: how-to
+audience: developer
+modules: [registry.organisations]
+since: v0.8.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Let your module bring its own kind of organisation and keep the organisations it refers to safe. A module that records grants, for example, needs funders as organisations, must stop an administrator from deleting a funder that a grant still names, and may want a funder to be readable without signing in once a public grant names it.
+
+`registry.organisations` offers one registry for each of the three, so none of them needs a change to that module. How a registry works in general, declaring one and contributing to one, is on [Declare and contribute to a registry](/developer/module-authoring/registries/).
+
+## How it works
+
+Your module lists `@scorpion/registry-organisations` in the `dependencies` of its `package.json` and contributes entries in its manifest:
+
+- **<Registry id="org.type" />**: `{ id, labels: { en, de? }, membership, schemaType?, order }`. `id` is the value stored in an organisation's `type`. `membership` says whether people may ask to join an organisation of this type. `schemaType` is the Schema.org class of its profile, one of `Organization` (the default), `ResearchOrganization`, `FundingAgency`, `NGO`, `GovernmentOrganization` and `EducationalOrganization`. The administrator's form and `GET /organisation-types` list the types in `order`, then by id.
+- **<Registry id="org.usage" />**: `{ id, count(tx, organisationId) }`, where `id` is your module's id. Before it deletes an organisation or changes its type, the module asks every entry, inside the transaction of that change. A count above zero refuses the change with 409 `organisation-in-use`, and the problem names your module id, never your rows.
+- **<Registry id="org.publicReference" /><Since version="v0.9.0" />**: `{ id, list(organisationId) }`, where `list` answers the **public** records of your module that name the organisation, as `{ id, slug, name }`. An organisation has a public profile exactly while the merged lists of all entries are not empty. The lists are asked at every request; nothing is cached.
+
+The module checks every entry at start-up: a module that does not depend on `registry.organisations`, an entry that does not match its shape and a type id that two modules contribute all stop the start.
+
+## Example
+
+`howto.grants` keeps grants. Each grant names its funder, an organisation of the type `funder` that the module contributes, and a grant may be public.
+
+```json title="modules/howto-grants/package.json" sample="howto-org-registries"
+{
+  "name": "@scorpion/howto-grants",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./public": "./public.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "@scorpion/registry-organisations": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/core-blob": "workspace:*",
+    "@scorpion/core-identity": "workspace:*",
+    "@scorpion/core-notifications": "workspace:*",
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+The table stores the funder's id. `registry.organisations` owns the organisations, so there is no foreign key:
+
+```ts title="modules/howto-grants/db/schema.ts" sample="howto-org-registries"
+import { boolean, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+
+export const grant = pgTable('howto_grants_grant', {
+  id: uuid().primaryKey(),
+  slug: text().notNull().unique(),
+  name: text().notNull(),
+  // The organisation that funds the grant. No foreign key: registry.organisations owns organisations.
+  funderId: uuid().notNull(),
+  public: boolean().notNull().default(false),
+});
+```
+
+```ts title="modules/howto-grants/public.ts" sample="howto-org-registries"
+export interface NewGrant {
+  slug: string;
+  name: string;
+  funderId: string;
+  public?: boolean;
+}
+
+export interface GrantsService {
+  /** Trusted: checks no permission (hence AsSystem). A route that calls it checks its own first. */
+  addAsSystem(grant: NewGrant): Promise<{ id: string }>;
+}
+
+declare module '@scorpion/kernel' {
+  interface ModuleServices {
+    'howto.grants': GrantsService;
+  }
+}
+```
+
+The manifest contributes one entry to each registry. Both functions reach the database: `count` through the transaction it is given, `list` through the module's context, which `services` keeps:
+
+```ts title="modules/howto-grants/module.ts" sample="howto-org-registries" wrap
+import { defineModule, ids, type DbTx, type ModuleContext } from '@scorpion/kernel';
+import type {
+  OrgPublicReferenceEntry,
+  OrgTypeEntry,
+  OrgUsageEntry,
+} from '@scorpion/registry-organisations/public';
+import { and, asc, count, eq } from 'drizzle-orm';
+import { grant } from './db/schema.ts';
+import type { GrantsService } from './public.ts';
+
+const funder: OrgTypeEntry = {
+  id: 'funder',
+  labels: { en: 'Funder', de: 'Förderer' },
+  // Nobody becomes a member of a funder.
+  membership: false,
+  schemaType: 'FundingAgency',
+  order: 30,
+};
+
+// A funder that a grant names cannot be deleted, and its type cannot change.
+const usage: OrgUsageEntry = {
+  id: 'howto.grants',
+  count: async (tx: DbTx, organisationId: string) => {
+    const [row] = await tx
+      .select({ n: count() })
+      .from(grant)
+      .where(eq(grant.funderId, organisationId));
+    return row?.n ?? 0;
+  },
+};
+
+let context: ModuleContext | undefined;
+
+// A funder has a public profile while a public grant names it.
+const publicGrants: OrgPublicReferenceEntry = {
+  id: 'howto.grants',
+  list: async (organisationId: string) => {
+    if (!context) throw new Error('howto.grants: the module is not started');
+    return context.db
+      .select({ id: grant.id, slug: grant.slug, name: grant.name })
+      .from(grant)
+      .where(and(eq(grant.funderId, organisationId), eq(grant.public, true)))
+      .orderBy(asc(grant.name));
+  },
+};
+
+export default defineModule<GrantsService>({
+  id: 'howto.grants',
+  version: '0.1.0',
+  schema: () => import('./db/schema.ts'),
+  migrations: new URL('./migrations', import.meta.url),
+  contributes: {
+    'org.type': [funder],
+    'org.usage': [usage],
+    'org.publicReference': [publicGrants],
+  },
+  services: (ctx) => {
+    context = ctx;
+    return {
+      async addAsSystem(input) {
+        const [row] = await ctx.db
+          .insert(grant)
+          .values({ id: ids.uuidv7(), public: false, ...input })
+          .returning({ id: grant.id });
+        return row!;
+      },
+    };
+  },
+});
+```
+
+The test composes `registry.organisations` with the core modules it needs and with `howto.grants`, all over a real database. The last test starts the same database again without `howto.grants`, as a deployment that drops the module would:
+
+```ts title="modules/howto-grants/module.test.ts" sample="howto-org-registries" wrap
+import type { UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import blob from '@scorpion/core-blob/module';
+import blobPackage from '@scorpion/core-blob/package.json' with { type: 'json' };
+import { createIdentityModule } from '@scorpion/core-identity/module';
+import identityPackage from '@scorpion/core-identity/package.json' with { type: 'json' };
+import { createNotificationsModule } from '@scorpion/core-notifications/module';
+import notificationsPackage from '@scorpion/core-notifications/package.json' with { type: 'json' };
+import { createSettingsModule } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import {
+  createOrganisationsModule,
+  type RegistryOrganisationsService,
+} from '@scorpion/registry-organisations/module';
+import organisationsPackage from '@scorpion/registry-organisations/package.json' with { type: 'json' };
+import { makeRoleAssignment, makeSecretsKey, makeUser, startPostgres } from '@scorpion/testing';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import grants from './module.ts';
+import grantsPackage from './package.json' with { type: 'json' };
+import type { GrantsService } from './public.ts';
+
+const database = await startPostgres();
+const secretsKey = makeSecretsKey();
+const kernels: Kernel[] = [];
+let databaseUrl: string;
+
+// registry.organisations and the core modules it depends on, and howto.grants unless `withGrants` is false.
+async function start(withGrants = true) {
+  const kernel = createKernel({
+    profile: {
+      name: 'howto',
+      modules: [
+        'core.authz',
+        'core.settings',
+        'core.blob',
+        'core.notifications',
+        'core.identity',
+        'registry.organisations',
+        ...(withGrants ? ['howto.grants'] : []),
+      ],
+    },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: secretsKey } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: blob, packageJson: blobPackage },
+      { manifest: createNotificationsModule({ listen: false }), packageJson: notificationsPackage },
+      { manifest: createIdentityModule(), packageJson: identityPackage },
+      { manifest: createOrganisationsModule(), packageJson: organisationsPackage },
+      { manifest: grants, packageJson: grantsPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: databaseUrl, PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  kernels.push(kernel);
+  await kernel.start();
+  return {
+    kernel,
+    organisations: kernel.services.get('registry.organisations') as RegistryOrganisationsService,
+    grants: kernel.services.get('howto.grants') as GrantsService,
+  };
+}
+
+// An administrator: core.authz reads the role from the database.
+async function admin(kernel: Kernel): Promise<UserActor> {
+  const user = await makeUser(kernel.pool);
+  await makeRoleAssignment(kernel.pool, user, 'admin');
+  return { kind: 'user', userId: user.id, username: user.username, roles: [], via: 'session' };
+}
+
+beforeAll(async () => {
+  databaseUrl = await database.createDatabase();
+});
+afterEach(async () => {
+  await Promise.all(kernels.splice(0).map((kernel) => kernel.stop()));
+});
+afterAll(() => database.stop());
+
+describe('howto.grants', () => {
+  it('adds the type funder, with its Schema.org class', async () => {
+    const s = await start();
+    const types = await s.organisations.listTypesAsSystem();
+    expect(types.map((type) => type.id)).toEqual(['provider', 'consortium', 'funder']);
+
+    const dfg = await s.organisations.create(await admin(s.kernel), {
+      type: 'funder',
+      abbreviation: 'DFG',
+      name: 'Deutsche Forschungsgemeinschaft',
+    });
+    expect((await s.organisations.toSchemaOrgAsSystem(dfg.id))?.['@type']).toBe('FundingAgency');
+  });
+
+  it('refuses to delete a funder that a grant names, naming the module', async () => {
+    const s = await start();
+    const who = await admin(s.kernel);
+    const funder = await s.organisations.create(who, {
+      type: 'funder',
+      abbreviation: 'ERC',
+      name: 'European Research Council',
+    });
+    await s.grants.addAsSystem({ slug: 'erc-1', name: 'Starting grant', funderId: funder.id });
+
+    await expect(s.organisations.delete(who, funder.id)).rejects.toMatchObject({
+      status: 409,
+      type: 'organisation-in-use',
+      message: 'The organisation is still in use by: howto.grants.',
+    });
+  });
+
+  it('gives a funder a public profile while a public grant names it', async () => {
+    const s = await start();
+    const funder = await s.organisations.create(await admin(s.kernel), {
+      type: 'funder',
+      abbreviation: 'NSF',
+      name: 'National Science Foundation',
+    });
+    await s.grants.addAsSystem({ slug: 'nsf-1', name: 'Private grant', funderId: funder.id });
+    expect(await s.organisations.getPublicAsSystem(funder.id)).toBeUndefined();
+
+    const open = await s.grants.addAsSystem({
+      slug: 'nsf-2',
+      name: 'Open grant',
+      funderId: funder.id,
+      public: true,
+    });
+    expect((await s.organisations.getPublicAsSystem(funder.id))?.services).toEqual([
+      { id: open.id, slug: 'nsf-2', name: 'Open grant' },
+    ]);
+  });
+
+  it('keeps a funder readable but unchangeable once the module has left the profile', async () => {
+    const before = await start();
+    const funder = await before.organisations.create(await admin(before.kernel), {
+      type: 'funder',
+      abbreviation: 'WT',
+      name: 'Wellcome Trust',
+    });
+    await before.kernel.stop();
+
+    const after = await start(false);
+    const who = await admin(after.kernel);
+    expect(await after.organisations.get(who, funder.id)).toMatchObject({ typeKnown: false });
+    await expect(
+      after.organisations.update(who, funder.id, { description: 'Changed' }),
+    ).rejects.toMatchObject({ status: 409 });
+    // Without the module, nothing counts its grants: the funder can be deleted.
+    await expect(after.organisations.delete(who, funder.id)).resolves.toBeUndefined();
+  });
+});
+```
+
+Install, generate the migration of the table, and run the test:
+
+```sh sample="howto-org-registries" wrap
+pnpm install
+pnpm db:generate --filter @scorpion/howto-grants --name grants
+pnpm test --filter @scorpion/howto-grants
+```
+
+```text wrap
+ ✓ |@scorpion/howto-grants| module.test.ts (4 tests)
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+```
+
+## Rules and pitfalls
+
+- **Depend on `registry.organisations` in `package.json`.** The loader takes a module's dependencies from there and refuses a contribution from a module that does not declare it. The module itself needs `core.authz`, `core.settings`, `core.identity`, `core.notifications` and `core.blob` in the same profile.
+- **A type id is the stored value.** Choose it once: organisations keep it in their `type`, and a type that two modules contribute stops the start.
+- **When your module leaves a profile, its organisations stay.** They are still listed and readable, with `typeKnown: false` and the Schema.org class `Organization`, but they cannot be changed until the type is back. They can be deleted, because nothing counts your references any more. The administrator's side is [Organisations and their types](/modules/registry-organisations/admin/organisation-types/).
+- **Count inside the transaction you are given.** The delete runs in that transaction, so a count through another connection can miss a reference written a moment before.
+- **List only what is public now.** The public profile and the public routes ask your entry at every request and show what it returns. If your module has its own switch for public reads, return an empty list while it is off, as `registry.services` does for its setting `allowPublic`.
+- **`org.usage` and `org.publicReference` say different things.** Usage means "something refers to it" and blocks a delete; a public reference means "something public refers to it" and opens a read. A module that does both contributes to both, as `registry.services` does.
+- **Tests that import another module's manifest**, as this one does, need an entry in `manifestImporters` to pass Scorpion's linter ([Build your first module](/developer/module-authoring/build-a-module/#next-steps)).
+- Creating and deleting organisations needs <Permission id="registry.organisations.organisation.manage" />, which only Admin holds by default.
+
+What a <Term id="service-provider" /> or <Term id="consortium" /> is, and how members join one, is on the module's [router page](/modules/registry-organisations/). The registries of the module and their contributors are listed on the [reference](/modules/registry-organisations/reference/) page.
+
+## Reference links
+
+- `registry.organisations` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-organisations/README.md#registries): "Registries", "The public profile (M7 sprint 3, ADR-0036 part 2)".
+- [ADR-0033](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0033-organisation-model.md): the organisation model.
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/README.md ("Registries": org.type, org.publicReference, org.usage; "The public profile (M7 sprint 3, ADR-0036 part 2)"; "Operating notes") and modules/registry-organisations/service/registries.ts (orgTypeEntrySchema, SCHEMA_TYPES, orgUsageEntrySchema, orgPublicReferenceEntrySchema)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/service/organisations.ts (publicReferencesOf asks every entry per request; getPublicAsSystem; schemaType falls back to the default class for a type no module registers) and service/registries.test.ts ("a type that is no longer registered")*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.8.0 (organisations, org.type and org.usage) and 0.9.0 (f80429d: org.publicReference)*/}

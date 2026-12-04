@@ -1,0 +1,78 @@
+---
+title: The Schema.org profile of an organisation
+description: What an organisation's Schema.org profile contains, which class it has, and the three places it is served.
+pageType: explanation
+audience: developer
+modules: [registry.organisations]
+since: v0.8.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Each organisation can be read as a Schema.org profile in JSON-LD, so that search engines and other catalogues understand who operates a <Term id="service" />. The profile is built by one pure function from the stored organisation, and every place that serves it uses that function. This page says what goes into the profile and where you can get it.
+
+## How it works
+
+### The class
+
+The profile's `@type` is the `schemaType` of the organisation's type, as the type's entry in <Registry id="org.type" /> declares it. The two shipped types, `provider` and `consortium`, are `Organization`. A type that another module contributes may name `ResearchOrganization`, `FundingAgency`, `NGO`, `GovernmentOrganization` or `EducationalOrganization` instead. An organisation whose type is no longer registered, because the contributing module left the profile, is `Organization`. [Add an organisation type](/modules/registry-organisations/developer/extend-organisations/) shows a contributed type with its class.
+
+### The properties
+
+| Stored field | Property | Notes |
+| --- | --- | --- |
+| `id` | `@id`, and `url` when there is no website | `<origin><base path>/organisations/<id>`, from the instance's origin and base path |
+| `name` | `name` | |
+| `abbreviation` | `alternateName` | |
+| `description` | `description` | plain text |
+| `website` | `url` | the organisation's own site |
+| ROR id | `identifier`, and one `sameAs` entry | `identifier` is a `PropertyValue` with `propertyID` `ROR` and the `ror.org` address as its value |
+| `sameAs` links | `sameAs` | |
+| logo | `logo` | an `ImageObject` with the absolute address of the stored file |
+| contact point | `contactPoint` | a `ContactPoint` with `email` and `contactType`, only for a reader who may see it |
+
+A property without a value is left out, never `null` or empty. Addresses, members and parent organisations are not built. The ROR id is a <Term id="persistent-identifier" />, so it appears both as the identifier and as a `sameAs` link.
+
+### Who sees the contact point
+
+The contact point is in the profile for a reader who holds <Permission id="registry.organisations.organisation.read-contact" /> on that organisation (administrators and the organisation's managers), and for every other signed-in person while <Setting module="registry.organisations" key="exposeContactPoint" /> is on. A public profile never has it. The contact point is the organisation's own role address, never a person's.
+
+### Three places, one builder
+
+| Place | Who can read it | Contact point | Caching |
+| --- | --- | --- | --- |
+| `GET /api/internal/organisations/{id}/schema-org` | every signed-in person who may read organisations, for any organisation | by the rule above | `private, no-cache` |
+| `GET /api/internal/catalog/organisations/{id}/schema-org` | anyone, without signing in, while a public record names the organisation | never | `public, max-age=60` |
+| The head of the organisation's pages | the reader of `/organisations/:id`, and anyone on the public page `/catalog/organisations/:id` | as the route the page reads | as the page |
+
+Both routes answer `application/ld+json`.
+
+- **The public route** <Since version="v0.9.0" /> answers only while some entry of <Registry id="org.publicReference" /> lists a public record for the organisation: in a profile with services, while a public service names it as its provider or as a consortium. For every other organisation, an unknown id and an instance where public services are switched off, it answers the same 404 as for an id that does not exist, never a 403. Its address under `/catalog/` <Since version="v0.15.0" /> replaced the earlier one under `/public/`, without a redirect.
+- **The page head.** The organisation page asks the signed-in route with the visitor's session, so its JSON-LD block has the contact point exactly when the route returned it. The public page reads the public route. Both write the profile through one escape function, `serializeJsonLd`, which writes `<`, `>`, `&`, U+2028 and U+2029 as `\u` escapes, so organisation text cannot end the script block.
+- **There is no public API route.** The public API (`/api/v1`) lists providers, but has no Schema.org route for an organisation. The profile of a service in the public API names its provider by type, id, name and address.
+
+## Rules and pitfalls
+
+- **Embed a profile only through `serializeJsonLd`.** It is exported by `@scorpion/registry-organisations/public` and is the only safe way to write a profile into HTML. `registry.services` uses the same function for its own profile.
+- **Read it in your module through `toSchemaOrgAsSystem(id)`.** It is a trusted read of the module's public service: it checks no permission, and it leaves the contact point out unless you pass `{ includeContact: true }`. A route that serves it checks its own permission first.
+- **A shared cache may show a public profile for up to a minute** after the last public record that named the organisation was made private.
+
+The profile of a service, which names its provider and consortia with parts of this profile, is described on [The Schema.org profile of a service](/modules/registry-services/developer/schema-org-profile/).
+
+## Reference links
+
+- `registry.organisations` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-organisations/README.md#the-schemaorg-profile): "The Schema.org profile", "The public profile (M7 sprint 3, ADR-0036 part 2)", "The contact point", "Screens" (the JSON-LD block).
+- Schema.org [`Organization`](https://schema.org/Organization).
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/README.md ("The Schema.org profile" mapping table; "The public profile (M7 sprint 3, ADR-0036 part 2)"; "The contact point"; "Screens", "The JSON-LD block"; "Routes": GET /organisations/{id}/schema-org and GET /catalog/organisations/{id}/schema-org; "The v1 routes GET /api/v1/providers and GET /api/v1/providers/{id}" has no Schema.org route)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/service/schema-org.ts (toSchemaOrg, serializeJsonLd, organisationUrl) and service/organisations.ts (schemaType falls back to the default class for an unregistered type; toSchemaOrgAsSystem includeContact defaults to false; schemaOrgPublicAsSystem)*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.8.0 (7ca10ea: the organisation profile route), 0.9.0 (f80429d: the public organisation profile; fea880e: the public pages) and 0.15.0 (e87f4f9: public pages and records move from /public/ to /catalog/)*/}

@@ -114,6 +114,9 @@ export const modulePages: Record<string, string[]> = {
     'admin/manage-organisations',
     'admin/memberships',
     'admin/membership-settings',
+    'developer/extend-organisations',
+    'developer/member-policy',
+    'developer/schema-org-profile',
   ],
   'registry-services': [
     'user/publish-a-service',
