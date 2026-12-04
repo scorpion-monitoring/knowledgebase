@@ -1,0 +1,63 @@
+---
+title: Make a service public or private
+description: As a Reviewer, let anybody read a service without signing in, or take it back so that only signed-in people can read it.
+pageType: how-to
+audience: user
+modules: [registry.services]
+roles: [Reviewer]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Term from '@components/Term.astro';
+
+## Goal
+
+Decide whether a service in the <Term id="service-catalogue" /> can be read by anybody. Every service is private when it is created: only signed-in people can read it. When you make it public, anybody, signed in or not, can read its name, description, links, licence and stage, the organisation that operates it and the consortia it is part of. The contact point is never public.
+
+## Before you start
+
+- You need the role Reviewer or Admin, which hold <Permission id="registry.services.service.publish" />. The members and managers of a service's provider cannot make it public; they ask a Reviewer.
+- The instance must allow public services (<Setting module="registry.services" key="allowPublic" />). If it does not, the service page offers no **Make public**.
+
+## Steps
+
+<Steps>
+
+1. Open the service under **Services**. Its page shows the badge **Private** and the line "Only signed-in people can read this service."
+
+2. Choose **Make public**. A dialog asks, for example, "Make MetaCat public?" and says what anyone can then read. Choose **Make public** to confirm.
+
+3. The page says that the service is now public. The badge changes to **Public**, with the line "Anyone, signed in or not, can read this service.", and **Open the public page** appears.
+
+4. To take a service back, choose **Make private** on its page. The dialog says that only signed-in people can then read the service, and that its public address answers as if the service did not exist within a minute. Choose **Make private** to confirm. The page says that the service is now private.
+
+</Steps>
+
+Each change sends a notice to the approved managers of the service's provider and to the person who created the service, as an inbox item and, unless they switched the category off, a mail: "Your service" followed by the name and "is now public" or "is no longer public". You get nothing for your own change.
+
+### If something goes wrong
+
+- **No Make public on the page.** You hold neither Reviewer nor Admin, or the instance does not allow public services. Ask an administrator.
+- **The badge says Public, but the public page answers "not found".** The administrators switched public services off. [Switching public services off](/modules/registry-services/admin/publication/#switching-public-services-off) explains why the badge stays.
+
+## Check that it worked
+
+- Open the address that **Open the public page** shows in a private browser window, where you are not signed in. The public page of the service opens.
+- The **Service catalogue** at `/catalog/services` lists the service while it is public. [The public addresses](/modules/registry-services/admin/publication/#the-public-addresses) describes it and the other public pages.
+- After **Make private**, the public address answers "not found" within a minute.
+
+## Undo or roll back
+
+**Make private** undoes **Make public**, and **Make public** undoes **Make private**.
+
+## Related settings
+
+- <Setting module="registry.services" key="allowPublic" />: whether the instance serves public services. [Publish services and run the public catalogue](/modules/registry-services/admin/publication/) is the administrators' side.
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("Publication": publish needs service.publish, Reviewers and Admin, a member or manager gets 403, 409 while allowPublic is off, an unpublication is always allowed; "Public reads"; "The publication notice": managers of the provider and the creator, never the decider) and ui/messages.ts (services.publish.*, services.unpublish.*, services.detail.*), templates/registry.ts (registry.service-publication); unchanged since v0.19.0*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user, Mailpit): kb-reviewer (roles User and Reviewer) opened KB wizard service v2 (Private, Only signed-in people can read this service., Make public), the dialog Make KB wizard service v2 public? (Anyone, signed in or not, can then read this service's name, description, links, who operates it and what it is part of. The contact point is never public.), KB wizard service v2 is now public., Public, Anyone, signed in or not, can read this service., Make private, Open the public page to /catalog/services/kb-wizard-svc, which answered signed out; /catalog/services listed it; the dialog Make KB wizard service v2 private? (Only signed-in people can then read this service. Its public address answers as if the service did not exist, within a minute.), KB wizard service v2 is now private.; the mails Your service KB wizard service v2 is now public and … is no longer public went to kb-manager (manager of the provider) and kb-member (the creator), none to kb-reviewer. The service name in the steps (MetaCat) comes from the demo data and the K4 S2 check on 0.19.0.*/}
