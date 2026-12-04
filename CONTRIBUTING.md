@@ -38,7 +38,7 @@ Never weaken, skip or disable a check to make it pass. A Vale or markdownlint ex
 
 ## Code samples
 
-Every code sample in the developer guide, and every command and file on the install page of the administrator guide, runs in CI against the Scorpion release in `scorpion.json` ([ADR-0007](docs/adr/0007-tested-code-samples.md) and its amendment). The code block on the page is the sample:
+Every code sample in the developer guide and on the developer pages of the module sections (`modules/<m>/developer/`), and every command and file on the install page of the administrator guide, runs in CI against the Scorpion release in `scorpion.json` ([ADR-0007](docs/adr/0007-tested-code-samples.md) and its amendments). The code block on the page is the sample:
 
 ````md
 ```ts title="modules/kb-notes/module.ts" sample="notes"
@@ -51,10 +51,10 @@ pnpm test --filter @scorpion/kb-notes
 ````
 
 - `sample="<group>"` puts the block in a group. A group belongs to one page and runs its blocks in page order.
-- A group of a developer page runs in a checkout of the Scorpion release. A group of an administrator page runs in a new empty directory, as an operator who has no checkout would.
+- A group of a developer page, in the developer guide or in a module section, runs in a checkout of the Scorpion release. A group of an administrator page runs in a new empty directory, as an operator who has no checkout would.
 - A `ts`, `tsx`, `js`, `mjs`, `json`, `jsonc`, `svelte`, `yaml` or `yml` block needs `title="<path in the working directory>"` and holds the whole file. A later block with the same path replaces the file, so a tutorial can grow it step by step.
 - A `sh`, `bash` or `shell` block is run with `bash -euo pipefail` in the working directory. Add `background` for a command that keeps running (`pnpm dev`) and `waitFor="<url>"` to wait until it answers. Add `cleanup` for a command that must run when the group ends, also after a failure (`docker compose down --volumes`). Every group needs at least one command, other than a cleanup, that tests what it wrote.
-- Every block in those languages on a published developer page, and on `admin/operate/install`, must be a sample; `pnpm check` fails otherwise. Show output in a `text` block.
+- Every block in those languages on a published developer page (under `developer/` or `modules/<m>/developer/`), and on `admin/operate/install`, must be a sample; `pnpm check` fails otherwise. Show output in a `text` block.
 
 Run the samples locally against a checkout of the pinned release (the checkout is reset before and after each group):
 
@@ -72,17 +72,19 @@ Write internal links as root-absolute paths without the base, for example `[prof
 
 ## Reference ids
 
-Environment variables, settings, commands and permissions are never typed by hand. Name one with its component; it renders the id as code, links to its row on the generated reference page, and fails the build for an id that the release's docs export does not have:
+Environment variables, settings, commands, permissions and registries are never typed by hand. Name one with its component; it renders the id as code, links to its row on the generated reference page, and fails the build for an id that the release's docs export does not have:
 
 ```mdx
 import EnvVar from '@components/EnvVar.astro';
 import Setting from '@components/Setting.astro';
 import CliCommand from '@components/CliCommand.astro';
 import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
 
 Set <EnvVar name="SECRETS_KEY" /> and run <CliCommand name="rotate-secrets" />.
 Change <Setting module="core.notifications" key="smtp.host" /> (a key, or a path into an object setting).
 The role needs <Permission id="core.settings.write" />.
+Contribute an entry to <Registry id="authz.resourcePolicy" />.
 ```
 
 A row of a reference page has the anchor `#<id>` (characters other than letters, digits, `.`, `_` and `-` become `-`, so `docs:export` is `#docs-export`). Link to one entry with its component, not with a Markdown link: the link validator reads anchors from the page source and does not see the generated rows, so it rejects `[x](/admin/reference/cli/#docs-export)`. A Vitest test checks instead that every entry is a row on its page.

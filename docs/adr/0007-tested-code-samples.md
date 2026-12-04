@@ -39,3 +39,14 @@ K3's acceptance requires that following the install page from scratch produces a
 - The rule fixture `unsampled-admin-code` fails `pnpm check` for an install page with a command that is not a sample.
 
 The install page pulls the published image. Scorpion's packages on ghcr.io are private at `v0.19.0` (question Q1, decided 2026-12-02: Scorpion makes the package public), so the install group fails in CI until they are public.
+
+## Amendment 2026-12-04: the module developer pages (K4 S4)
+
+K4 writes the first developer pages inside module sections (`modules/registry-organisations/developer/` and `modules/registry-services/developer/`, K4 question Q3). They show module authors how to contribute to a module's registries, so a code block there is copied and run like one in the developer guide. The K4 sprint plan asked whether the rule above should cover them (question Q4). Decided 2026-12-03: **yes.**
+
+- Every block in a runnable language on a published page under `modules/<m>/developer/` must be a sample, as on a page under `developer/`. `isDeveloperPage()` in `scripts/lib/samples.ts` names both; `requiresSamples()` and `workdirOf()` use it.
+- A group of such a page runs in the Scorpion checkout, like a group of the developer guide. A fixture module of a module developer page composes the real registry module and the core modules it depends on, and runs its tests with Testcontainers.
+- Explanations in a module section need no runnable example, but every `ts`, `js`, `json` or `sh` block they have is a sample.
+- The rule fixture `unsampled-module-code` fails `pnpm check` for a module developer page with a block that is not a sample.
+
+Instance samples (a `curl` or Python block run against a started instance, question Q1) are a separate amendment of K4 S5.

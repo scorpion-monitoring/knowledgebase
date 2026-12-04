@@ -1,0 +1,77 @@
+---
+title: The Schema.org profile of a service
+description: What a service's Schema.org profile contains, what it never contains, where it is served, and what a profile contributor may add.
+pageType: explanation
+audience: developer
+modules: [registry.services]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Each <Term id="service" /> can be read as a Schema.org `Service` in JSON-LD, so that search engines and other catalogues of a <Term id="research-infrastructure" /> can pick it up. One pure function builds the profile from the stored service, its organisations and what other modules contribute, and every place that serves it uses that function.
+
+## How it works
+
+### The properties
+
+| From | Property | Notes |
+| --- | --- | --- |
+| (fixed) | `@type` | always `Service` |
+| `id` | `@id` | `<origin><base path>/services/<id>`; it stays the same when the service is renamed |
+| `name`, `slug` | `name`, `alternateName` | |
+| `description`, `url`, `sameAs` | `description`, `url`, `sameAs` | left out when empty |
+| icon | `logo` | an `ImageObject` with the address of the stored file |
+| licence | `license` | the SPDX page of the licence, only for an id the SPDX list knows |
+| provider | `provider` | the organisation as `@type`, `@id`, `name` and `url`, from its own profile without a contact point |
+| consortia | `brand` | the same nodes; left out without consortia |
+| a configured field with `schemaOrg` | `termsOfService`, `areaServed`, `audience` or `slogan` | a string or a list of strings |
+| profile contributors | see below | |
+
+**Never in the profile:** the <Term id="lifecycle-stage" /> and the contact point. Schema.org's `Service` has neither, and the contact point is never public. The provider and consortia are described by the organisation's own profile, see [The Schema.org profile of an organisation](/modules/registry-organisations/developer/schema-org-profile/).
+
+### Where it is served
+
+| Place | Who can read it | Caching |
+| --- | --- | --- |
+| `GET /api/internal/services/{id}/schema-org` | every signed-in person who may read services, for any service | `private, no-cache` |
+| `GET /api/internal/catalog/services/{ref}/schema-org` | anyone, for a public service; `ref` is an id, a slug or an old slug | `public, max-age=60` |
+| `GET /api/v1/services/{id}/schema-org` <Since version="v0.10.0" /> | a token with the scope <Permission id="registry.services.v1.read" />, for any service the owner may read | as the public API |
+| the head of `/services/:slug` and of the public page `/catalog/services/:slug` | the reader of the page | as the page |
+
+All routes answer `application/ld+json` with the same profile, written by the same escape function, `serializeJsonLd` of `registry.organisations`. The public route answers only while a service is public and public services are switched on, and otherwise the same 404 as for an unknown id. Its address under `/catalog/` <Since version="v0.15.0" /> replaced the earlier one under `/public/`, without a redirect.
+
+### What a profile contributor may add
+
+A module adds properties through <Registry id="service.profileContributor" />: an entry `{ id, contribute(service, ctx) }`. `contribute` gets the service's id, slug, name and configured field values (never the contact point) and the database, and returns properties.
+
+- Only `serviceType`, `category`, `audience`, `areaServed`, `termsOfService`, `slogan` and `serviceOutput` are kept. Anything else is dropped and logged; a contributor can never replace `@id`, `@type`, `name`, `provider`, `license` or another property the builder sets.
+- A value is a non-empty string of at most 2,000 characters, or a list of at most 50 such strings. Other values are dropped.
+- The first value for a property wins: a configured field's value first, then the contributors in the order of their id.
+- A contributor that throws is skipped and logged, so it cannot take the profile, or the public page, down.
+
+**No module contributes to this registry in `v0.20.0`.** The extension point exists and the builder enforces its rules, but the shipped profiles have only the properties of the table above. The registry's row on the [reference](/modules/registry-services/reference/) page lists its contributors.
+
+## Rules and pitfalls
+
+- **Use a configured field for a plain property.** A field in `config/fields.ts` or in a contributed step with `schemaOrg: 'audience'` (or `termsOfService`, `areaServed`, `slogan`) maps its value without a contributor. [Change the shipped fields and steps](/modules/registry-services/developer/change-the-service-form/) describes the parts of a field.
+- **A contribution is public when the service is.** The public route and the public page serve the same profile, so contribute only what may be read without signing in.
+- **A shared cache may show a public profile for up to a minute** after the service was made private.
+- **The licence is not a `Service` property in Schema.org.** The profile still carries it; Scorpion keeps this open in its backlog.
+
+## Reference links
+
+- `registry.services` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-services/README.md#the-schemaorg-profile-and-the-public-reads-sprint-3): "The Schema.org profile and the public reads (sprint 3)", "The v1 routes for services (M8 sprint 2, ADR-0037)", "How to add a field type, a wizard step, an organisation role, a facet and a profile property".
+- Schema.org [`Service`](https://schema.org/Service).
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("The Schema.org profile and the public reads (sprint 3)": the mapping table, stage and contact point never; "Routes": GET /services/{id}/schema-org and GET /catalog/services/{ref}/schema-org; "The v1 routes for services (M8 sprint 2, ADR-0037)": GET /api/v1/services/{id}/schema-org) and service/schema-org.ts (CONTRIBUTABLE_PROPERTIES, MAX_PROPERTY_TEXT 2000, MAX_PROPERTY_ITEMS 50, propertyValue, configured fields before contributors)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/service/services.ts (contributors sorted by id; a contributor that throws is logged and skipped; ProfileSubject without the contact point) and the docs export (registries.json: service.profileContributor has no contributors)*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.9.0 (f80429d: the service profile, the public reads, service.profileContributor), 0.10.0 (6287925: GET /api/v1/services/{id}/schema-org) and 0.15.0 (e87f4f9: /public/ moves to /catalog/)*/}

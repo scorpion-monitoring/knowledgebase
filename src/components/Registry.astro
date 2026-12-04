@@ -1,0 +1,15 @@
+---
+// The id of a registry, from the docs export: code linked to its row on the reference page (the owner
+// module's reference page, or the developer reference for the kernel and core modules). Fails the build for
+// a registry the export does not have.
+import RefCode from './RefCode.astro';
+import { lookup } from '../lib/reference';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const entry = lookup('registry', id, `<Registry id="${id}">`);
+---
+
+<RefCode entry={entry} class="kb-registry" />

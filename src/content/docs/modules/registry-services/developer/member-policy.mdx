@@ -1,0 +1,78 @@
+---
+title: The policy service.member and the three groups of editors
+description: How the members and managers of a service's provider get scoped permissions on that service, and what Reviewers and administrators may change.
+pageType: explanation
+audience: developer
+modules: [registry.services]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+A <Term id="service" /> belongs to the organisation that operates it, its provider. The people of that organisation look after the service: its members change what it says, its managers also change what it is called and who operates it. A Reviewer decides whether it is public. None of this is "for every service", so `registry.services` gives the rights on one service through a resource policy, `service.member`, which it contributes to <Registry id="authz.resourcePolicy" /> of `core.authz`.
+
+How scoped permissions and resource policies work in general is on [Protect a module with permissions and a resource policy](/developer/module-authoring/permissions/). The organisation's own policy, which decides who is a member or manager, is [The policy organisation.member](/modules/registry-organisations/developer/member-policy/).
+
+## How it works
+
+### The scoped permissions
+
+Three permissions are scoped to `service`; a check names one service as the resource, `{ type: 'service', id }`:
+
+| Permission | What it allows on that service |
+| --- | --- |
+| <Permission id="registry.services.service.edit" /> | change the name, licence, stage, description, URL, `sameAs` links, contact point, icon, consortia and the configured fields |
+| <Permission id="registry.services.service.edit-identity" /> | change the slug and the provider |
+| <Permission id="registry.services.service.read-contact" /> | always see the contact point |
+
+Admin holds all three everywhere through its role. Nobody else holds them through a role.
+
+### What the policy answers
+
+The policy loads the service's provider and asks `registry.organisations` about the caller, through its trusted reads, at every call:
+
+| The caller is | The policy allows |
+| --- | --- |
+| an approved member of the provider (a manager is a member too) | `edit` and `read-contact` |
+| an approved manager of the provider | also `edit-identity` |
+| anyone else | nothing |
+
+"Anyone else" includes a person whose request to join is open, rejected or ended, a member of another organisation, and a member or manager of one of the service's **consortia**: a consortium grants nothing. Nothing is cached, so a removal, a demotion or a move of the service to another provider takes effect at the next call.
+
+### The three groups
+
+| Group | May write |
+| --- | --- |
+| Approved members of the provider | name, licence, stage, description, URL, `sameAs`, contact point, icon, consortia and the configured fields |
+| Approved managers of the provider | all of that, and the slug and the provider; a manager moves a service only to an organisation they also manage |
+| Admin | everything |
+
+Reviewers and administrators form a group of their own beside these: <Permission id="registry.services.service.publish" /> lets them make a service public or private, and nothing else. A Reviewer is no editor, and a member or manager of the provider cannot publish.
+
+### The field rules
+
+Which fields need which permission is one table in the service, used for every change and for the form. Every configured field is an `edit` field, also one that a deployment or another module adds; only the slug and the provider need `edit-identity`. A change that names any field its caller may not write is refused as a whole with 403. The problem names the fields, never their values, nothing is written and no event is sent. The same table gives `editableFields` in `GET /services/{id}`, which the service page draws its form from, and the publication buttons come from `allowedActions`.
+
+### The service is the check
+
+As in `registry.organisations`, no route names a scoped permission. `PATCH /services/{id}` and the icon routes name the plain <Permission id="registry.services.service.read" />, and the service checks the scoped permissions with the service as the resource. Creating a service needs <Permission id="registry.services.service.create" /> and, in the service, that the caller is an administrator or an approved member of the provider they chose.
+
+## Rules and pitfalls
+
+- **Reuse the rule for your own scoped permission.** A module that wants "the managers of the provider may change this module's data about a service" contributes its own policy and asks `isProviderManagerAsSystem(userId, serviceId)` or `isProviderMemberAsSystem` of `@scorpion/registry-services/public`, so the rule is written once. `kpi.framework` does this for the KPIs of a service.
+- **Tokens need a scope and the right.** A token passes only for scopes it names. <Permission id="registry.services.service.write" /> stands for `edit` and `edit-identity` as a scope; alone it grants nothing, because the token's owner must still be a member or manager of the provider.
+- **The policy does not know a new permission.** A scoped permission added to the module later grants nothing to members until the policy lists it.
+
+## Reference links
+
+- `registry.services` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-services/README.md#the-policy-servicemember-and-the-three-groups-adr-0036): "The policy `service.member` and the three groups (ADR-0036)", "Permissions", "Service layer (`service/services.ts`)".
+- [ADR-0036](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0036-service-access.md): who may do what to a service.
+
+{/*source: scorpion@v0.20.0 modules/registry-services/service/policy.ts (createMemberPolicy: the provider links, isApprovedMemberAsSystem for edit and read-contact, isManagerAsSystem for edit-identity; an unknown permission or a missing id grant nothing) and service/permissions.ts (MEMBER_PERMISSIONS, MANAGER_PERMISSIONS, RESOURCE_TYPE service)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("Permissions": scopes, write impliedBy; "The policy service.member and the three groups (ADR-0036)": the group table, the field rules, refused whole, the order 404 403 422; "Service layer": create needs an Admin or an approved member of the provider; "How to add a field type, a wizard step, an organisation role, a facet and a profile property": a rule about the provider's managers) and CHANGELOG.md 0.9.0 (dc50d50: the three groups)*/}

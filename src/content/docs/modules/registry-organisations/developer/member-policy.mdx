@@ -1,0 +1,79 @@
+---
+title: The policy organisation.member
+description: How the managers and members of one organisation get scoped permissions on it, and why the organisation service is the check.
+pageType: explanation
+audience: developer
+modules: [registry.organisations]
+since: v0.8.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Setting from '@components/Setting.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+An administrator may change every organisation. The manager of one organisation may change that organisation and no other, and its members may see who else belongs to it. A <Term id="role" /> cannot express "this organisation only", so `registry.organisations` gives those rights through a resource policy, `organisation.member`, which it contributes to <Registry id="authz.resourcePolicy" /> of `core.authz`.
+
+How scoped permissions and resource policies work in general, and how to write one, is on [Protect a module with permissions and a resource policy](/developer/module-authoring/permissions/). This page describes the one this module ships.
+
+## How it works
+
+### The scoped permissions
+
+Six permissions of the module are scoped to `organisation`. A check names one organisation as the resource, `{ type: 'organisation', id }`:
+
+| Permission | What it allows on that organisation |
+| --- | --- |
+| <Permission id="registry.organisations.organisation.edit" /> | change the description, website, `sameAs` links, ROR id, contact point and logo |
+| <Permission id="registry.organisations.organisation.read-contact" /> | always see the contact point |
+| <Permission id="registry.organisations.membership.view-members" /> | see the members (usernames and join dates) |
+| <Permission id="registry.organisations.membership.decide" /> | approve or reject requests to join, and list them |
+| <Permission id="registry.organisations.membership.manage-roles" /> | make a member a manager, or a manager a member |
+| <Permission id="registry.organisations.membership.remove" /> | end a member's membership |
+
+Admin holds all six everywhere, through its role. Nobody else holds them through a role.
+
+### What the policy answers
+
+`core.authz` asks the policy only for a check that names an organisation, and only after the caller's roles have not already allowed it. The policy reads the caller's membership of that organisation from the database and answers:
+
+| The caller is | The policy allows |
+| --- | --- |
+| an approved manager of the organisation | all six permissions |
+| an approved member who is not a manager | <Permission id="registry.organisations.membership.view-members" />, and only while <Setting module="registry.organisations" key="membership.membersVisibleToMembers" /> is on |
+| anyone else | nothing |
+
+"Anyone else" includes a person whose request is still open, was rejected or who has left, a member of another organisation, a check without a valid organisation id and a permission the policy does not know. The policy can only add access. It cannot undo `core.authz`'s own refusal of a person who decides on their own request, so a manager never approves their own request to join.
+
+### It reads the database on every call
+
+The policy keeps no cache. Each check reads the caller's approved membership again, so a demotion or a removal takes effect at the caller's next request. A change of role reaches other server processes within 5 seconds, because `core.authz` caches each person's permissions; the policy has no such delay. A decision that passed the check a moment before a demotion committed still goes through once.
+
+### The service is the check, not the route
+
+The pipeline checks a route's permission without a resource, so it never asks a policy. A route that named a scoped permission would turn every manager away. That is why no route of this module names one: a **delegated** route names the plain <Permission id="registry.organisations.organisation.read" />, which every signed-in person holds, and the organisation service calls `require` with the scoped permission and the organisation before it does anything.
+
+Two kinds of narrowing happen in the service, not in the policy:
+
+- <Permission id="registry.organisations.organisation.edit" /> covers the descriptive fields only. A manager who sends `type`, `abbreviation` or `name` is refused as a whole, by the field rules of the service.
+- <Permission id="registry.organisations.membership.remove" /> lets a manager remove plain members only, never another manager.
+
+Who may do what from the administrator's side, with the screens, is on [the memberships page](/modules/registry-organisations/admin/memberships/).
+
+## Rules and pitfalls
+
+- **Use the public reads, not the policy, in your own module.** A module that needs "is this person a member or manager of this organisation?" for its own scoped permission asks `isApprovedMemberAsSystem` or `isManagerAsSystem` of `@scorpion/registry-organisations/public` inside its own policy, as `registry.services` does in [its policy](/modules/registry-services/developer/member-policy/).
+- **A token needs both.** A manager's <Term id="personal-access-token" /> passes only for scopes it names: `…organisation.read` for the route and the scoped permission for the action.
+- **The policy does not answer for a new permission.** A scoped permission added to the module later grants nothing to managers until the policy lists it.
+
+## Reference links
+
+- `registry.organisations` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-organisations/README.md#the-policy-organisationmember): "The policy `organisation.member`", "Who may do what (ADR-0034)", "Permissions".
+- [ADR-0034](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0034-scoped-permissions-at-the-route-and-delegation.md): scoped permissions at the route, and delegation.
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/service/policy.ts (createMemberPolicy: a permission outside MANAGER_PERMISSIONS and view-members, a missing or invalid id, no approved row grant nothing; a manager holds all; a member holds view-members while membership.membersVisibleToMembers) and service/permissions.ts (MANAGER_PERMISSIONS, RESOURCE_TYPE organisation)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/README.md ("The policy organisation.member", "Who may do what (ADR-0034)": per-call reads, tokens, the approval rule; "Permissions": scoped permissions and the routes; "Who writes which field (Decision 14)") and CHANGELOG.md 0.8.0 (membership with managers and the scoped edit permission)*/}

@@ -1,0 +1,313 @@
+---
+title: Add a facet to the service catalogue
+description: Contribute a facet that filters and counts the services by a value of your module, and add it to the public API's service rows.
+pageType: how-to
+audience: developer
+modules: [registry.services]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Let people filter the <Term id="service-catalogue" /> by something your module knows about a service, such as a <Term id="thematic-category" />. A facet is one filter of the catalogue with its values and the number of services that have each. `registry.services` ships four (consortium, stage, licence and provider); a module adds more without a change to it. One facet per profile may also add the field `category` to the service rows of the public API, with a filter of the same name.
+
+How a registry works in general is on [Declare and contribute to a registry](/developer/module-authoring/registries/).
+
+## How it works
+
+Your module depends on `@scorpion/registry-services` and contributes an entry to <Registry id="service.facet" />:
+
+- `{ id, labels, order, emptyLabel?, public?, where(selection, serviceId), values(matching, db), unknownOf?, labelsOf?, v1? }`.
+- `where` builds the SQL condition for the chosen values, `values` counts the values over the set of services it is given. Neither may name a table of `registry.services`: the catalogue hands them the service id column and the set to count over.
+- **For a value in the service's field values**, such as a field of a contributed wizard step, you write no SQL: `fieldValueFacet(id, fieldKey, { labels, order, emptyLabel?, labelsOf? })` from `@scorpion/registry-services/public` builds `where` and `values`.
+- `labelsOf(keys, env)` names the stored keys, `emptyLabel` names the services that have no value (the value `:none`), and `unknownOf(keys, env)` lists chosen keys that name nothing, which the catalogue then answers with 422.
+- **The `v1` hook** <Since version="v0.11.0" />: `v1: { field: 'category', valuesOf(serviceIds, db), keysOf(names, db) }`. `valuesOf` gives each service its value in words (`null` for none), `keysOf` turns the names a client filters by into the facet's keys. The rows of `GET /api/v1/services` then carry `category`, and the filter `category` works. `field` is an allow-list with one entry, `category`, so a module cannot add another key to a public API row.
+
+The facet is then a filter of `GET /services` under its id (`?theme=genomics`, and `?theme=:none`) and a facet of `GET /services/facets`. Each facet counts over the services that the search and all the other facets leave; values of one facet combine with OR, facets with AND.
+
+## Example
+
+`howto.themes` adds a wizard step with one field, the theme of a service, and a facet over it with the `v1` hook:
+
+```json title="modules/howto-themes/package.json" sample="howto-facet"
+{
+  "name": "@scorpion/howto-themes",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/kernel": "workspace:*",
+    "@scorpion/registry-organisations": "workspace:*",
+    "@scorpion/registry-services": "workspace:*"
+  },
+  "devDependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/core-blob": "workspace:*",
+    "@scorpion/core-identity": "workspace:*",
+    "@scorpion/core-notifications": "workspace:*",
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/testing": "workspace:*"
+  }
+}
+```
+
+The `v1` hook reads the values through the trusted reads of `registry.services`, which the module reaches through its context:
+
+```ts title="modules/howto-themes/module.ts" sample="howto-facet" wrap
+import { defineModule, type ModuleContext } from '@scorpion/kernel';
+import {
+  fieldValueFacet,
+  type FacetEntry,
+  type WizardStepEntry,
+} from '@scorpion/registry-services/public';
+
+// The stored key and its name in words.
+const THEMES: Record<string, string> = {
+  genomics: 'Genomics',
+  proteomics: 'Proteomics',
+  imaging: 'Imaging',
+};
+
+const themeStep: WizardStepEntry = {
+  id: 'theme',
+  order: 36,
+  title: 'howto.themes.step.title',
+  intro: [],
+  fields: [
+    {
+      key: 'theme',
+      path: '/theme',
+      type: 'select',
+      label: 'howto.themes.field.theme.label',
+      config: {
+        options: Object.keys(THEMES).map((key) => ({ value: key, label: `howto.themes.${key}` })),
+      },
+      storage: { kind: 'value' },
+    },
+  ],
+};
+
+let context: ModuleContext<'registry.services'> | undefined;
+const services = () => {
+  if (!context) throw new Error('howto.themes: the module is not started');
+  return context.deps['registry.services'];
+};
+
+const themeFacet: FacetEntry = {
+  // where and values over the field value `theme`, without SQL of our own.
+  ...fieldValueFacet('theme', 'theme', {
+    labels: { en: 'Theme', de: 'Thema' },
+    order: 50,
+    emptyLabel: { en: 'No theme', de: 'Kein Thema' },
+    labelsOf: async (keys) =>
+      new Map(keys.filter((key) => key in THEMES).map((key) => [key, THEMES[key]!])),
+  }),
+  unknownOf: async (keys) => keys.filter((key) => !(key in THEMES)),
+  // The public API's rows get `category`, the theme in words, and a filter by it.
+  v1: {
+    field: 'category',
+    valuesOf: async (serviceIds) => {
+      const records = await services().findByIdsAsSystem([...serviceIds]);
+      return new Map(
+        records.map((record) => {
+          const key = record.values.theme;
+          return [record.id, typeof key === 'string' ? (THEMES[key] ?? null) : null];
+        }),
+      );
+    },
+    keysOf: async (names) =>
+      new Map(
+        names.flatMap((name) => {
+          const key = Object.keys(THEMES).find(
+            (k) => THEMES[k]!.toLowerCase() === name.toLowerCase(),
+          );
+          return key ? [[name, key] as [string, string]] : [];
+        }),
+      ),
+  },
+};
+
+export default defineModule<object, 'registry.services'>({
+  id: 'howto.themes',
+  version: '0.1.0',
+  contributes: {
+    'service.wizardStep': [themeStep],
+    'service.facet': [themeFacet],
+  },
+  services: (ctx) => {
+    context = ctx;
+    return {};
+  },
+});
+```
+
+A module with a wizard step also gives the texts of its message keys in its `ui` entry; [Add a step to the service wizard](/modules/registry-services/developer/add-a-wizard-step/) shows that part. The test creates four services, three with a theme:
+
+```ts title="modules/howto-themes/module.test.ts" sample="howto-facet" wrap
+import type { UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import blob from '@scorpion/core-blob/module';
+import blobPackage from '@scorpion/core-blob/package.json' with { type: 'json' };
+import { createIdentityModule } from '@scorpion/core-identity/module';
+import identityPackage from '@scorpion/core-identity/package.json' with { type: 'json' };
+import { createNotificationsModule } from '@scorpion/core-notifications/module';
+import notificationsPackage from '@scorpion/core-notifications/package.json' with { type: 'json' };
+import { createSettingsModule } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { createOrganisationsModule } from '@scorpion/registry-organisations/module';
+import organisationsPackage from '@scorpion/registry-organisations/package.json' with { type: 'json' };
+import type { OrganisationsPublic } from '@scorpion/registry-organisations/public';
+import {
+  createServicesModule,
+  type RegistryServicesService,
+} from '@scorpion/registry-services/module';
+import servicesPackage from '@scorpion/registry-services/package.json' with { type: 'json' };
+import { makeRoleAssignment, makeSecretsKey, makeUser, startPostgres } from '@scorpion/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import themes from './module.ts';
+import themesPackage from './package.json' with { type: 'json' };
+
+const database = await startPostgres();
+const page = { page: 0, pageSize: 20 };
+let kernel: Kernel;
+let services: RegistryServicesService;
+let admin: UserActor;
+
+beforeAll(async () => {
+  kernel = createKernel({
+    profile: {
+      name: 'howto',
+      modules: [
+        'core.authz',
+        'core.settings',
+        'core.blob',
+        'core.notifications',
+        'core.identity',
+        'registry.organisations',
+        'registry.services',
+        'howto.themes',
+      ],
+    },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: makeSecretsKey() } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: blob, packageJson: blobPackage },
+      { manifest: createNotificationsModule({ listen: false }), packageJson: notificationsPackage },
+      { manifest: createIdentityModule(), packageJson: identityPackage },
+      { manifest: createOrganisationsModule(), packageJson: organisationsPackage },
+      { manifest: createServicesModule(), packageJson: servicesPackage },
+      { manifest: themes, packageJson: themesPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  services = kernel.services.get('registry.services') as RegistryServicesService;
+
+  const user = await makeUser(kernel.pool);
+  await makeRoleAssignment(kernel.pool, user, 'admin');
+  admin = { kind: 'user', userId: user.id, username: user.username, roles: [], via: 'session' };
+  const organisations = kernel.services.get('registry.organisations') as OrganisationsPublic;
+  const provider = (
+    await organisations.create(admin, { type: 'provider', abbreviation: 'EBC', name: 'Example Bio Centre' })
+  ).id;
+  for (const [slug, theme] of [
+    ['seqflow', 'genomics'],
+    ['datavault', 'genomics'],
+    ['cloudlab', 'imaging'],
+    ['metacat', undefined],
+  ] as const) {
+    await services.create(admin, { slug, name: slug, provider, ...(theme && { theme }) });
+  }
+});
+afterAll(async () => {
+  await kernel?.stop();
+  await database.stop();
+});
+
+describe('howto.themes', () => {
+  it('counts the services by theme, with the services that have none', async () => {
+    const facets = await services.facets(admin, {});
+    const theme = facets.find((facet) => facet.id === 'theme')!;
+    expect(theme.values.map((value) => [value.key, value.label, value.count])).toEqual([
+      ['genomics', 'Genomics', 2],
+      ['imaging', 'Imaging', 1],
+      [':none', 'No theme', 1],
+    ]);
+  });
+
+  it('filters the catalogue, and refuses a theme that names nothing', async () => {
+    const { services: rows } = await services.list(admin, { filters: { theme: ['genomics'] } }, page);
+    expect(rows.map((row) => row.slug).sort()).toEqual(['datavault', 'seqflow']);
+    await expect(
+      services.list(admin, { filters: { theme: ['astronomy'] } }, page),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('adds the theme to the public API rows as category, with a filter by name', async () => {
+    const all = await services.listV1(admin, {}, page);
+    expect(Object.fromEntries(all.services.map((row) => [row.abbreviation, row.category]))).toEqual({
+      cloudlab: 'Imaging',
+      datavault: 'Genomics',
+      metacat: null,
+      seqflow: 'Genomics',
+    });
+    const imaging = await services.listV1(admin, { category: ['imaging'] }, page);
+    expect(imaging.services.map((row) => row.abbreviation)).toEqual(['cloudlab']);
+    await expect(services.listV1(admin, { category: ['Astronomy'] }, page)).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+});
+```
+
+```sh sample="howto-facet" wrap
+pnpm install
+pnpm test --filter @scorpion/howto-themes
+```
+
+```text wrap
+ ✓ |@scorpion/howto-themes| module.test.ts (3 tests)
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+```
+
+## Rules and pitfalls
+
+- **Never name a table of `registry.services`.** `where` and `values` get the column and the set they need. For field values use `fieldValueFacet`; for data in your own tables, correlate your table with the `serviceId` you are given.
+- **Give `unknownOf`** so a filter value that names nothing is a 422 instead of an empty list that hides a typo. `fieldValueFacet` accepts any key without it.
+- **Only one facet per profile can carry `v1.field: 'category'`.** `kpi.framework` contributes one, the KPI set of a service, in every profile that has it. The public API takes the first such facet it finds, and nothing refuses a second, so do not add the hook in a profile with `kpi.framework`. A name that `keysOf` does not know is answered with a 422 whose message speaks of a KPI set, whichever facet supplies the category.
+- **A facet with `public: true`** is also offered by the public list `GET /catalog/services` and counts over the published services only. Mark it public only if its values may be seen without signing in.
+- **Values come from the wizard or your module.** A facet counts what is stored; a field of a contributed step fills it on create, and a person with <Permission id="registry.services.service.edit" /> on the service changes it later.
+- **Tests that import another module's manifest**, as this one does, need an entry in `manifestImporters` to pass Scorpion's linter ([Build your first module](/developer/module-authoring/build-a-module/#next-steps)).
+
+## Reference links
+
+- `registry.services` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-services/README.md#the-catalogue-sprint-4): "The catalogue (sprint 4)", "How to add a field type, a wizard step, an organisation role, a facet and a profile property", "The v1 routes for services (M8 sprint 2, ADR-0037)".
+- [ADR-0035](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0035-service-model.md): the service model and its addendum on the catalogue.
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("Registries": service.facet; "How to add a field type, a wizard step, an organisation role, a facet and a profile property": a facet, fieldValueFacet, v1 field category; "The catalogue (sprint 4)"; "The v1 routes for services (M8 sprint 2, ADR-0037)": category) and service/registries.ts (facetEntrySchema, FACET_EMPTY)*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/service/services.ts (listV1: the first facet with v1.field category; keysOf; the 422 message "is not the name of a KPI set"), service/facets.ts (fieldValueFacet) and module.ts (no check for a second category facet); the docs export (registries.json: kpi.framework contributes one service.facet)*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.9.0 (f9d1608: the catalogue, service.facet and fieldValueFacet) and 0.11.0 (88292e0: category in the v1 service rows)*/}
+
+{/*source: ran in a fresh v0.20.0 clone on 2026-12-04 with COMPOSE_PROJECT_NAME=kb-k4-dev: the howto-facet group, 3 tests passed (15 s)*/}
