@@ -11,7 +11,7 @@ describe('Permission', () => {
     expect(html).toContain('kb-permission');
   });
   it('renders an optional module permission without a link while its reference page is missing', async () => {
-    const html = await render(Permission, { props: { id: 'kpi.ingestion.measurement.submit' } });
+    const html = await render(Permission, { props: { id: 'kpi.impact.read' } });
     expect(html).not.toContain('<a');
     expect(html).toContain('<code class="kb-ref kb-permission"');
   });
@@ -20,6 +20,16 @@ describe('Permission', () => {
     expect(html).toContain(
       'href="/modules/registry-services/reference/#registry.services.service.publish"',
     );
+  });
+  it('links the permissions of the three KPI modules to their reference pages (K5a S1)', async () => {
+    for (const [id, dir] of [
+      ['kpi.framework.v1.read', 'kpi-framework'],
+      ['kpi.ingestion.measurement.submit', 'kpi-ingestion'],
+      ['kpi.analytics.export', 'kpi-analytics'],
+    ]) {
+      const html = await render(Permission, { props: { id } });
+      expect(html).toContain(`href="/modules/${dir}/reference/#${id}"`);
+    }
   });
   it('fails on something that is not a permission id', async () => {
     await expect(render(Permission, { props: { id: 'not an id' } })).rejects.toThrow(
