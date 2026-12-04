@@ -1,0 +1,40 @@
+---
+title: What the service form asks
+description: The steps and fields of the form that creates a service in the published images, and why changing them needs a custom image rather than a setting.
+pageType: explanation
+audience: admin
+modules: [registry.services]
+roles: []
+since: v0.9.0
+verifiedAgainst: v0.19.0
+---
+
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+A person who creates a service fills in a form of several steps under **Services** → **New service**. The form checks each step before it moves on and saves nothing until **Create service**. This page describes what the form asks in the published images, and why an administrator cannot change it.
+
+## The steps in the published images
+
+The Services module brings three steps. In the images `full`, `denbi` and `nfdi`, the KPI modules add a fourth.
+
+1. **Basics**: **Short name (used in the address)**, **Name**, **Licence** (searched in the SPDX list; see [Where the licence list comes from](/modules/registry-services/admin/licence-data/)), **Stage**, **Icon**, **Description**, **Web address of the service** and **Further links**. The short name, the name and the stage are required. The icon is uploaded on the screen after the service is created, because the file belongs to the service.
+2. **Who runs it**: **Operated by**, the organisation that runs the service, and **Part of**, the consortia it belongs to. The first is required. A person can only choose an organisation they are an approved member of; an administrator can choose any.
+3. **Contact**: **Contact address** and **Kind of contact**, both or neither. The address is a shared role address such as a helpdesk, not a person's.
+4. **KPIs** <Since version="v0.11.0" />: the <Term id="indicator-framework" /> of the service. This step comes from the KPI modules; its fields are documented with them.
+
+The **Stage** list shows the terms of the `stage` vocabulary, which you can edit as described in [Vocabularies](/admin/administer/vocabularies/). The steps themselves, their order and their fields cannot be changed that way.
+
+## The form is code, not configuration
+
+The fields and steps are defined in the code of the Services module, in two typed files that replace the `service_schema.json` and `steps.json` of the previous application. The instance validates them when it starts and refuses to start if one is wrong, naming the file and the field. Another module can add a step or a field type, as the KPI modules add the **KPIs** step.
+
+So there is no screen, setting or file in a published image that changes the form. To add, remove or reorder fields or steps, a developer changes those files or adds a module, and the instance runs an image built from that code. The developer how-to for changing the shipped fields and steps, in this module's developer pages, describes it.
+
+When you run a published image, plan for the form as it is. Fields that your community needs and the form lacks are a request for a custom image or for Scorpion.
+
+{/*source: scorpion@v0.19.0 modules/registry-services/README.md ("Configuration": config/fields.ts and config/steps.ts, the successors of service_schema.json and steps.json, the validator refuses to start the server, "A change to these files means a rebuild"; the shipped steps basics, provision and contact; "The create wizard": checked per step, POST once, the icon after the creation, organisations of the caller's approved memberships, an administrator all; "Registries": service.wizardStep is contributed to by other modules) and the docs export (registries.json: kpi.framework contributes the step kpi-set)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-services/ui/messages.ts (services.step.*, services.field.*, services.new.intro, services.wizard.create), modules/kpi-framework/ui/messages.ts (kpi.wizard.step.title "KPIs") and CHANGELOG.md 0.9.0 (4292608: the create wizard with basics, provision and contact) and 0.11.0 (88292e0: services have a KPI set)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: Services → New service as demo-user showed the steps Basics, Who runs it, Contact and KPIs, "Step 1 of 4: Basics" with the fields above and the Stage options Development, Demonstrator, Production and Terminated; GET /api/internal/services/schema listed basics (10), provision (20), contact (30) and kpi-set (40), and devConsole false*/}

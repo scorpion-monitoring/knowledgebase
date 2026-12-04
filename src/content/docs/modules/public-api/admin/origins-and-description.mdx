@@ -1,0 +1,74 @@
+---
+title: Allow browser origins and describe the API
+description: Let web pages on other sites call the public API from a browser, and set the title, description and contact that the API's description shows.
+pageType: how-to
+audience: admin
+modules: [public-api]
+roles: [Admin]
+since: v0.10.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Configure the two things an administrator controls about the public API under `/api/v1`:
+
+- **Which web pages may call it from a browser.** A script that runs on a server, or a program on a laptop, can call the API with a token from anywhere. A script inside a web page on another site can only do so if the browser allows it, and the browser asks the instance first. By default the instance allows no other site: only pages of the instance itself.
+- **How the API describes itself.** The instance publishes a description of its API at `/api/v1/openapi.json`, which the **API documentation** pages and tools that generate clients read. You set its title, its description and who to contact.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />.
+- Know the origin of each web page that should call the API: the scheme, the host and, if it is not the default, the port, as the browser shows it, for example `https://dashboard.example.org`. Nothing else: no path, no `*`, no slash at the end, lower case.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings**. Under **Settings of the modules**, choose **Public API**.
+
+2. Under **Allowed origins for browsers** (<Setting module="public-api" key="corsOrigins" />), choose **Add** for each origin and type it. At most 50 origins are allowed. To remove one, choose **Remove** next to it.
+
+3. Fill in what the description of the API shows. Every field is optional:
+   - **Title of the API description** (<Setting module="public-api" key="specTitle" />): "Public API" when empty.
+   - **Description of the API** (<Setting module="public-api" key="specDescription" />): "The public API, version 1." when empty.
+   - **Contact name** (<Setting module="public-api" key="contactName" />), **Contact email** (<Setting module="public-api" key="contactEmail" />) and **Contact URL** (<Setting module="public-api" key="contactUrl" />): who to ask about the API. An empty field is left out.
+
+4. Choose **Save**. A change applies at once, without a restart.
+
+</Steps>
+
+An origin with a path, a wildcard or a slash at the end is refused when you save, with "Use an origin such as `https://app.example.org`: scheme, host and port, no path, no wildcard." Nothing is saved until every entry is right.
+
+### What an allowed origin gets
+
+- A browser on an allowed origin may call the routes under `/api/v1` and send the headers a token needs. The answer names that one origin, never "any origin".
+- The answer lets the page's script read two headers: `Retry-After`, which says how many seconds to wait after a refusal for too many requests, and `X-Request-Id`, which identifies the call in the instance's logs.
+- Cookies and other credentials are never allowed. A call from a browser authenticates with a personal access token, as any other call does, so allowing an origin gives its pages no access of their own.
+- A page on any other origin gets no permission from the browser. The instance does not tell it why.
+- Only `/api/v1` is opened. The internal API that the instance's own pages use never answers a page on another site.
+
+## Check that it worked
+
+- Open `/api/v1/openapi.json` on the instance. Under `info` it shows your title, description and contact.
+- From a page on an allowed origin, a call to `/api/v1/services` with a token succeeds. In the browser's developer tools the answer has the header `Access-Control-Allow-Origin` with that origin.
+- From any other origin, the browser blocks the call and reports a CORS error in its console.
+
+## Undo or roll back
+
+Remove the origins, or empty the description fields, and save. An empty list allows only the instance's own pages again.
+
+## Related settings
+
+- The six settings of this module, with their limits, are on the [reference](/modules/public-api/reference/) page.
+- How many calls a token may make: [Rate limits](/admin/administer/rate-limits/#whose-bucket-a-request-uses). The public API has no rate-limit setting of its own.
+
+{/*source: scorpion@v0.19.0 modules/public-api/README.md ("Settings": edited under the settings of public-api, read at once; "The document": info from the settings, servers from the request; "CORS": the origin echoed, never *, Vary Origin, Access-Control-Expose-Headers Retry-After and X-Request-Id, never Access-Control-Allow-Credentials, any other origin gets no CORS header, /api/internal never), settings-schema.ts (MAX_CORS_ORIGINS 50, isOrigin, the message, the titles and defaults of the five description settings) and apps/server/src/pipeline/cors.ts (only /api/v1 answers a preflight; 204 for an allowed origin, 403 without CORS headers for any other; the allowed headers Authorization, X-API-Key, Content-Type and X-Request-Id)*/}
+
+{/*source: scorpion@v0.19.0 docs/adr/0037-public-api.md decision 4 (CORS for browsers, no credentials, the exposed headers) and CHANGELOG.md 0.10.0 (the setting corsOrigins, empty by default: same origin only)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: the form Public API (Allowed origins for browsers with Add and Remove, Title of the API description, Description of the API, Contact name, Contact email, Contact URL, Save); the origin app.example.org with https and a trailing slash refused with "Allowed origins for browsers › Item 1: Use an origin such as …"; the same origin without the slash and Contact name "KB test desk" saved, after which /api/v1/openapi.json had info.contact.name "KB test desk" and the default title and description; a preflight from that origin to /api/v1/services answered 204 with Access-Control-Allow-Origin naming that origin, Allow-Headers Authorization, X-API-Key, Content-Type, X-Request-Id and Max-Age 600, one from the origin evil.example.net 403 without CORS headers, one to /api/internal/branding 404 without CORS headers; a GET with a token from the allowed origin 200 with Access-Control-Allow-Origin and Access-Control-Expose-Headers Retry-After, X-Request-Id, and no Access-Control-Allow-Credentials*/}

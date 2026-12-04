@@ -1,0 +1,89 @@
+---
+title: Publish services and run the public catalogue
+description: Decide whether the instance shows services to visitors who are not signed in, who may make a service public, and what the public addresses show.
+pageType: how-to
+audience: admin
+modules: [registry.services]
+roles: [Admin]
+since: v0.9.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal
+
+Run the public side of the <Term id="service-catalogue" />. Every service is private when it is created: only signed-in people can read it. A Reviewer or an administrator can make it public, and then anybody, signed in or not, can read its name, description, links, licence and stage, the organisation that operates it, and the consortia it is part of. The contact point is never public.
+
+As an administrator you decide two things: whether the instance serves public services at all, and who may make a service public.
+
+## Before you start
+
+- You need the role Admin. Changing the setting needs <Permission id="core.settings.write" />, and making a service public needs <Permission id="registry.services.service.publish" />.
+- Publishing is done by the roles Reviewer and Admin, which hold <Permission id="registry.services.service.publish" />. The members and managers of a service's provider cannot make it public. To let someone publish, give them Reviewer next to User, as [Give roles and change their permissions](/admin/administer/manage-roles/) describes.
+
+## Steps
+
+<Steps>
+
+1. Allow public services. Go to **Administration** → **Settings** and choose **registry.services**. **Allow public services** (<Setting module="registry.services" key="allowPublic" />) is on by default. Leave it on, or switch it on and choose **Save**.
+
+2. Make a service public. Open the service under **Services** and choose **Make public**. A dialog asks, for example, "Make MetaCat public?" and says what anyone can then read. Choose **Make public** to confirm. The page says that the service is now public, its badge changes from **Private** to **Public**, and **Open the public page** appears.
+
+3. To take a service back, choose **Make private** on its page and confirm. Within a minute its public address answers as if the service did not exist.
+
+</Steps>
+
+Each change sends a notice to the approved managers of the service's provider and to the person who created the service, as an inbox item and, unless they switched the category off, a mail: "Your service" followed by the name and "is now public" or "is no longer public". The person who made the change gets nothing.
+
+### The public addresses
+
+While a service is public, these pages answer without a sign-in:
+
+- `/catalog/services` <Since version="v0.15.0" />: the **Service catalogue**, a list of the public services with a search by name and filters by consortium and stage.
+- `/catalog/services/` followed by the service's short name: the public page of one service.
+- `/catalog/organisations/` followed by the organisation's id: the public page of an organisation, with its public services. An organisation has one exactly while a public service names it as its provider or as a consortium.
+
+Each page also carries the record's Schema.org profile for search engines, without the contact point. Before `v0.15.0` these pages were under `/public/`; the old addresses were not redirected.
+
+Any other address, a private service, an unknown id and an organisation no public service names all answer the same "not found". A visitor cannot tell a private service from one that does not exist. Shared caches may keep a public answer for up to a minute.
+
+### Switching public services off
+
+Switch **Allow public services** off and save, and the instance stops serving public services at once:
+
+- Every public address answers "not found", for services already marked public too. The **Service catalogue** shows the page that does not exist.
+- Nobody can make a service public. The service pages do not offer **Make public**, and a request through the API gets `409`, "Public services are switched off on this instance."
+- **Make private** still works.
+- Services keep their mark. When you switch the setting on again, the services marked public are served again, with no further step.
+
+While the setting is off, a service marked public still shows the badge **Public**, the line "Anyone, signed in or not, can read this service." and **Open the public page** on its page, and that link answers "not found". Go by the setting, not by the badge.
+
+## Check that it worked
+
+- Open `/catalog/services` in a private browser window, where you are not signed in. It lists the public services, and the public page of a service opens from it.
+- With **Allow public services** off, the same address shows "This page does not exist."
+- The audit trail has an entry for each publication and each change of the setting.
+
+## Undo or roll back
+
+- **Make private** undoes a publication; **Make public** undoes that.
+- Switching **Allow public services** back on restores every service that is still marked public.
+
+## Related settings
+
+- <Setting module="registry.services" key="allowPublic" />: whether the instance serves public services.
+- <Setting module="registry.services" key="catalogueFilters" /> and <Setting module="registry.services" key="exposeContactPoint" />: [Choose the catalogue look and who sees contact points](/modules/registry-services/admin/catalogue-and-contact/).
+- <Permission id="registry.services.service.publish" />, on the [reference](/modules/registry-services/reference/) page.
+
+{/*Decided 2026-12-04 (K4 S2): the page says that a service marked public keeps its Public badge, the line "Anyone, signed in or not, can read this service." and Open the public page while allowPublic is off. In v0.19.0 ui/Service.svelte draws the badge and the link from service.public only (docs/backlog.md, "Found in K4"). Rewrite the paragraph when Scorpion fixes this.*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-services/README.md ("Publication": publish needs …service.publish, Reviewers and Admin, a member or manager gets 403, 409 while allowPublic is off, an unpublication is always allowed; "Public reads": public only while the flag is set and allowPublic is on, the same 404 as an unknown id, the pinned public record, Cache-Control public max-age=60; "The publication notice": managers of the provider and the creator, never the decider, category registry-service; "Settings": allowPublic; "The service page, publication and the public pages"), modules/registry-organisations/README.md ("The public profile": exactly while a public service names it) and settings-schema.ts (allowPublic, title "Allow public services")*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-services/ui/messages.ts (services.publish.*, services.unpublish.*, services.detail.*, catalog.title) and templates/registry.ts (registry.service-publication); CHANGELOG.md 0.9.0 (fea880e: publication and the public pages; f80429d: the anonymous routes and the notice) and 0.15.0 (e87f4f9: /public/… moved to /catalog/…, no redirect; /catalog/services is new)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin, Mailpit) on 2026-12-04: kb-reviewer (roles User and Reviewer) made MetaCat public through the dialog "Make MetaCat public?" ("MetaCat is now public.", badge Public, Make private, Open the public page), and its creator demo-admin got the mail "Your service MetaCat is now public"; demo-admin made SeqFlow private and only demo-user, a manager of its provider, got "Your service SeqFlow is no longer public"; signed out, /catalog/services listed the three public services, the public page of MetaCat and /api/internal/catalog/organisations/<SDI> answered 200 with Cache-Control public, max-age=60, a private and an unknown service 404; with Allow public services off every public route answered 404 ("There is no such service.", "There is no such organisation."), /catalog/services showed "This page does not exist.", PUT …/publication was 409 "Public services are switched off on this instance.", CloudLab's page offered no Make public, and MetaCat's page still showed Public, its help line and Open the public page; switched on again, MetaCat answered 200; GET /api/internal/audit listed registry.service.published@1, registry.service.unpublished@1 and settings.changed@1*/}

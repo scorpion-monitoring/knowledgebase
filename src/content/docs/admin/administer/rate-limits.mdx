@@ -31,12 +31,20 @@ Each route of the API belongs to one of two groups, and each group has its own b
 ## Whose bucket a request uses
 
 - **A signed-in person** <Since version="v0.15.0" />: the ordinary requests of a browser session count against a bucket of that session. People who work at the same time do not share a budget, and one person clicking through pages does not slow down another.
-- **A program with an access token or API key**: its requests count against a bucket of that token.
+- **A program with an access token or API key** <Since version="v0.10.0" />: its requests count against a bucket of that token, with the size of the default group. Every token has its own bucket, also when one person has several. This is the limit of the public API under `/api/v1`, which has no rate-limit setting of its own. [Tokens and the public API](#tokens-and-the-public-api) has the details.
 - **Everybody else**, and every request to a strict route, counts against the bucket of the group.
 
 {/*Left out on purpose (decided 2026-12-03, K3 S3): the buckets per client address (ip:default, ip:strict, and the larger address buckets of sessions and tokens, SESSION_ADDRESS_FACTOR and TOKEN_ADDRESS_FACTOR). In v0.19.0 the server never knows the client address (docs/backlog.md, "Found in K3"), so every address bucket is keyed "unknown" and is one bucket for the whole instance. Add the per-address behaviour when Scorpion fixes the defect.*/}
 
+{/*Left out on purpose (decided 2026-12-03, K4 plan Q9; K4 S2): the address bucket of token calls (ip-token:, ten times the default size, TOKEN_ADDRESS_FACTOR, ADR-0037 decision 1) and the strict per-address bucket that charges a wrong token (10 attempts, 10 a minute, FAILED_CREDENTIAL_LIMIT in apps/server/src/pipeline/authenticate.ts). In v0.19.0 the server never knows the client address (docs/backlog.md, "Found in K3"), so both are one bucket for the whole instance. Add them when Scorpion fixes the defect.*/}
+
 The strict group is not split by session or token. The strict numbers are what anybody can try at once on those routes, so keep them small.
+
+## Tokens and the public API
+
+A call with a personal access token, in the `Authorization: Bearer` header or in `X-API-Key`, is counted against the bucket of that token. The bucket is keyed by the token itself, not by its owner or the program, and it has the numbers of <Setting module="core.settings" key="rateLimits.default" />: with the defaults, a burst of 120 calls, then 120 a minute.
+
+When the bucket is empty, the call gets the status 429 with `Retry-After`, as above, and the program should wait that many seconds. The other tokens, and the browser sessions of the same person, keep their own buckets. Raising <Setting module="core.settings" key="rateLimits.default" /> raises the budget of every token and every session at once; there is no separate setting for the public API.
 
 ## Choosing the numbers
 
@@ -51,3 +59,7 @@ Changing the numbers needs <Permission id="core.settings.write" />.
 {/*source: scorpion@v0.19.0 routes with rateLimit 'strict' (grep in modules/*: auth/login, auth/register, auth/password-reset and confirm, auth/verify-email, auth/oidc start, link and callback, account/password, account/reauthenticate and oidc, account/email/verification, account/oidc-link/confirm, account/avatar, bootstrap/first-admin, tokens and tokens/rotate, files, organisation logo, service icon, secrets, bibliometrics citations refresh); CHANGELOG.md 0.4.0 (rateLimits setting), 0.10.0 (token buckets), 0.13.0 (about 11 requests for the start page), 0.15.0 0cf1f87 (session bucket)*/}
 
 {/*source: checked on a 0.19.0-full instance on 2026-12-03: the group Rate limits of Instance settings (Default and Strict, Burst and Per minute); with default 5 and 5, the sixth anonymous GET /api/internal/branding answered 429 "Too many requests. Try again in 12 seconds." with Retry-After 12, while a signed-in session kept getting 200; a sign-in alone then used up the session's budget of 5*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04 with the default rateLimits: 130 parallel GET /api/v1/services with one token gave 121 answers 200 and 9 answers 429; the next call with that token was 429 "Too many requests. Try again in 1 seconds." with Retry-After 1, while a second token of the same owner got 200 at once*/}
+
+{/*source: scorpion@v0.19.0 modules/public-api/README.md ("Tokens, limits and the audit trail": a token has its own bucket, the default group of core.settings; no setting of its own) and apps/server/src/pipeline/rate-limit.ts (bucketKeys: the token bucket keyed by the hash of the token)*/}
