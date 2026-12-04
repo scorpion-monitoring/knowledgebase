@@ -189,7 +189,7 @@ pnpm test --filter @scorpion/howto-more-shapes
 - **An optional dependency that is not in the profile**: contributions to its registries are skipped, not errors.
 - **Make the schema strict** (`z.strictObject`), so a typo in a contribution fails at start-up instead of being ignored.
 - **Registries of the kernel** (`kernel.authenticator`, `kernel.authorizer`, `kernel.settingsStore`, `kernel.auditSink`) take at most one entry each. Contributing to them is a decision about the whole instance.
-- Each module documents the registries it declares in its `README.md`; the generated reference of this knowledge base lists them from the docs export.
+- Each module documents the registries it declares in its `README.md`; the generated reference of this knowledge base lists them from the docs export. The registries of the organisation and service modules have developer pages of their own, starting with [Add a step to the service wizard](/modules/registry-services/developer/add-a-wizard-step/).
 
 ## Reference links
 

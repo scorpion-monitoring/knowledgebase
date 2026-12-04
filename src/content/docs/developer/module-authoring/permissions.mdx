@@ -368,7 +368,7 @@ pnpm test --filter @scorpion/howto-boards
 
 A token passes only for what its scopes name **and** its owner holds. A token form offers the permissions its owner holds through roles, so it never offers a scoped permission such as `howto.boards.board.edit`, which the owner holds only through the policy. `impliedBy: [WRITE]` closes that gap: a token whose scopes name `howto.boards.board.write` passes the scope check of `howto.boards.board.edit` too. Nothing else changes. The owner must still hold `edit` on that board, through a role or the policy, so a token never does more than its owner. The last test shows both cases.
 
-The kernel refuses an `impliedBy` that names a permission of another module, the permission itself, or a permission that is implied in turn. `registry.services` uses the same pattern for the changes of a service.
+The kernel refuses an `impliedBy` that names a permission of another module, the permission itself, or a permission that is implied in turn. `registry.services` uses the same pattern for the changes of a service, as [its policy page](/modules/registry-services/developer/member-policy/) describes.
 
 ## Rules and pitfalls
 
