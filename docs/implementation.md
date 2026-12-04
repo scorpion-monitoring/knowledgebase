@@ -189,6 +189,8 @@ Sprint plan: [K4 sprint plan](k4-sprint-plan.md) (draft, 2026-12-03), written ag
 
 Starts after K4. Scorpion released these modules in `0.11.0` (`kpi.framework`), `0.12.0` (`kpi.ingestion`) and `0.13.0` (`kpi.analytics`); none needs Gate 3.
 
+Sprint plan: [K5a sprint plan](k5a-sprint-plan.md) (draft, 2026-12-04), written against `v0.19.0` (`v0.20.0` changes nothing in the KPI modules). Its §0 lists where the release differs from the text below.
+
 - Module sections for `kpi.framework`, `kpi.ingestion`, `kpi.analytics`.
 - Journeys J09, J10, J11 and J12 (J12 uses the core dashboard and the `kpi.analytics` widgets).
 - Administrator: indicators (name, description, example, value type, unit, bounds, thematic category, `qualitative`, means of measurement, automation tools) and the vocabularies `kpi.unit`, `kpi.measured-by`, `kpi.automation-tool` and `kpi.service-category` (the last two start empty, ADR-0040); KPI sets, necessity and the optional RIMO service-category mapping; the evaluation (headline indicator and aggregate); the `iriBase` setting, which must be set before any identifier is shared; the RDF reads (Turtle and JSON-LD, token and public); reporting reminder (`reminders.enabled`, `reminders.dayOfMonth`, default the 6th, UTC; job `kpi.ingestion.reporting-reminder`); import templates; the volatility thresholds (`volatility.thresholds.low` 0.4 and `.high` 0.8); exporters.
