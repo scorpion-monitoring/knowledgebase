@@ -38,7 +38,7 @@ Never weaken, skip or disable a check to make it pass. A Vale or markdownlint ex
 
 ## Code samples
 
-Every code sample in the developer guide, and every command and file on the install page of the administrator guide, runs in CI against the Scorpion release in `scorpion.json` ([ADR-0007](docs/adr/0007-tested-code-samples.md) and its amendment). The code block on the page is the sample:
+Every code sample in the developer guide and on the developer pages of the module sections (`modules/<m>/developer/`), and every command and file on the install page of the administrator guide, runs in CI against the Scorpion release in `scorpion.json` ([ADR-0007](docs/adr/0007-tested-code-samples.md) and its amendments). The code block on the page is the sample:
 
 ````md
 ```ts title="modules/kb-notes/module.ts" sample="notes"
@@ -51,10 +51,10 @@ pnpm test --filter @scorpion/kb-notes
 ````
 
 - `sample="<group>"` puts the block in a group. A group belongs to one page and runs its blocks in page order.
-- A group of a developer page runs in a checkout of the Scorpion release. A group of an administrator page runs in a new empty directory, as an operator who has no checkout would.
+- A group of a developer page, in the developer guide or in a module section, runs in a checkout of the Scorpion release. A group of an administrator page runs in a new empty directory, as an operator who has no checkout would.
 - A `ts`, `tsx`, `js`, `mjs`, `json`, `jsonc`, `svelte`, `yaml` or `yml` block needs `title="<path in the working directory>"` and holds the whole file. A later block with the same path replaces the file, so a tutorial can grow it step by step.
 - A `sh`, `bash` or `shell` block is run with `bash -euo pipefail` in the working directory. Add `background` for a command that keeps running (`pnpm dev`) and `waitFor="<url>"` to wait until it answers. Add `cleanup` for a command that must run when the group ends, also after a failure (`docker compose down --volumes`). Every group needs at least one command, other than a cleanup, that tests what it wrote.
-- Every block in those languages on a published developer page, and on `admin/operate/install`, must be a sample; `pnpm check` fails otherwise. Show output in a `text` block.
+- Every block in those languages on a published developer page (under `developer/` or `modules/<m>/developer/`), and on `admin/operate/install`, must be a sample; `pnpm check` fails otherwise. Show output in a `text` block.
 
 Run the samples locally against a checkout of the pinned release (the checkout is reset before and after each group):
 

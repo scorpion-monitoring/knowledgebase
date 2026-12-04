@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-content.ts"]],"expect":"fail","message":"modules/registry-services/developer/fixture-page.mdx:11: a `ts` code block on this page must be a tested sample"}

@@ -1,14 +1,14 @@
-// Tested code samples (ADR-0007 and its amendment). A fenced code block on a page under
-// `src/content/docs/developer/` or `src/content/docs/admin/` that carries `sample="<group>"` in its meta is
-// part of a sample group:
+// Tested code samples (ADR-0007 and its amendments). A fenced code block on a page under
+// `src/content/docs/developer/`, `src/content/docs/modules/<m>/developer/` or `src/content/docs/admin/` that
+// carries `sample="<group>"` in its meta is part of a sample group:
 //
 //   ```ts title="modules/kb-notes/module.ts" sample="notes"   → write this file (path in the working directory)
 //   ```sh sample="notes"                                       → run these commands (bash, in the working directory)
 //   ```sh sample="notes" background waitFor="http://…"         → start in the background, wait for the URL
 //   ```sh sample="notes" cleanup                               → run when the group ends, also after a failure
 //
-// The steps of a group run in page order. A developer group's working directory is a checkout of the Scorpion
-// release in scorpion.json; an administrator group's is a new empty directory, because an operator follows
+// The steps of a group run in page order. A developer group's working directory (the developer guide and the
+// module sections' developer pages) is a checkout of the Scorpion release in scorpion.json; an administrator group's is a new empty directory, because an operator follows
 // the page on a machine without a checkout. A later file step with the same path replaces the file, so a
 // tutorial can grow a file step by step. Every fence in a runnable language on a page that requires samples
 // (`requiresSamples`) must belong to a group.
@@ -51,14 +51,22 @@ const MUST_BE_SAMPLE = new Set([...RUNNABLE, ...SHELL]);
  */
 export const ADMIN_SAMPLE_PAGES = new Set(['admin/operate/install']);
 
+/**
+ * Whether the page with this slug is a developer page: in the developer guide, or in the developer folder of a
+ * module section (ADR-0007, amendment of 2026-12-04: `modules/<m>/developer/` is held to the same rule).
+ */
+export function isDeveloperPage(slug: string): boolean {
+  return slug.startsWith('developer/') || /^modules\/[^/]+\/developer\//.test(slug);
+}
+
 /** Whether every runnable block on the page with this slug must be a sample. */
 export function requiresSamples(slug: string): boolean {
-  return slug.startsWith('developer/') || ADMIN_SAMPLE_PAGES.has(slug);
+  return isDeveloperPage(slug) || ADMIN_SAMPLE_PAGES.has(slug);
 }
 
 /** Where a group of this page runs: in the Scorpion checkout, or in a new empty directory. */
-function workdirOf(slug: string): SampleGroup['workdir'] | undefined {
-  if (slug.startsWith('developer/')) return 'scorpion';
+export function workdirOf(slug: string): SampleGroup['workdir'] | undefined {
+  if (isDeveloperPage(slug)) return 'scorpion';
   if (slug.startsWith('admin/')) return 'empty';
   return undefined;
 }
@@ -87,7 +95,7 @@ export interface SampleGroup {
   name: string;
   /** Page file, relative to the KB root. */
   page: string;
-  /** `scorpion`: the Scorpion checkout (developer pages); `empty`: a new empty directory (administrator pages). */
+  /** `scorpion`: the Scorpion checkout (developer pages, also in module sections); `empty`: a new empty directory (administrator pages). */
   workdir: 'scorpion' | 'empty';
   steps: Step[];
 }
@@ -144,7 +152,7 @@ function safePath(path: string): boolean {
 }
 
 /**
- * Sample groups of the published developer and administrator pages, and every rule they break. Drafts
+ * Sample groups of the published developer (guide and module sections) and administrator pages, and every rule they break. Drafts
  * are skipped: they describe unreleased behaviour and cannot run against the pinned release.
  */
 export function collectSamples(root: string): { groups: SampleGroup[]; problems: SampleProblem[] } {

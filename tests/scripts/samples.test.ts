@@ -8,8 +8,10 @@ import {
   collectSamples,
   parseFences,
   parseMeta,
+  requiresSamples,
   runGroup,
   runSamples,
+  workdirOf,
 } from '../../scripts/lib/samples';
 
 const fm = (extra = '') =>
@@ -328,5 +330,34 @@ describe('runSamples', () => {
     await expect(runSamples([], { scorpion: dir, expectRef: 'v0.19.0' })).rejects.toThrow(
       /at v0.18.0, not v0.19.0/,
     );
+  });
+});
+
+describe('module developer samples (ADR-0007 amendment of 2026-12-04)', () => {
+  it('treats a page under modules/<m>/developer/ as a developer page', () => {
+    expect(requiresSamples('modules/registry-services/developer/contribute-a-facet')).toBe(true);
+    expect(workdirOf('modules/registry-services/developer/contribute-a-facet')).toBe('scorpion');
+    // The other folders of a module section are not developer pages.
+    expect(requiresSamples('modules/registry-services/admin/service-form')).toBe(false);
+    expect(workdirOf('modules/registry-services/user/publish-a-service')).toBeUndefined();
+    expect(requiresSamples('modules/registry-services/index')).toBe(false);
+    // A folder that only ends in "developer" is not one.
+    expect(requiresSamples('modules/x/not-developer/page')).toBe(false);
+  });
+  it('collects a group of a module developer page in the Scorpion checkout and requires every block', () => {
+    const root = site({
+      'modules/registry-services/developer/a.mdx':
+        fm() +
+        fence('ts', 'title="modules/howto-x/module.ts" sample="howto-x"', 'export {};') +
+        fence('sh', 'sample="howto-x"', 'pnpm test --filter @scorpion/howto-x') +
+        fence('json', '', '{}'),
+      'modules/registry-services/user/b.mdx': fm() + fence('sh', '', 'echo a user page'),
+    });
+    const { groups, problems } = collectSamples(root);
+    expect(groups.map((g) => [g.name, g.workdir])).toEqual([['howto-x', 'scorpion']]);
+    expect(problems.map((p) => p.file)).toEqual([
+      'src/content/docs/modules/registry-services/developer/a.mdx:13',
+    ]);
+    expect(problems[0]!.message).toMatch(/must be a tested sample/);
   });
 });
