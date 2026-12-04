@@ -9,7 +9,15 @@ import { docsRoot, listPages } from './pages';
 import { termGroups, terms } from './terms';
 
 export type NavEntry =
-  { slug: string; label?: string } | { label: string; items: NavEntry[]; collapsed?: boolean };
+  | { slug: string; label?: string }
+  | { label: string; items: NavEntry[]; collapsed?: boolean }
+  | { generated: GeneratedGroup };
+
+/**
+ * Sidebar groups whose pages a Starlight plugin generates outside the docs collection (ADR-0008). Their
+ * position is decided here; astro.config.mjs passes the plugin's placeholder group to `buildSidebar()`.
+ */
+export type GeneratedGroup = 'api-reference';
 
 /** User how-to pages for core features (`pnpm new` adds to these lists). */
 export const userHowTo: string[] = [
@@ -97,7 +105,7 @@ export const developerPages = {
     'developer/module-authoring/generate-a-profile',
     'developer/module-authoring/test-a-module',
   ] as string[],
-  api: [] as string[],
+  api: ['developer/api/reference'] as string[],
   reference: [
     'developer/reference/events',
     'developer/reference/jobs',
@@ -194,7 +202,7 @@ export function navigationTree(): NavEntry[] {
       group('Get started', pages(developerPages['get-started'])),
       group('Architecture', pages(developerPages.architecture)),
       group('Module authoring', pages(developerPages['module-authoring'])),
-      group('Public API', pages(developerPages.api)),
+      group('Public API', [...pages(developerPages.api), { generated: 'api-reference' }]),
       group('Reference', pages(developerPages.reference)),
     ]),
     group('Modules', [page('modules', 'Overview'), ...optionalModules.map(moduleGroup)]),
@@ -208,10 +216,14 @@ export interface StarlightSidebarItem {
   collapsed?: boolean;
 }
 
-/** Prunes missing pages, drafts (in production) and empty groups. */
+/**
+ * Prunes missing pages, drafts (in production) and empty groups. A generated group is kept as given in
+ * `generated` (the plugin fills it at build time) and left out when it is not given.
+ */
 export function buildSidebar(
   production: boolean,
   root: string = docsRoot(),
+  generated: Partial<Record<GeneratedGroup, StarlightSidebarItem>> = {},
 ): StarlightSidebarItem[] {
   const available = new Map(listPages(root).map((p) => [p.slug, p]));
   const keep = (slug: string) => {
@@ -221,7 +233,10 @@ export function buildSidebar(
   const walk = (entries: NavEntry[]): StarlightSidebarItem[] => {
     const out: StarlightSidebarItem[] = [];
     for (const e of entries) {
-      if ('slug' in e) {
+      if ('generated' in e) {
+        const g = generated[e.generated];
+        if (g) out.push(g);
+      } else if ('slug' in e) {
         if (keep(e.slug))
           out.push(
             e.label ? { label: e.label, slug: e.slug } : ({ slug: e.slug } as StarlightSidebarItem),

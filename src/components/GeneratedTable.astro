@@ -1,18 +1,24 @@
 ---
-import { readGenerated } from '../lib/generated';
+import { API_REFERENCE_BASE } from '../lib/openapi';
+import { isLinkable, pageUrl } from '../lib/pages';
 import {
   anchorOf,
   formatCell,
   kindOfFile,
   kinds,
+  lookup,
   moduleFilter,
+  readRows,
   resolveColumns,
   type FormatName,
   type Layout,
 } from '../lib/reference';
 
 interface Props {
-  /** File name inside src/data/generated/, a JSON array of objects. */
+  /**
+   * File name inside src/data/generated/, a JSON array of objects; or `openapi/<profile>.json`, whose
+   * operations become one row each (the routes of the public API).
+   */
   file: string;
   /**
    * Columns to show, in order. A key alone takes the label and format defined for that file in
@@ -29,10 +35,24 @@ interface Props {
 }
 const { file, columns, module, layout } = Astro.props;
 const where = `<GeneratedTable file="${file}">`;
-const all = readGenerated(file);
+const all = readRows(file);
 const kind = kindOfFile(file);
 const keep = moduleFilter(module, where);
-const rows = all?.filter(keep);
+// A route links to its generated page (ADR-0008) and to the row of its permission. An unknown
+// permission fails the build, as it does in <Permission>.
+const linkRoute = (r: Record<string, unknown>) => {
+  const permission =
+    typeof r.permission === 'string' ? lookup('permission', r.permission, where) : undefined;
+  return {
+    ...r,
+    operationHref: pageUrl(`${API_REFERENCE_BASE}/${String(r.slug)}`),
+    permissionHref:
+      permission?.page && isLinkable(permission.page)
+        ? `${pageUrl(permission.page)}#${permission.anchor}`
+        : undefined,
+  };
+};
+const rows = all?.filter(keep).map((r) => (kind === 'route' ? linkRoute(r) : r));
 const cols = resolveColumns(kind, rows ?? [], columns);
 const def = kind ? kinds[kind] : undefined;
 const cards = (layout ?? def?.layout ?? 'table') === 'cards';

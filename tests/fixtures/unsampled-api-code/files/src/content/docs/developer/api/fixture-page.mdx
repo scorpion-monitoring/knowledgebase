@@ -1,0 +1,14 @@
+---
+title: Fixture page
+description: A developer page with a Python example that is not a tested sample.
+pageType: how-to
+audience: developer
+modules: [public-api]
+---
+
+The example below must be an instance sample.
+
+```python title="services.py"
+import json, os, urllib.request
+print(json.load(urllib.request.urlopen(os.environ["SCORPION_URL"] + "/api/v1/openapi.json"))["info"])
+```

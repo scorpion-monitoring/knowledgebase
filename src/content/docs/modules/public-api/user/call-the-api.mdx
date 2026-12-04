@@ -36,11 +36,13 @@ Let a script or another program read data of the instance through the public API
 
 2. Create a token that holds the permissions of the routes you need, and nothing else. Give each program its own token, so that you can replace or revoke one without touching the others.
 
-3. Send the token with every request, in the header `Authorization: Bearer <token>`. A program that cannot set that header can send `X-API-Key: <token>` instead. With the token in the variable `TOKEN`, this lists the first two services:
+3. Send the token with every request, in the header `Authorization: Bearer <token>`. A program that cannot set that header can send `X-API-Key: <token>` instead. Put the address of the instance in the variable `SCORPION_URL` and the token in `TOKEN`, for example with `export SCORPION_URL=https://scorpion.example.org` and `export TOKEN=` followed by your token. This lists the first two services:
 
-   ```sh wrap
-   curl -H "Authorization: Bearer $TOKEN" "https://scorpion.example.org/api/v1/services?page=0&pageSize=2"
+   ```sh wrap sample="call-the-api" instance
+   curl --fail-with-body -H "Authorization: Bearer $TOKEN" "$SCORPION_URL/api/v1/services?page=0&pageSize=2"
    ```
+
+   With `--fail-with-body`, `curl` ends with an error when the instance refuses the call, and still shows the answer.
 
 4. Read the answer. A list comes as JSON with a `metadata` block and a `result` list. Pages are counted from 0, and `pageSize` is 1 to 100:
 

@@ -1,0 +1,36 @@
+diff --git a/routes/common.astro b/routes/common.astro
+index 85ab3cfc733b5f5b6976fad9acbd487e65ec12ac..715614e2b9e77423955f6f3ac5e48fefd6c378cb 100644
+--- a/routes/common.astro
++++ b/routes/common.astro
+@@ -18,16 +18,23 @@ const isSchemaOverview = type === 'schema-overview'
+ const isOperationTagOverview = type === 'operation-tag-overview'
+ 
+ const title = isSchemaOverview || isOperationTagOverview ? 'Overview' : Astro.props.operation.title
++
++// Scorpion KB patch (ADR-0008): the KB's docs schema requires description, pageType and audience on every
++// page, and <StarlightPage> validates its frontmatter against that schema.
++const pageProps = getPageProps(
++  title,
++  schema,
++  isSchemaOverview || isOperationTagOverview ? undefined : Astro.props.operation,
++  isOperationTagOverview ? Astro.props.tag : undefined,
++)
++const description =
++  isSchemaOverview || isOperationTagOverview
++    ? `${schema.document.info.title} ${schema.document.info.version}: every operation, generated from its OpenAPI description.`
++    : `${Astro.props.operation.method.toUpperCase()} ${Astro.props.operation.path}: ${Astro.props.operation.title}.`
++const frontmatter = { ...pageProps.frontmatter, description, pageType: 'reference', audience: 'developer' }
+ ---
+ 
+-<StarlightPage
+-  {...getPageProps(
+-    title,
+-    schema,
+-    isSchemaOverview || isOperationTagOverview ? undefined : Astro.props.operation,
+-    isOperationTagOverview ? Astro.props.tag : undefined,
+-  )}
+->
++<StarlightPage {...pageProps} frontmatter={frontmatter}>
+   {isSchemaOverview ? (
+     <OverviewSchema {schema} />
+   ) : isOperationTagOverview ? (
