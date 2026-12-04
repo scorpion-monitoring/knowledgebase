@@ -361,3 +361,132 @@ describe('module developer samples (ADR-0007 amendment of 2026-12-04)', () => {
     expect(problems[0]!.message).toMatch(/must be a tested sample/);
   });
 });
+
+describe('instance samples (ADR-0007 amendment of K4 S5)', () => {
+  it('collects instance groups on any page, with Python as a file language', () => {
+    const root = site({
+      'modules/public-api/user/call.mdx':
+        fm() + fence('sh', 'sample="call" instance', 'curl -f "$SCORPION_URL/api/v1/services"'),
+      'developer/api/a.mdx':
+        fm() +
+        fence('python', 'title="list.py" sample="api-list" instance', 'print(1)') +
+        fence('sh', 'sample="api-list" instance', 'python3 list.py'),
+    });
+    const { groups, problems } = collectSamples(root);
+    expect(problems).toEqual([]);
+    expect(groups.map((g) => [g.name, g.workdir, g.steps.map((s) => s.kind)])).toEqual([
+      ['api-list', 'instance', ['file', 'command']],
+      ['call', 'instance', ['command']],
+    ]);
+    expect(workdirOf('user/how-to/inbox', true)).toBe('instance');
+    expect(workdirOf('user/how-to/inbox')).toBeUndefined();
+  });
+  it('requires Python and shell blocks on a developer page to be samples', () => {
+    const root = site({
+      'developer/api/a.mdx':
+        fm() +
+        fence('python', '', 'print(1)') +
+        fence('py', '', 'print(2)') +
+        fence('sh', '', 'curl x'),
+    });
+    expect(collectSamples(root).problems.map((p) => p.message)).toEqual([
+      expect.stringMatching(/`python` code block on this page must be a tested sample/),
+      expect.stringMatching(/`py` code block on this page must be a tested sample/),
+      expect.stringMatching(/`sh` code block on this page must be a tested sample/),
+    ]);
+  });
+  it('refuses a sample that is not an instance group on a page outside developer and admin', () => {
+    const root = site({ 'user/a.mdx': fm() + fence('sh', 'sample="x"', 'true') });
+    expect(collectSamples(root).problems[0]!.message).toMatch(/must be an instance group/);
+  });
+  it('refuses a group that mixes blocks with and without instance', () => {
+    const root = site({
+      'developer/api/a.mdx':
+        fm() +
+        fence('sh', 'sample="api-x" instance', 'true') +
+        fence('sh', 'sample="api-x"', 'true'),
+    });
+    expect(collectSamples(root).problems[0]!.message).toMatch(
+      /mixes blocks with and without instance/,
+    );
+  });
+  it('runs an instance group in a new empty directory with SCORPION_URL and TOKEN', async () => {
+    const marker = join(mkdtempSync(join(tmpdir(), 'kb-instance-')), 'seen');
+    const result = await runGroup(
+      {
+        name: 'api',
+        page: 'src/content/docs/developer/api/a.mdx',
+        workdir: 'instance',
+        steps: [
+          { kind: 'file', path: 'show.py', content: 'print("py")\n', line: 1 },
+          {
+            kind: 'command',
+            script: `test "$(ls)" = show.py\necho "$SCORPION_URL $TOKEN $(pwd)" > ${JSON.stringify(marker)}`,
+            background: false,
+            line: 2,
+          },
+        ],
+      },
+      { scorpion: '/nonexistent', instance: { url: 'http://localhost:9', token: 'scp_x' } },
+    );
+    expect(result).toEqual({ group: 'api', ok: true });
+    const [url, token, dir] = readFileSync(marker, 'utf8').trim().split(' ');
+    expect([url, token]).toEqual(['http://localhost:9', 'scp_x']);
+    expect(existsSync(dir!)).toBe(false);
+  });
+  it('fails an instance group when no instance was started', async () => {
+    const result = await runGroup(
+      { name: 'api', page: 'p.mdx', workdir: 'instance', steps: [] },
+      { scorpion: '/nonexistent' },
+    );
+    expect(result.failure).toMatch(/no instance was started/);
+  });
+  it('starts one instance before the first instance group and stops it after the run', async () => {
+    const events: string[] = [];
+    const cmd = (script: string) => ({
+      kind: 'command' as const,
+      script,
+      background: false,
+      line: 1,
+    });
+    const groups: Parameters<typeof runSamples>[0] = [
+      { name: 'admin', page: 'a.mdx', workdir: 'empty', steps: [cmd('true')] },
+      { name: 'one', page: 'b.mdx', workdir: 'instance', steps: [cmd('test -n "$TOKEN"')] },
+      { name: 'two', page: 'c.mdx', workdir: 'instance', steps: [cmd('exit 3')] },
+    ];
+    const results = await runSamples(groups, {
+      scorpion: '/nonexistent',
+      log: (l) => l.startsWith('sample group') && events.push(l.split('"')[1]!),
+      startInstance: async () => {
+        events.push('start');
+        return {
+          url: 'http://localhost:9',
+          token: 'scp_x',
+          stop: async () => void events.push('stop'),
+        };
+      },
+    });
+    expect(results.map((r) => r.ok)).toEqual([true, true, false]);
+    expect(events).toEqual(['admin', 'one', 'start', 'two', 'stop']);
+  });
+  it('fails only the instance groups when the instance does not start', async () => {
+    const cmd = { kind: 'command' as const, script: 'true', background: false, line: 1 };
+    const results = await runSamples(
+      [
+        { name: 'one', page: 'b.mdx', workdir: 'instance', steps: [cmd] },
+        { name: 'admin', page: 'a.mdx', workdir: 'empty', steps: [cmd] },
+      ],
+      {
+        scorpion: '/nonexistent',
+        startInstance: async () => {
+          throw new Error('pull denied');
+        },
+      },
+    );
+    expect(results.map((r) => [r.group, r.ok])).toEqual([
+      ['one', false],
+      ['admin', true],
+    ]);
+    expect(results[0]!.failure).toMatch(/the instance did not start: pull denied/);
+  });
+});

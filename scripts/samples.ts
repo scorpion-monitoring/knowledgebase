@@ -1,9 +1,12 @@
 // pnpm samples --scorpion <dir> [--group <name>]... [--list] [--any-ref]
-// Runs the code samples of the developer guide against a Scorpion checkout (ADR-0007). The checkout must
-// be at the release in scorpion.json unless --any-ref is given. It is reset before and after each group.
+// Runs the code samples against a Scorpion checkout (ADR-0007). The checkout must be at the release in
+// scorpion.json unless --any-ref is given. It is reset before and after each group. Before the first
+// instance group, one instance of the released `full` image is started (Compose project kb-samples-api)
+// and it is removed when the run ends.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { startInstance } from './lib/instance';
 import { collectSamples, readDocumentedRef, runSamples } from './lib/samples';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -28,7 +31,11 @@ if (values.group && chosen.length !== values.group.length) {
 }
 
 if (values.list) {
-  for (const g of chosen) console.log(`${g.name}\t${g.page}\t${g.steps.length} steps`);
+  for (const g of chosen) {
+    console.log(
+      `${g.name}\t${g.page}\t${g.steps.length} steps${g.workdir === 'instance' ? '\tinstance' : ''}`,
+    );
+  }
   process.exit(0);
 }
 if (!values.scorpion) {
@@ -45,6 +52,7 @@ try {
     scorpion: resolve(values.scorpion),
     expectRef: values['any-ref'] ? undefined : readDocumentedRef(root),
     log: (line) => console.log(line),
+    startInstance: () => startInstance({ root, log: (line) => console.log(line) }),
   });
   const failed = results.filter((r) => !r.ok);
   for (const r of failed) console.error(`\nsample group "${r.group}" failed at ${r.failure}`);

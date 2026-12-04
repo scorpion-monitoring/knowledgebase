@@ -6,12 +6,16 @@
 //   ```sh sample="notes"                                       → run these commands (bash, in the working directory)
 //   ```sh sample="notes" background waitFor="http://…"         → start in the background, wait for the URL
 //   ```sh sample="notes" cleanup                               → run when the group ends, also after a failure
+//   ```sh sample="api-x" instance                              → an instance group, on any page (see below)
 //
 // The steps of a group run in page order. A developer group's working directory (the developer guide and the
-// module sections' developer pages) is a checkout of the Scorpion release in scorpion.json; an administrator group's is a new empty directory, because an operator follows
-// the page on a machine without a checkout. A later file step with the same path replaces the file, so a
-// tutorial can grow a file step by step. Every fence in a runnable language on a page that requires samples
-// (`requiresSamples`) must belong to a group.
+// module sections' developer pages) is a checkout of the Scorpion release in scorpion.json; an administrator
+// group's is a new empty directory, because an operator follows the page on a machine without a checkout. An
+// instance group (every block marked `instance`, amendment of K4 S5) runs in a new empty directory too, with
+// `SCORPION_URL` and `TOKEN` set to a shared instance of the pinned release that the runner starts
+// (scripts/lib/instance.ts). A later file step with the same path replaces the file, so a tutorial can grow a
+// file step by step. Every fence in a runnable language on a page that requires samples (`requiresSamples`)
+// must belong to a group.
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import {
@@ -28,6 +32,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frontmatterOf, listPages } from '../../src/data/pages';
+import type { Instance } from './instance';
 
 /** Languages whose fences are file samples, and must be samples on a page that requires them. */
 export const RUNNABLE = new Set([
@@ -40,6 +45,8 @@ export const RUNNABLE = new Set([
   'svelte',
   'yaml',
   'yml',
+  'python',
+  'py',
 ]);
 /** Languages that make a fence a command step. */
 export const SHELL = new Set(['sh', 'bash', 'shell']);
@@ -64,12 +71,20 @@ export function requiresSamples(slug: string): boolean {
   return isDeveloperPage(slug) || ADMIN_SAMPLE_PAGES.has(slug);
 }
 
-/** Where a group of this page runs: in the Scorpion checkout, or in a new empty directory. */
-export function workdirOf(slug: string): SampleGroup['workdir'] | undefined {
+/**
+ * Where a group of this page runs: in the Scorpion checkout, in a new empty directory, or (an instance
+ * group, which any page may have) in a new empty directory with a started instance. Undefined: the page
+ * may carry no other group.
+ */
+export function workdirOf(slug: string, instance = false): SampleGroup['workdir'] | undefined {
+  if (instance) return 'instance';
   if (isDeveloperPage(slug)) return 'scorpion';
   if (slug.startsWith('admin/')) return 'empty';
   return undefined;
 }
+
+/** The two variables an instance group's commands get, and the only inputs a reader sets. */
+export const INSTANCE_VARIABLES = ['SCORPION_URL', 'TOKEN'] as const;
 
 export interface Fence {
   lang: string;
@@ -95,8 +110,12 @@ export interface SampleGroup {
   name: string;
   /** Page file, relative to the KB root. */
   page: string;
-  /** `scorpion`: the Scorpion checkout (developer pages, also in module sections); `empty`: a new empty directory (administrator pages). */
-  workdir: 'scorpion' | 'empty';
+  /**
+   * `scorpion`: the Scorpion checkout (developer pages, also in module sections); `empty`: a new empty
+   * directory (administrator pages); `instance`: a new empty directory with `SCORPION_URL` and `TOKEN` of a
+   * started instance (instance groups, on any page).
+   */
+  workdir: 'scorpion' | 'empty' | 'instance';
   steps: Step[];
 }
 
@@ -152,16 +171,15 @@ function safePath(path: string): boolean {
 }
 
 /**
- * Sample groups of the published developer (guide and module sections) and administrator pages, and every rule they break. Drafts
- * are skipped: they describe unreleased behaviour and cannot run against the pinned release.
+ * Sample groups of the published pages (developer and administrator groups, and instance groups on any
+ * page), and every rule they break. Drafts are skipped: they describe unreleased behaviour and cannot run
+ * against the pinned release.
  */
 export function collectSamples(root: string): { groups: SampleGroup[]; problems: SampleProblem[] } {
   const docs = join(root, 'src/content/docs');
   const groups = new Map<string, SampleGroup>();
   const problems: SampleProblem[] = [];
   for (const p of listPages(docs)) {
-    const workdir = workdirOf(p.slug);
-    if (!workdir) continue;
     const source = readFileSync(p.file, 'utf8');
     const data = (parse(frontmatterOf(source)) ?? {}) as Record<string, unknown>;
     if (data.draft === true) continue;
@@ -185,12 +203,28 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
         });
         continue;
       }
+      const workdir = workdirOf(p.slug, f.meta.instance === true);
+      if (!workdir) {
+        problems.push({
+          file: at,
+          message:
+            'a sample on this page must be an instance group: add instance (only developer and administrator pages run other groups)',
+        });
+        continue;
+      }
       let group = groups.get(name);
       if (!group) groups.set(name, (group = { name, page: file, workdir, steps: [] }));
       if (group.page !== file) {
         problems.push({
           file: at,
           message: `sample group "${name}" is already used on ${group.page}`,
+        });
+        continue;
+      }
+      if (group.workdir !== workdir) {
+        problems.push({
+          file: at,
+          message: `sample group "${name}" mixes blocks with and without instance: mark every block of an instance group`,
         });
         continue;
       }
@@ -249,6 +283,13 @@ export interface RunOptions {
   timeoutMs?: number;
   /** For `waitFor`; default 5 minutes. */
   waitMs?: number;
+  /**
+   * Starts the shared instance of the instance groups (scripts/lib/instance.ts). Called once, before the
+   * first instance group; the instance is stopped when the run ends, also after a failure.
+   */
+  startInstance?: () => Promise<Instance>;
+  /** The started instance, for `runGroup` (set by `runSamples`). */
+  instance?: Pick<Instance, 'url' | 'token'>;
 }
 
 export interface GroupResult {
@@ -288,9 +329,19 @@ function firstMissing(dir: string, path: string): string | undefined {
   return undefined;
 }
 
-function runCommand(dir: string, script: string, timeoutMs: number, log: (l: string) => void) {
+function runCommand(
+  dir: string,
+  script: string,
+  timeoutMs: number,
+  log: (l: string) => void,
+  env?: NodeJS.ProcessEnv,
+) {
   return new Promise<{ code: number | null; output: string }>((resolveRun) => {
-    const child = spawn('bash', ['-euo', 'pipefail', '-c', script], { cwd: dir, detached: true });
+    const child = spawn('bash', ['-euo', 'pipefail', '-c', script], {
+      cwd: dir,
+      detached: true,
+      env,
+    });
     let output = '';
     const onData = (b: Buffer) => {
       const s = b.toString();
@@ -362,10 +413,18 @@ async function waitForUrl(url: string, ms: number, alive: () => boolean): Promis
 }
 
 export async function runGroup(group: SampleGroup, options: RunOptions): Promise<GroupResult> {
-  // An administrator group starts in a new empty directory, which is removed when the group ends.
-  const dir =
-    group.workdir === 'empty' ? mkdtempSync(join(tmpdir(), 'kb-admin-sample-')) : options.scorpion;
   const log = options.log ?? (() => {});
+  if (group.workdir === 'instance' && !options.instance) {
+    return { group: group.name, ok: false, failure: `${group.page}: no instance was started` };
+  }
+  // An administrator or instance group starts in a new empty directory, which is removed when the group ends.
+  const fresh = group.workdir !== 'scorpion';
+  const dir = fresh ? mkdtempSync(join(tmpdir(), `kb-${group.workdir}-sample-`)) : options.scorpion;
+  // An instance group's commands get the instance's address and a token, and nothing else from the runner.
+  const env =
+    group.workdir === 'instance'
+      ? { ...process.env, SCORPION_URL: options.instance!.url, TOKEN: options.instance!.token }
+      : undefined;
   const timeoutMs = options.timeoutMs ?? 1_200_000;
   const created = new Set<string>();
   const background: ChildProcess[] = [];
@@ -400,6 +459,7 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
           cwd: dir,
           detached: true,
           stdio: ['ignore', out, out],
+          env,
         });
         closeSync(out);
         background.push(child);
@@ -421,7 +481,7 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
         }
         continue;
       }
-      const r = await runCommand(dir, step.script, timeoutMs, log);
+      const r = await runCommand(dir, step.script, timeoutMs, log, env);
       if (r.code !== 0) {
         return fail(
           step.line,
@@ -436,13 +496,13 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
     // Cleanup steps run in page order, after a failure too; a failing one fails a group that passed.
     for (const step of cleanups) {
       log(`  (cleanup) $ ${step.script.split('\n').join('\n  $ ')}`);
-      const r = await runCommand(dir, step.script, timeoutMs, log);
+      const r = await runCommand(dir, step.script, timeoutMs, log, env);
       if (r.code !== 0 && result?.ok) {
         result.ok = false;
         result.failure = `${group.page}:${step.line}: cleanup exit code ${r.code}\n${r.output.split('\n').slice(-30).join('\n')}`;
       }
     }
-    if (group.workdir === 'empty') rmSync(dir, { recursive: true, force: true });
+    if (fresh) rmSync(dir, { recursive: true, force: true });
     else reset(dir, created);
   }
 }
@@ -460,9 +520,30 @@ export async function runSamples(
     }
   }
   const results: GroupResult[] = [];
-  for (const g of groups) {
-    options.log?.(`sample group "${g.name}" (${g.page})`);
-    results.push(await runGroup(g, options));
+  let instance: Instance | undefined;
+  let instanceError: string | undefined;
+  try {
+    for (const g of groups) {
+      options.log?.(`sample group "${g.name}" (${g.page})`);
+      if (g.workdir === 'instance' && !instance && !instanceError) {
+        if (!options.startInstance) {
+          instanceError = 'no instance fixture was given (RunOptions.startInstance)';
+        } else {
+          try {
+            instance = await options.startInstance();
+          } catch (e) {
+            instanceError = `the instance did not start: ${(e as Error).message}`;
+          }
+        }
+      }
+      if (g.workdir === 'instance' && instanceError) {
+        results.push({ group: g.name, ok: false, failure: `${g.page}: ${instanceError}` });
+        continue;
+      }
+      results.push(await runGroup(g, { ...options, instance }));
+    }
+  } finally {
+    await instance?.stop();
   }
   return results;
 }
