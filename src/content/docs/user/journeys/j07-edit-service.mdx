@@ -36,7 +36,7 @@ The approved members of a provider maintain its services: the name, licence, sta
 
 1. Open the page of the service
 
-   Open the service from **Services**, or go to its address, which ends in its short name. The page shows the service in words: its name, the badge **Private** ("Only signed-in people can read this service."), its description, **Short name**, **Stage**, **Licence**, **Operated by** with a link to the provider, **Part of**, **Further links** and **Contact**. A member sees no **Make public** button: [publication](/modules/registry-services/admin/publication/) is for Reviewers and administrators.
+   Open the service from **Services**, or go to its address, which ends in its short name. The page shows the service in words: its name, the badge **Private** ("Only signed-in people can read this service."), its description, **Short name**, **Stage**, **Licence**, **Operated by** with a link to the provider, **Part of**, **Further links** and **Contact**. A member sees no **Make public** button: [making a service public](/modules/registry-services/user/publish-a-service/) is for Reviewers and administrators.
 
 2. Open the edit form
 
@@ -133,7 +133,7 @@ Each change is recorded in the audit trail, with the fields that changed and whe
 
 - [Create a service with the wizard](/user/journeys/j06-create-service/): the form's fields, the first time.
 - [Request membership in a provider](/user/journeys/j05-request-membership/): become a member, and so an editor, of a provider's services.
-- [Publish services and run the public catalogue](/modules/registry-services/admin/publication/): make a service public or private again.
+- [Make a service public or private](/modules/registry-services/user/publish-a-service/): what a Reviewer does with the service.
 - [What the service form asks](/modules/registry-services/admin/service-form/): the fields of the form in the published images.
 
 {/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j07-edit-service.spec.ts (two tests: a member edits steps 1 to 11, a manager of two organisations renames and moves steps 12 to 16; Private, no Make public, Edit, Edit …, Fixed values, Only a manager of the provider or an administrator can change these., Save changes following the change, Production, Apache License 2.0, Further links, Contact address, Kind of contact, Part of, Upload an icon, The icon was saved., Your changes were saved., rel noopener noreferrer; the service opened by id lands on its slug, This short name is already taken, Operated by with only the managed organisations, The old address still works., the old address and the id redirect, the old slug refused for a new service with 409; the audit entries registry.service.updated@1 with by member or manager and registry.service.slugChanged@1), unchanged at v0.20.0*/}

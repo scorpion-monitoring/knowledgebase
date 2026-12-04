@@ -23,8 +23,8 @@ As an administrator you decide two things: whether the instance serves public se
 
 ## Before you start
 
-- You need the role Admin. Changing the setting needs <Permission id="core.settings.write" />, and making a service public needs <Permission id="registry.services.service.publish" />.
-- Publishing is done by the roles Reviewer and Admin, which hold <Permission id="registry.services.service.publish" />. The members and managers of a service's provider cannot make it public. To let someone publish, give them Reviewer next to User, as [Give roles and change their permissions](/admin/administer/manage-roles/) describes.
+- You need the role Admin. Changing the setting needs <Permission id="core.settings.write" />.
+- Publishing is done by the roles Reviewer and Admin, which hold <Permission id="registry.services.service.publish" />. The members and managers of a service's provider cannot make it public.
 
 ## Steps
 
@@ -32,13 +32,11 @@ As an administrator you decide two things: whether the instance serves public se
 
 1. Allow public services. Go to **Administration** → **Settings** and choose **registry.services**. **Allow public services** (<Setting module="registry.services" key="allowPublic" />) is on by default. Leave it on, or switch it on and choose **Save**.
 
-2. Make a service public. Open the service under **Services** and choose **Make public**. A dialog asks, for example, "Make MetaCat public?" and says what anyone can then read. Choose **Make public** to confirm. The page says that the service is now public, its badge changes from **Private** to **Public**, and **Open the public page** appears.
+2. Let the right people publish. Give the role Reviewer, next to User, to each person who decides which services are public, as [Give roles and change their permissions](/admin/administer/manage-roles/) describes. Administrators can publish already.
 
-3. To take a service back, choose **Make private** on its page and confirm. Within a minute its public address answers as if the service did not exist.
+3. A Reviewer or an administrator then makes each service public, or private again, on its page: [Make a service public or private](/modules/registry-services/user/publish-a-service/) has the steps and says who is told.
 
 </Steps>
-
-Each change sends a notice to the approved managers of the service's provider and to the person who created the service, as an inbox item and, unless they switched the category off, a mail: "Your service" followed by the name and "is now public" or "is no longer public". The person who made the change gets nothing.
 
 ### The public addresses
 
@@ -66,12 +64,12 @@ While the setting is off, a service marked public still shows the badge **Public
 ## Check that it worked
 
 - Open `/catalog/services` in a private browser window, where you are not signed in. It lists the public services, and the public page of a service opens from it.
+- Signed in as a Reviewer, a private service's page offers **Make public**.
 - With **Allow public services** off, the same address shows "This page does not exist."
 - The audit trail has an entry for each publication and each change of the setting.
 
 ## Undo or roll back
 
-- **Make private** undoes a publication; **Make public** undoes that.
 - Switching **Allow public services** back on restores every service that is still marked public.
 
 ## Related settings
@@ -85,5 +83,7 @@ While the setting is off, a service marked public still shows the badge **Public
 {/*source: scorpion@v0.19.0 modules/registry-services/README.md ("Publication": publish needs …service.publish, Reviewers and Admin, a member or manager gets 403, 409 while allowPublic is off, an unpublication is always allowed; "Public reads": public only while the flag is set and allowPublic is on, the same 404 as an unknown id, the pinned public record, Cache-Control public max-age=60; "The publication notice": managers of the provider and the creator, never the decider, category registry-service; "Settings": allowPublic; "The service page, publication and the public pages"), modules/registry-organisations/README.md ("The public profile": exactly while a public service names it) and settings-schema.ts (allowPublic, title "Allow public services")*/}
 
 {/*source: scorpion@v0.19.0 modules/registry-services/ui/messages.ts (services.publish.*, services.unpublish.*, services.detail.*, catalog.title) and templates/registry.ts (registry.service-publication); CHANGELOG.md 0.9.0 (fea880e: publication and the public pages; f80429d: the anonymous routes and the notice) and 0.15.0 (e87f4f9: /public/… moved to /catalog/…, no redirect; /catalog/services is new)*/}
+
+{/*Moved 2026-12-04 (K4 S3): the steps Make public and Make private, and the notice, now live in modules/registry-services/user/publish-a-service, the Reviewer's how-to; this page keeps allowPublic, the public addresses and the badge defect.*/}
 
 {/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin, Mailpit) on 2026-12-04: kb-reviewer (roles User and Reviewer) made MetaCat public through the dialog "Make MetaCat public?" ("MetaCat is now public.", badge Public, Make private, Open the public page), and its creator demo-admin got the mail "Your service MetaCat is now public"; demo-admin made SeqFlow private and only demo-user, a manager of its provider, got "Your service SeqFlow is no longer public"; signed out, /catalog/services listed the three public services, the public page of MetaCat and /api/internal/catalog/organisations/<SDI> answered 200 with Cache-Control public, max-age=60, a private and an unknown service 404; with Allow public services off every public route answered 404 ("There is no such service.", "There is no such organisation."), /catalog/services showed "This page does not exist.", PUT …/publication was 409 "Public services are switched off on this instance.", CloudLab's page offered no Make public, and MetaCat's page still showed Public, its help line and Open the public page; switched on again, MetaCat answered 200; GET /api/internal/audit listed registry.service.published@1, registry.service.unpublished@1 and settings.changed@1*/}

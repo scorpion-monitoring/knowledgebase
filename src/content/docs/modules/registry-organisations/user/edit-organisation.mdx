@@ -1,0 +1,69 @@
+---
+title: Edit the details of your organisation
+description: As a manager, change your organisation's description, website, ROR id, other pages, contact point and logo.
+pageType: how-to
+audience: user
+modules: [registry.organisations]
+roles: [User]
+since: v0.8.0
+verifiedAgainst: v0.20.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Keep the record of an organisation you manage up to date: its description, website, ROR id, other pages about it, its contact point and its logo. Other people see these on the organisation's page, and, while one of its services is public, on its public page. The type, the abbreviation and the name stay with the administrators.
+
+## Before you start
+
+- You are an approved manager of the organisation. A manager holds <Permission id="registry.organisations.organisation.edit" /> for that organisation only.
+- For a logo: a PNG, JPEG, WebP, GIF or SVG file no larger than <Setting module="core.blob" key="maxBytes" />, which is 2 MB unless your administrators changed it.
+- For a contact point: a shared address of the organisation, such as `info@…`, never a person's, and what it is for.
+
+## Steps
+
+<Steps>
+
+1. Open the form. Choose **Organisations** under **Account** in the navigation. Under **My organisations**, find the organisation's block and go to **Edit organisation**. From the organisation's own page, the link **Edit this organisation's details** leads there too.
+
+   **Type**, **Abbreviation** and **Name** are shown as text, with the line "Only an administrator can change these; ask one."
+
+2. Under **Profile**, change what you need, all optional: **Description** (plain text), **Website**, **ROR id** (you can paste the whole ror.org link) and **Other pages about the organisation** (choose **Add** for each link, for example to Wikidata).
+
+3. Under **Contact point**, enter the **Contact address** and the **Contact type**, for example `general enquiries`. Fill both, or leave both empty for no contact point. Nothing is ever mailed to the address.
+
+4. Choose **Save changes**. The message "The organisation was saved." appears.
+
+5. To add a logo, choose the file under **Logo** with **Upload a logo**. The file is checked and rewritten, and the logo is saved at once, without **Save changes**. **Remove the logo** takes it away again.
+
+</Steps>
+
+{/*Backlog "Found in K4", "The logo hint gives the wrong limit": the hint under Upload a logo says up to 8 MB (ui/limits.ts); decided in K4 S2 to give the real limit and not to quote the hint.*/}
+
+### If something goes wrong
+
+{/*Backlog "Found in K4", "The organisation form shows field ids in a message": decided 2026-12-04 (K4 S3) to quote the message as it appears and say what to do.*/}
+
+- **"A contact point needs both contactEmail and contactType, or neither."** You filled only one of **Contact address** and **Contact type**. Fill the other, or empty both.
+- **The logo is refused with "The file is empty, damaged or not a supported image."** The file is larger than <Setting module="core.blob" key="maxBytes" />, or it is not an image of a supported type.
+- **The name or abbreviation is wrong.** Ask an administrator; [Create, edit and delete an organisation](/modules/registry-organisations/admin/manage-organisations/) is their side.
+
+## Check that it worked
+
+Choose **View the organisation page**. It shows the new details and the logo. Who sees the contact point there depends on <Setting module="registry.organisations" key="exposeContactPoint" />; you always see it as a manager.
+
+## Undo or roll back
+
+Enter the old values and choose **Save changes** again. A removed logo can be uploaded again.
+
+## Related settings
+
+- <Setting module="registry.organisations" key="exposeContactPoint" />: who sees the contact point. [Set the membership rules and the contact point](/modules/registry-organisations/admin/membership-settings/) explains it.
+- <Setting module="core.blob" key="maxBytes" />: the largest file the instance accepts, logos included.
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/README.md ("Permissions": organisation.edit for managers; "Who writes which field (Decision 14)": type, abbreviation and name need manage, the descriptive fields, the contact point and the logo need edit; "The logo") and ui/messages.ts (organisation.manager.*, organisation.form.*, organisation.logo.*, organisation.edit.manager), ui/limits.ts (the fixed 8 MiB of the hint); modules/core-blob/README.md (maxBytes)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user): kb-manager under My organisations, Edit organisation of KBSRCA: Type, Abbreviation and Name as text with Only an administrator can change these; ask one.; Profile with Description, Website, ROR id, Other pages about the organisation and Add; Contact point with Contact address and Contact type; a contact address without a type refused with A contact point needs both contactEmail and contactType, or neither.; with the type general enquiries, Save changes gave The organisation was saved.; a 3 MB PNG under Upload a logo refused with The file is empty, damaged or not a supported image., a small PNG saved; View the organisation page showed the new details and the logo; the organisation page showed Edit this organisation's details*/}
