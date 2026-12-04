@@ -49,4 +49,25 @@ K4 writes the first developer pages inside module sections (`modules/registry-or
 - Explanations in a module section need no runnable example, but every `ts`, `js`, `json` or `sh` block they have is a sample.
 - The rule fixture `unsampled-module-code` fails `pnpm check` for a module developer page with a block that is not a sample.
 
-Instance samples (a `curl` or Python block run against a started instance, question Q1) are a separate amendment of K4 S5.
+Instance samples (a `curl` or Python block run against a started instance, question Q1) are the next amendment.
+
+## Amendment 2026-12-04: instance groups and Python (K4 S5)
+
+K4's acceptance requires that the `curl` examples of the public API run in CI against an instance from the released `full` image, filled with `seed --demo`. A token needs an account, and `seed --demo` creates `demo-user` but no token (Scorpion ADR-0046), so something must sign in and create a token before the examples run. The K4 sprint plan decided (question Q1, 2026-12-03) to extend the `samples` job with a new group kind, and to run Python examples the same way.
+
+- **A new group kind, "instance".** Its blocks run in a new empty directory with two variables, `SCORPION_URL` (the address of the instance, without `/api/v1`) and `TOKEN`. These are the only inputs a reader sets. A page names both in its prose (for example `export SCORPION_URL=https://scorpion.example.org`), never in a block, because a block that set them would replace the instance's.
+- **The marker is a fence attribute, `instance`, on every block of the group** (`sample="api-services" instance`). A naming rule would hide the kind in a convention that the page does not show, and page frontmatter would need a new schema field and could not hold an instance group next to a checkout group. The attribute sits with `background` and `cleanup`, where a writer looks, and works on any page. A group whose blocks do not all carry it is refused. `workdirOf(slug, instance)` in `scripts/lib/samples.ts` returns `instance` for such a block on any page. `isDeveloperPage()` and `requiresSamples()` are unchanged: they decide where every runnable block must be a sample, not where an instance group may be.
+- **Instance groups on any page.** The `curl` block of `modules/public-api/user/call-the-api`, a user how-to and not a developer page, is an instance sample. The content check and the runner treat an instance group on any published page in the same way: it is collected, checked by the same rules (a group belongs to one page, runs at least one command, and so on) and run. On a page outside `developer/`, `modules/<m>/developer/` and `admin/`, a sample that is not an instance group is refused, because there is no other place for it to run.
+- **One shared instance, started by the runner** (`scripts/lib/instance.ts`), before the first instance group:
+  - in the Compose project `kb-samples-api`, from the published `full` image of the pinned release;
+  - started the way the install page starts it: the fixture reads the Compose file and the command line of the server's CLI from the install page's sample group, publishes the web server on a free loopback port chosen at run time instead of the page's fixed port, and publishes no other port (no Postgres, no mail), so it can run next to a developer's own stack;
+  - filled with `scorpion seed --demo` and a random `SCORPION_DEMO_PASSWORD` given through the environment, not the command line;
+  - signed in as `demo-user` through the internal routes (`POST /api/internal/auth/login`, then `POST /api/internal/tokens` with the session cookie and the CSRF header), with a token of every `*.v1.read` permission of the generated permissions;
+  - removed with `docker compose down --volumes` when the run ends, also after a failure, and on `SIGINT` or `SIGTERM`.
+  If the instance does not start, every instance group fails with the reason and the other groups still run.
+- **The internal routes are no contract.** Scorpion may change its sign-in and token routes in any release. A release that changes them fails the samples job of the pull request that moves `scorpion.json` to it, which is where the fixture is fixed. The fixture has a Vitest test against a stand-in server (`tests/scripts/instance.test.ts`), not a page.
+- **Python.** `python` and `py` are file languages, so every such block on a developer page must be a sample with `title="<file>"`, and a `sh` block runs `python3 <file>`. Examples use the standard library only (`urllib.request`, `json`), so nothing is installed.
+- **Output is shown, not compared.** The runner fails a group on a non-zero exit status. A `curl` example uses `--fail-with-body` so that a refused call fails it. The output shown in a `text` block is copied from a run of the sample.
+- The rule fixture `unsampled-api-code` fails `pnpm check` for a developer page with a Python block that is not a sample.
+
+The start costs about 30 seconds once per run (the release's image is pulled the first time).
