@@ -1,0 +1,113 @@
+---
+title: Decide membership requests and manage members
+description: Approve or reject requests to join an organisation, make members managers and back, remove members, and what happens when an organisation has no manager left.
+pageType: how-to
+audience: admin
+modules: [registry.organisations]
+roles: [Admin]
+since: v0.8.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Decide who belongs to an organisation and who manages it. People ask to join a provider or a consortium; an approved member can create and edit the services of a provider. A manager decides the requests of their own organisation and edits its details. As an administrator you can do all of this for every organisation, and you decide alone while an organisation has no manager.
+
+## Before you start
+
+- You need the role Admin. The page **Membership requests** needs <Permission id="registry.organisations.organisation.manage" />, and the actions need <Permission id="registry.organisations.membership.decide" />, <Permission id="registry.organisations.membership.manage-roles" /> and <Permission id="registry.organisations.membership.remove" />. Admin holds all of them for every organisation.
+- Managers do the same for their own organisation on their **Organisations** page under their account, not on this page.
+
+### States and roles
+
+A person has one membership per organisation. It is in one of four states, and while it is approved it has one of two roles, **Member** or **Manager**. A later request after a rejection or after leaving reopens the same membership as a member.
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested: request
+  requested --> approved: approve
+  requested --> rejected: reject
+  requested --> left: withdraw
+  rejected --> requested: request again
+  left --> requested: request again
+  state approved {
+    [*] --> member
+    member --> manager: make manager
+    manager --> member: make member
+  }
+  approved --> left: leave or remove
+```
+
+| Action     | Who                                                                       |
+| ---------- | ------------------------------------------------------------------------- |
+| request    | the person                                                                |
+| approve    | an administrator, or a manager of the organisation                         |
+| reject     | an administrator, or a manager of the organisation                         |
+| withdraw   | the person, while the request waits                                       |
+| leave      | the person, a manager too                                                 |
+| remove     | an administrator (a member or a manager); a manager (a plain member only) |
+| make manager, make member | an administrator, or a manager of the organisation         |
+
+Three rules hold for everybody, administrators included:
+
+- **Nobody decides their own request.** If you asked to join an organisation yourself, another administrator or a manager decides it.
+- **Nobody changes their own role.** A manager who wants to step down asks another manager or an administrator.
+- **A manager never removes another manager.** Only an administrator does. A manager can make another manager a member first.
+
+## Steps
+
+<Steps>
+
+1. Find out that someone is waiting. When a person asks to join, the managers of the organisation and every administrator get a mail **Membership request from** followed by the user name, and an item in their inbox. The dashboard card **Membership requests** says how many requests wait for your decision.
+
+2. Open the list. Follow the link in the mail, choose **Decide on the requests** on the dashboard card, or go to **Administration** → **Membership requests**. The page shows the requests of every organisation, oldest first. Filter it with **State** (**Pending requests** by default, **Members**, **Rejected** or **Left**), **Organisation** and **Type**.
+
+3. To approve a request, choose **Approve** in its row. The page says that the person was approved, and they get a mail that their membership was approved.
+
+4. To reject a request, choose **Reject** in its row. The dialog says that the person is told and can ask again. Choose **Reject** to confirm. The page says that the request was rejected, and the person gets a mail that it was not approved.
+
+5. To change a role, set **State** to **Members**. Choose **Make manager** in a member's row, or **Make member** in a manager's row. The page says the person's new role, and the person gets an inbox item, without a mail.
+
+6. To end a membership, set **State** to **Members** and choose **Remove** in the person's row. The dialog says that the membership ends and that the person can ask again. Choose **Remove** to confirm. The person is not told.
+
+</Steps>
+
+A row where you may not act says why instead of showing buttons. Your own request reads "This is your own request. Somebody else decides on it."
+
+### When an organisation has no manager left
+
+The last manager may leave, be made a member or be removed. Nothing stops it. The organisation then has no manager, and its requests go to the administrators only, until somebody is made manager again. Every administrator gets an inbox item, without a mail, headed with the organisation's name and "has no manager", for example "Example Bioinformatics Centre has no manager". It says that administrators decide the membership requests of the organisation until somebody is made manager.
+
+To hand the organisation back, make one of its members a manager (step 5).
+
+### When the instance refuses
+
+- "Somebody else changed this row first. The list was reloaded.": another administrator or a manager acted on the same request or member a moment before you.
+- "The organisation already has as many managers as the settings allow.": the organisation has <Setting module="registry.organisations" key="membership.maxManagersPerOrganisation" /> managers already. Make one of them a member first, or raise the limit.
+
+## Check that it worked
+
+- With **State** set to **Members**, the person is listed with the role **Member** or **Manager**. A rejected request is listed under **Rejected**, and a removed person or one who left under **Left**.
+- The person sees their membership on their **Organisations** page under their account, with a badge in words.
+- The mails are in the recipients' inboxes in the application too, unless they switched mail off for the category.
+
+## Undo or roll back
+
+- An approval or a removal cannot be taken back as such. Remove an approved member, or ask a removed person to request again and approve the request.
+- A rejection cannot be undone. The person can ask again, and the new request is decided again.
+- A role change is undone with the other button: **Make member** or **Make manager**.
+
+## Related settings
+
+- <Setting module="registry.organisations" key="membership.maxPendingPerUser" />, <Setting module="registry.organisations" key="membership.maxManagersPerOrganisation" /> and <Setting module="registry.organisations" key="membership.membersVisibleToMembers" />: [Set the membership rules and the contact point](/modules/registry-organisations/admin/membership-settings/) explains them.
+- <Permission id="registry.organisations.membership.decide" />, <Permission id="registry.organisations.membership.manage-roles" /> and <Permission id="registry.organisations.membership.remove" />, on the [reference](/modules/registry-organisations/reference/) page.
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/README.md ("States, roles and transitions", "Who may do what", the self rules, "The last manager": the event carries organisationHasManager false and an inbox item, category membership, no mail, goes to every administrator; "Mail and inbox": the four templates, recipients, a removed person is not mailed; "Screens": /admin/memberships with filters by state (default pending), organisation and type; the dashboard card) and service/membership-state.ts (the transition table)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/ui/messages.ts (admin.memberships.*, membership.action.*, membership.done.*, membership.confirm.*, membership.error.*, membership.note.*, dash.membership.*) and templates/registry.ts (registry.membership-requested "Membership request from {applicant}", registry.membership-decided, registry.membership-role-changed, registry.organisation-without-manager "{organisation} has no manager"); CHANGELOG.md 0.8.0 (d0f8a62: Administration → Membership requests)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin, Mailpit) on 2026-12-04: four requests to EBC (kb-applicant, kb-manager, kb-second, and demo-admin's own, shown with "This is your own request. Somebody else decides on it."); the mails "Membership request from …" to demo-admin with the link /admin/memberships; Approve ("kb-manager was approved.", mail "Your membership of Example Bioinformatics Centre was approved"); Reject with its dialog ("The request of kb-second was rejected.", mail "… was not approved"); State Members; Make manager ("kb-manager is now a manager."), and Make member and Remove on a manager's row; as a manager through the API: removing another manager 403 "Only an administrator can remove a manager.", changing the own role 403 "You cannot change your own role."; demoting the last manager gave demo-admin the inbox item "Example Bioinformatics Centre has no manager" and no mail; with maxManagersPerOrganisation 1 a second promotion was 409 too-many-managers; the dashboard card "1 request is waiting for a decision." with "Decide on the requests"; Remove with its dialog "Remove kb-applicant?" ("kb-applicant was removed.", no mail and no inbox item for the person); the role changes reached the persons as inbox items "You are a manager of …" and "Your role in … changed" without a mail*/}

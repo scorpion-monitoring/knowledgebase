@@ -1,0 +1,60 @@
+---
+title: Organisations and their types
+description: What an organisation type decides, the two types every instance has, and why types come from modules rather than from a screen or a setting.
+pageType: explanation
+audience: admin
+modules: [registry.organisations]
+roles: []
+since: v0.8.0
+verifiedAgainst: v0.19.0
+---
+
+import Term from '@components/Term.astro';
+
+Every organisation on an instance has exactly one type. The type says what kind of organisation it is, whether people can become its members, and how its public description is labelled for search engines. Services use the types too: the organisation that operates a service is of the type `provider`, and the groups a service is part of are of the type `consortium`.
+
+## The two types every instance has
+
+The Organisations module brings two types. Every profile that has the module has both, and no instance has fewer.
+
+| Type        | Label on the screens | People can become members | Class in the Schema.org profile |
+| ----------- | -------------------- | ------------------------- | ------------------------------- |
+| `provider`  | **Provider**         | yes                       | `Organization`                  |
+| `consortium` | **Consortium**      | yes                       | `Organization`                  |
+
+A provider is a <Term id="service-provider" />: it operates services, and its approved members create and edit them. A consortium is a <Term id="consortium" />: a group that services are part of. Membership of a consortium gives no rights on the services that are part of it.
+
+## What a type decides
+
+A type is a small entry with a few properties. Two of them matter to an administrator:
+
+- **`membership`**: whether people may ask to join an organisation of this type. Both shipped types say yes. For a type that says no, the organisation page tells people "People cannot become members of this kind of organisation." and a request is refused.
+- **`schemaType`**: the Schema.org class of the organisation's machine-readable profile, which search engines and other registries read. It is one of `Organization`, `ResearchOrganization`, `FundingAgency`, `NGO`, `GovernmentOrganization` and `EducationalOrganization`, and `Organization` when the type names none.
+
+The other properties are the type's labels in each language and its place in lists. The **Type** list on **Administration** → **Organisations** and the type field of the organisation form show the types in that order, with their labels.
+
+## Types come from modules
+
+There is no screen and no setting for types. A type is part of the code of a module: the Organisations module contributes `provider` and `consortium`, and another module can contribute more. An instance therefore has exactly the types of the modules in its profile, and the published images have only the two above.
+
+So you cannot add, rename or remove a type as an administrator. Adding a type means a module that contributes it and an image built with that module. The developer how-to for contributing an organisation type, in this module's developer pages, describes it. The types an instance knows are listed by the type registry on the [reference](/modules/registry-organisations/reference/#registries) page.
+
+What you do as an administrator is work with the organisations themselves: [create, edit and delete them](/modules/registry-organisations/admin/manage-organisations/), and [decide who is a member](/modules/registry-organisations/admin/memberships/).
+
+## A type can change only while nothing uses the organisation
+
+An organisation's type is chosen when it is created. You can change it later in the editor, but only while nothing refers to the organisation: as soon as a service names it as its provider or as a consortium, the editor refuses the change with "The type cannot change while something refers to the organisation. Still in use by:" followed by the module that uses it. The same rule blocks deleting the organisation.
+
+## When a type is no longer registered
+
+An organisation keeps the type it was created with. If the module that contributed that type leaves the profile, for example because the instance moves to an image without it, the organisation stays. It is still listed and readable, and the API marks it with `typeKnown: false`. The organisation page shows the stored type followed by "(not registered)".
+
+Such an organisation is read-only: nobody can change it until the type is registered again. It can still be deleted, if nothing refers to it. Before you drop a module that contributed a type, either keep the module or delete the organisations of that type.
+
+{/*not seen on a running instance: a type that is no longer registered needs an image without the module that contributed it, and the published images all have the two shipped types only. Stated from the README and messages.ts.*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/README.md ("Registries": org.type is a code registry, not a vocabulary; the entry { id, labels, membership, schemaType?, order }; the schemaType allow-list; an unregistered type stays readable with typeKnown false and cannot be changed, and can be deleted if nothing counts a reference; "org.usage": a count blocks a delete and a type change; "Operating notes": keep the module or delete the organisations) and service/registries.ts (SEED_TYPES: provider and consortium, membership true, the default Schema.org class, order 10 and 20); modules/registry-services/README.md ("The policy service.member": a consortium grants nothing)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/ui/messages.ts (organisation.type.unknown "{id} (not registered)", organisation.membership.none, organisation.type.inUse) and CHANGELOG.md 0.8.0 (5f6cb93: the module, with the types provider and consortium)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: GET /api/internal/organisation-types lists provider (Provider) and consortium (Consortium), both with membership true and the default Schema.org class; the Type list of Administration → Organisations shows All types, Provider and Consortium; changing the type of EBC, which demo services name, is refused with "The type cannot change while something refers to the organisation. Still in use by: registry.services."*/}

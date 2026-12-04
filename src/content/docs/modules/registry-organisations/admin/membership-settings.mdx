@@ -1,0 +1,71 @@
+---
+title: Set the membership rules and the contact point
+description: Limit open membership requests and managers per organisation, decide whether members see each other, and who sees an organisation's contact point.
+pageType: how-to
+audience: admin
+modules: [registry.organisations]
+roles: [Admin]
+since: v0.8.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Adjust four rules of the Organisations module to your instance: how many requests one person may have waiting, how many managers an organisation may have, whether members see who else is a member, and who sees an organisation's contact point. The defaults suit most instances.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| <Setting module="registry.organisations" key="membership.maxPendingPerUser" /> | 10 | How many requests one person may have waiting at once, 1 to 100. A request over the limit is refused until one is decided or withdrawn. |
+| <Setting module="registry.organisations" key="membership.maxManagersPerOrganisation" /> | 20 | How many managers one organisation may have, 1 to 100. A promotion over the limit is refused. Every manager gets a mail when somebody asks to join, so the limit also bounds that mail. |
+| <Setting module="registry.organisations" key="membership.membersVisibleToMembers" /> | on | On: an approved member sees the user names and join dates of the other members of their organisation. Off: only the managers and the administrators see them. Nobody sees another member's email address. |
+| <Setting module="registry.organisations" key="exposeContactPoint" /> | on | On: every signed-in person sees an organisation's contact point on its page and in its Schema.org profile. Off: only the administrators and the managers of that organisation see it. |
+
+The contact point is the role address of the organisation, such as `info@…`, that an administrator or a manager entered. It is never public: a visitor who is not signed in never sees it, whatever the setting says, and it is never in a list.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="core.settings.read" /> and <Permission id="core.settings.write" />.
+- [Change settings in the browser](/admin/administer/settings/) describes the settings screen in general, including what happens when someone else saved first.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Settings**. Under **Settings of the modules**, choose **registry.organisations**.
+
+2. Change the values:
+   - **Show organisation contact points**: the contact point setting.
+   - Under **Membership**: **Open membership requests per person**, **Members see each other** and **Managers per organisation**.
+
+3. Choose **Save**. A change applies at once, without a restart.
+
+</Steps>
+
+A lower limit does not undo what exists. People who already have more requests waiting keep them, and an organisation that already has more managers keeps them; only the next request or promotion is refused.
+
+## Check that it worked
+
+- **Open membership requests per person**: a person who has as many requests waiting as the limit cannot ask to join another organisation. The organisation's page, or their **Organisations** page, says "You already have the most open requests allowed. Wait for a decision or withdraw one first."
+- **Managers per organisation**: on **Administration** → **Membership requests**, **Make manager** on an organisation that has reached the limit is refused with "The organisation already has as many managers as the settings allow."
+- **Members see each other** off: an approved member who is not a manager sees only the number of members on the organisation's page, not the list.
+- **Show organisation contact points** off: a signed-in person who is not a manager of the organisation no longer sees **Contact** on its page.
+
+## Undo or roll back
+
+Set the values back and save. A changed setting has no lasting effect on memberships: no request, membership or role is changed by it.
+
+## Related settings
+
+- The four settings above, with their allowed values, are on the [reference](/modules/registry-organisations/reference/) page.
+- <Setting module="registry.services" key="exposeContactPoint" /> is the same rule for the contact point of a service.
+- <Permission id="registry.organisations.organisation.read-contact" /> and <Permission id="registry.organisations.membership.view-members" />: administrators and managers hold them for an organisation, whatever the settings say.
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/settings-schema.ts (the four settings, their titles, descriptions, defaults and bounds), README.md ("Settings"; "The contact point": never in a list, no anonymous route; "Who may do what": managers and Admins always see the members and the contact point) and modules/core-settings/README.md (a change is read at once)*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/ui/messages.ts (organisation.membership.tooMany, membership.error.tooManyManagers, organisation.contact) and CHANGELOG.md 0.8.0 (the three membership settings and organisation.exposeContactPoint)*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: the form registry.organisations (Show organisation contact points; Membership with Open membership requests per person, Members see each other, Managers per organisation; Save) with the four values changed (contact off, 1, off, 1); then a second open request was 409 too-many-pending, a second manager 409 too-many-managers, GET /organisations/{id}/members as a plain member 403, and a plain user's GET /organisations/{id} had no contact point while the administrator's had it; the defaults restored afterwards. In the browser with the same values: kb-second's Ask to become a member on a second organisation showed "You already have the most open requests allowed. …"; demo-user, a plain member of EBC, saw "2 members" but no member list and no Contact, while demo-admin saw both; Make manager over the limit showed "The organisation already has as many managers as the settings allow."*/}

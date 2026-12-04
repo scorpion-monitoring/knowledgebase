@@ -1,0 +1,83 @@
+---
+title: Create, edit and delete an organisation
+description: Add a provider or a consortium, change its details and logo, and delete it, and why a delete is refused while services use the organisation.
+pageType: how-to
+audience: admin
+modules: [registry.organisations]
+roles: [Admin]
+since: v0.8.0
+verifiedAgainst: v0.19.0
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+## Goal
+
+Keep the organisations of an instance up to date: add the providers and consortia that services will name, correct their details, give them a logo, and delete an organisation that nothing needs any more.
+
+Only an administrator creates and deletes organisations and changes their type, abbreviation and name. The managers of an organisation change its other details themselves, from their own organisation page; this page is about the administrator's editor.
+
+## Before you start
+
+- You need the role Admin, or a role with <Permission id="registry.organisations.organisation.manage" />.
+- Know the type of the organisation. [Organisations and their types](/modules/registry-organisations/admin/organisation-types/) explains `provider` and `consortium`. The type can change later only while no service refers to the organisation.
+- For a logo: a PNG, JPEG, WebP, GIF or SVG file no larger than <Setting module="core.blob" key="maxBytes" />, which is 2 MB unless you changed it.
+
+## Steps
+
+<Steps>
+
+1. Go to **Administration** → **Organisations**. The list shows each organisation's abbreviation and type, sorted by abbreviation. Narrow it with **Search by abbreviation or name** and the **Type** list.
+
+2. To add an organisation, choose **New organisation** and fill in the form:
+   - **Identity**: **Type**, **Abbreviation** and **Name**, all required. The abbreviation has at most 64 characters and no spaces or "/"; it is the short key other parts of the system look the organisation up by. Abbreviation and name are each unique among the organisations of the same type, without regard to case.
+   - **Profile**, all optional: **Description** (plain text), **Website**, **ROR id** (you can paste the whole ror.org link; the form shows the bare id it will store) and **Other pages about the organisation** (at most 20 links, for example to Wikidata).
+   - **Contact point**, optional: **Contact address** and **Contact type**, both or neither. Use a shared address such as `info@…`, never a person's. Nothing is ever mailed to it.
+
+   Choose **Create the organisation**. The page says that the organisation was created and opens its editor.
+
+3. To change an organisation, choose its abbreviation in the list. The editor has the same form; change the fields and choose **Save changes**. The page says "The organisation was saved." **View the organisation page** opens the page everybody who is signed in sees.
+
+4. To give the organisation a logo, choose **Upload a logo** in the **Logo** block of the editor and pick the file. The file is checked and rewritten before it is stored. **Remove the logo** takes it away again. A logo can only be added once the organisation exists.
+
+   The hint under the button says "up to 8 MB", but the instance accepts files up to <Setting module="core.blob" key="maxBytes" /> only. A larger file is refused with "The file is empty, damaged or not a supported image." If you see that message for a file that opens elsewhere, make it smaller or raise the limit.
+
+5. To delete an organisation, choose **Delete…** under **Delete the organisation**. The dialog asks "Delete" followed by the organisation's name, and says that the organisation, all its memberships and its logo are removed. Choose **Delete the organisation** to confirm. The list opens again.
+
+</Steps>
+
+### When the instance refuses
+
+- **An abbreviation or name that is taken.** Another organisation of the same type has it. Choose another, or edit the existing organisation.
+- **A delete or a type change while the organisation is in use.** As long as a service names the organisation as its provider or as a consortium, the editor says "The organisation cannot be deleted while something refers to it. Still in use by: registry.services." (for a type change: "The type cannot change while something refers to the organisation."). The API answers `409` with the problem type `organisation-in-use`. Move those services to another organisation, or remove the organisation from them, and try again. A service's provider is changed by an administrator or a manager of the provider, on the service's page.
+- **An organisation whose type is no longer registered** cannot be changed at all; it can still be deleted. See [Organisations and their types](/modules/registry-organisations/admin/organisation-types/#when-a-type-is-no-longer-registered).
+
+## Check that it worked
+
+- A new organisation appears in the list under its abbreviation and type, and it can be chosen in the forms that ask for an organisation of its type, such as the provider of a new service.
+- **View the organisation page** shows the saved details and the logo.
+- A deleted organisation is gone from the list, and its former members no longer see it under their memberships.
+
+## Undo or roll back
+
+- A change is undone by editing the field back. The audit trail keeps which fields changed and who changed them, not the old values.
+- A removed logo can be uploaded again.
+- A delete cannot be undone. The memberships are gone with the organisation; to restore it, create it again and ask its members to request membership again.
+
+## Related settings
+
+- <Setting module="registry.organisations" key="exposeContactPoint" />: who sees the contact point. [Set the membership rules and the contact point](/modules/registry-organisations/admin/membership-settings/) explains it.
+- <Setting module="core.blob" key="maxBytes" />: the largest file the instance accepts, logos included (2 MB by default).
+- <Permission id="registry.organisations.organisation.manage" /> and <Permission id="registry.organisations.organisation.edit" />, on the [reference](/modules/registry-organisations/reference/) page.
+
+{/*Left out on purpose (decided 2026-12-04, K4 S2): the Name and Members columns of the list on /admin/organisations. In v0.19.0 they are always empty, although GET /organisations returns name and memberCount: ui/admin/Organisations.svelte gives the two columns only a key, and DataTable of ui-kit draws a cell from column.value or column.cell (docs/backlog.md, "Found in K4"). Describe them when Scorpion fixes this.*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/README.md ("The record": the field rules; "The logo": PUT and DELETE /organisations/{id}/logo, re-encoding, removal with the organisation; "Who writes which field": type, abbreviation and name need manage; "org.usage": 409 organisation-in-use names the module ids; "Screens": /admin/organisations, /new, /:id, the delete confirm) and CHANGELOG.md 0.8.0*/}
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/ui/messages.ts (admin.organisations.*, organisation.form.*, organisation.logo.*, organisation.delete.*, organisation.type.inUse), ui/limits.ts (MAX_LOGO_BYTES, a fixed 8 MiB for the hint) and modules/core-blob/README.md (maxBytes, default 2 MiB, at most 8 MiB; larger is 422)*/}
+
+{/*Decided 2026-12-04 (K4 S2): the page states the real limit and the misleading message, not the 8 MB hint (docs/backlog.md, "Found in K4"). Rewrite step 4 when Scorpion takes the hint from the setting.*/}
+
+{/*source: checked on a 0.19.0-full instance (Compose project kb-k4-admin) on 2026-12-04: the list (DCF, EBC, ERN, SDI with their types; Name and Members empty), creating KBT and KBU through New organisation ("KB Second Institute was created." and the editor), the logo upload and Remove the logo, a 3.6 MB PNG refused (API 422 "The file is larger than 2 MB.", the form "The file is empty, damaged or not a supported image." under the hint "up to 8 MB"), "The organisation was saved." after a website change, the delete of EBC refused with "… Still in use by: registry.services.", the dialog "Delete KB Test Institute?" and the delete of KBT with one approved member, after which the member's GET /account/memberships was empty*/}
