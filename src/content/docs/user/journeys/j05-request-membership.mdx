@@ -1,35 +1,116 @@
 ---
-title: "Request membership in a provider"
-description: "Step by step: request membership in a provider."
+title: 'Request membership in a provider'
+description: 'Find the provider you work for, ask to become a member, get the decision by mail, and leave the organisation again.'
 pageType: tutorial
 audience: user
 modules: [registry.organisations]
-roles: [Admin]
+roles: [User, Admin]
 journey: j05
-draft: true
+since: v0.8.0
+verifiedAgainst: v0.20.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K4.
+The services of an instance belong to organisations. To create or maintain the services of the <Term id="service-provider" /> you work for, you must be a member of that organisation. In this journey you find the organisation, ask to become a member, and an administrator approves the request. You get a mail with the decision and see the membership on your account. At the end you leave the organisation again, which you can do at any time.
 
 ## Before you start
 
 <JourneyMeta id="j05" />
 
+- **Member to be:** an active account with the role User. You need the abbreviation or the name of the organisation you work for.
+- **Administrator:** an account with the role Admin decides the request in steps 4 to 6. If the organisation has managers, they can decide it instead, on their own page. [Decide membership requests and manage members](/modules/registry-organisations/admin/memberships/) describes the administrator's side, the states of a membership and who may decide what.
+- Only some kinds of organisation take members. A provider does; a <Term id="consortium" /> does not, so you cannot ask to join one.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open the page of your organisations
+
+   Choose **Organisations** under **Account** in the navigation. The page **Organisations** has two parts: **Your memberships**, which says "You are not a member of any organisation yet.", and **Find an organisation**, a table of every organisation you can search.
+
+2. Search for an organisation and page through the results
+
+   Under **Find an organisation**, type part of the abbreviation or the name into **Search by abbreviation or name** and choose **Search**. **Type** narrows the list to providers or consortia. The table shows five organisations to a page, each with its abbreviation, type and number of members. Use **Next** and **Previous** to page. A new search starts again on the first page.
+
+   Look for the organisation by its abbreviation.
+
+   <JourneyShot
+     journey="j05"
+     name="organisation-search"
+     alt="A search for one abbreviation leaves a single row, a provider with 0 members and the button Ask to become a member at the end of the row."
+   />
+
+3. Ask to become a member
+
+   Choose **Ask to become a member** in the organisation's row. The message "Your request was sent." appears. The organisation appears under **Your memberships** with the state **Pending** and the time of the request, and the table shows **Pending** under **Your status**. **Withdraw the request** takes the request back while nobody has decided it.
+
+   <JourneyShot
+     journey="j05"
+     name="membership-pending"
+     alt="Under Your memberships, the organisation now has the state Pending and a button Withdraw the request; the row in the table below says Pending too."
+   />
+
+   <Since version="v0.16.2" /> The **Membership requests** card on your start page now says that your request to join one organisation is waiting for a decision, and names the organisation.
+
+4. An administrator sees the request on the dashboard card
+
+   From here an administrator acts, in their own browser. Every holder of the role Admin, and every manager of the organisation, gets the mail **Membership request from** followed by your user name. On the administrator's start page, the card **Membership requests** counts the requests that wait, for example "1 request is waiting for a decision."
+
+5. An administrator opens the membership requests of the organisation
+
+   The administrator chooses **Decide on the requests** on the card, which opens **Administration** → **Membership requests**, and chooses the organisation under **Organisation**. The table lists your request with the role **Pending** and the time of the request.
+
+6. An administrator approves the request
+
+   The administrator chooses **Approve** in the row of your request. The page says that you were approved, the row leaves the list of pending requests, and the count on the card goes down by one. [Decide membership requests and manage members](/modules/registry-organisations/admin/memberships/) describes rejecting a request and the rules for deciding.
+
+7. Read the decision mail, which links to the organisation
+
+   You get the mail **Your membership of** followed by the organisation's name **was approved**. It says that you can now work with the services of the organisation, and links to the organisation's page. A rejected request gets the mail **Your membership request for** followed by the name **was not approved**.
+
+8. See the organisation as a membership
+
+   Open **Account** → **Organisations** again. Under **Your memberships**, the organisation now has the state **Member**. The **Membership requests** card on your start page says that you are a member of one organisation.
+
+9. Leave the organisation and confirm
+
+   Choose **Leave the organisation** next to the organisation under **Your memberships**. The dialog **Leave** followed by the organisation's name says that you stop being a member, and that you can ask again later and the request is then decided again. Choose **Leave the organisation**. The message "You left the organisation." appears, and the state changes to **Left**.
 
 </Steps>
 
 ## Result
 
+You were a member of the provider between steps 6 and 9: you could create services for it and maintain its services. After step 9 you are no longer a member, and the organisation stays in your list with the state **Left**. To work with its services again, ask again from the table; an administrator or a manager decides the new request.
+
+Next, [create a service with the wizard](/user/journeys/j06-create-service/).
+
 ## If something goes wrong
 
+- **The organisation's row has no button.** You are a member already, your request is waiting, or the organisation is of a kind that takes no members, such as a consortium.
+- **The request was rejected.** You get a mail that says so. You can ask again later from the same table.
+- **"You already have the most open requests allowed. Wait for a decision or withdraw one first."** An account can have at most <Setting module="registry.organisations" key="membership.maxPendingPerUser" /> requests waiting at once. Withdraw one that is no longer needed, or wait until some are decided.
+- **Nobody decides the request.** If the organisation has managers, they decide; otherwise the administrators do. Ask the organisation's contact or the administrators of the instance.
+- **You are a manager of the organisation.** You leave in the same way. If you were its last manager, the administrators look after it from then on: see [When an organisation has no manager left](/modules/registry-organisations/admin/memberships/#when-an-organisation-has-no-manager-left).
+
 ## Related
+
+- [Decide membership requests and manage members](/modules/registry-organisations/admin/memberships/): the administrator's side of this journey, the states of a membership and the rules for deciding.
+- [Create a service with the wizard](/user/journeys/j06-create-service/): what a member of a provider does next.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j05-request-membership.spec.ts (the steps; five organisations to a page, Next, a new search without page; Ask to become a member of …, Pending; the dashboard card Membership requests, Decide on the requests, /admin/memberships, Organisation, Approve the request of …, … was approved.; the mail registry.membership-decided with the organisation's name and its link; Member; Leave the organisation …, the dialog Leave …?, You left the organisation., Left), unchanged at v0.20.0*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-organisations/ui/messages.ts (account.organisations.*, organisation.membership.*, membership.*, dash.membership.*), service/membership-mail.ts (the request mail to the managers and administrators, the decision mails), README.md ("States, roles and transitions", maxPendingPerUser) and CHANGELOG.md 0.8.0 d0f8a62 (find an organisation and ask to join it) and 0.16.2 d765dce (the membership requests card always says something)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user, seed --demo, six organisations KBSRCA to KBSRCF): kb-joiner searched KBSRC (five rows, 1–5 of 6, Next to 6–6 of 6), searched KBSRCB and asked (Pending, Withdraw the request), the card Your request to join 1 organisation is waiting for a decision; the mail Membership request from kb-joiner to kbadmin and demo-admin; kbadmin in a second browser context: the card 1 request is waiting for a decision., Decide on the requests, the organisation chosen, Approve, kb-joiner was approved., the card No requests are waiting for your decision.; the mail Your membership of KBSRCB institute was approved with the link to the organisation; Member, the card You are a member of 1 organisation., the dialog Leave KBSRCB institute?, You left the organisation., Left*/}
+
+{/*Left out (decided 2026-12-04, K4 S3): the Name column of the table under Find an organisation is always empty in v0.19.0 and v0.20.0 (modules/registry-organisations/ui/AccountOrganisations.svelte gives it only a key), the same defect as the administrators' organisation list in backlog.md "Found in K4". The page tells the reader to go by the abbreviation.*/}

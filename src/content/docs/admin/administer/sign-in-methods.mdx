@@ -6,9 +6,10 @@ audience: admin
 modules: []
 roles: [Admin]
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
+import Since from '@components/Since.astro';
 import { Steps } from '@astrojs/starlight/components';
 import EnvVar from '@components/EnvVar.astro';
 import CliCommand from '@components/CliCommand.astro';
@@ -46,9 +47,18 @@ Decide how people sign in to the instance. Scorpion has two ways, and an instanc
    - **Id**: the id from step 1.
    - **Name shown on the button**: the provider's name as people know it.
    - **Icon**: optional, a picture for the button.
-   - **Issuer URL**: the provider's issuer. It must start with `https://`. Scorpion reads the provider's configuration from the issuer URL followed by `/.well-known/openid-configuration`.
+   - **Issuer URL**: the provider's issuer. It must start with `https://`, and it must be exactly the `issuer` that the provider's configuration names, character for character: a `/` at the end on one side only makes every sign-in fail. Scorpion reads the provider's configuration from the issuer URL followed by `/.well-known/openid-configuration`. <Since version="v0.20.0" /> If the provider redirects that address to another path on its own server, Scorpion follows up to 3 redirects, never to another host.
    - **Client ID**: the client ID the provider gave you.
    - **Scopes**: `openid`, `email` and `profile` are filled in. Keep `openid`; the instance refuses a list without it.
+
+   <Since version="v0.20.0" /> The fields below are optional. Leave them empty for a provider that sends `preferred_username`, `email` and `email_verified`. Some providers, often proxies of research and education federations, send other claims, so you map them here:
+   - **Username claim**: the claim a new account's user name is made from, instead of `preferred_username`. For a value with `@`, only the part before it is used.
+   - **Display name claims**: up to 3 entries. The first that has a value becomes the display name of a new account. One entry can join two claims with a space, for example `given_name family_name`.
+   - **Trust the address**: treat the provider's address as verified even when it does not send `email_verified`. Tick it only for a provider whose addresses you know are verified (see below).
+   - **Claims shown to approvers**: up to 10 claims, for example a community identifier or the home organisation, shown to the administrators who approve a new account.
+   - **Read userinfo**: at a first sign-in, also read the provider's userinfo endpoint, for providers that send some claims only there.
+
+   To find out which claims a provider sends, sign in with it once and look for the log line `oidc claims received`. It names the claims, never their values. [Logs](/admin/operate/logs/) explains how to read the log.
 
 4. Choose **Save**. A wrong value is named at the top of the form, for example "Issuer URL: must be an https URL (http only for localhost)", and nothing is saved.
 
@@ -74,11 +84,17 @@ With password accounts off, the sign-in page still shows the password fields, bu
 
 ## What happens at a first sign-in with a provider
 
-A person who signs in at a provider for the first time gets a new account, which waits for approval like a registration with a password: see [Approve or reject registrations](/admin/administer/registrations/). Scorpion stores the person's email address only when the provider says that it is verified, and makes a user name from the name the provider sends.
+A person who signs in at a provider for the first time gets a new account, which waits for approval like a registration with a password: see [Approve or reject registrations](/admin/administer/registrations/). <Since version="v0.20.0" /> The approvers see what the provider sent.
 
-If an account of the instance already has that email address, Scorpion does not link the provider to it and does not sign anybody in. It sends a mail to the account's address instead, and the provider is linked only when the account holder signs in to their account and confirms the link in that mail within 10 minutes. A provider's word for an email address is never enough to enter an existing account.
+- **User name and display name.** The user name comes from **Username claim**, else from `preferred_username`, else from the part of the address before the `@`. The display name comes from **Display name claims**; the person can change it later.
+- **The email address.** <Since version="v0.20.0" /> The address counts as verified when the provider sends `email_verified: true`, or when **Trust the address** is ticked. Otherwise Scorpion stores it unverified and sends the person a mail to confirm it, as for a registration with a password.
 
-List only providers you trust. A listed provider can create accounts with any address it vouches for; they wait for approval.
+If an account of the instance already has that email address:
+
+- **A verified address:** Scorpion does not link the provider to the account and does not sign anybody in. It sends a mail to the account's address instead, and the provider is linked only when the account holder signs in to their account and confirms the link in that mail within 10 minutes. A provider's word for an email address is never enough to enter an existing account.
+- **An address that is not verified:** <Since version="v0.20.0" /> Scorpion creates the new account without the address and sends the account holder a notice with no link. The notice says that someone signed in with the provider and this address, and how to add the provider on their profile page if it was them.
+
+List only providers you trust. A listed provider can create accounts with any address it vouches for; they wait for approval. **Trust the address** makes the provider's addresses count as verified, so they can start the link mail above: tick it only when you know that the provider verifies addresses.
 
 [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) follows a first sign-in from the person's side, including the messages the sign-in page shows when it fails.
 
@@ -98,10 +114,14 @@ List only providers you trust. A listed provider can create accounts with any ad
 - <Setting module="core.identity" key="localAccounts" />: whether people register and sign in with a password.
 - <Setting module="core.identity" key="approvalPolicy" />: whether a new account waits for approval.
 
-{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": id rules, issuer https or http for localhost, scopes default and openid required, redirect URI <ORIGIN><BASE_PATH>/api/internal/auth/oidc/<id>/callback, client secret oidc.<provider id>.client-secret, public client with PKCE without one, start-up log, first login creates a pending account, address stored only with email_verified true, username from preferred_username, trust; "Linking a provider by mail confirmation": 10 minutes, nothing linked or signed in; settings localAccounts: register, login, reset and password change refused, existing sessions and OIDC not affected)*/}
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": id rules, issuer https or http for localhost, scopes default and openid required, redirect URI <ORIGIN><BASE_PATH>/api/internal/auth/oidc/<id>/callback, client secret oidc.<provider id>.client-secret, public client with PKCE without one, start-up log, first login creates a pending account, trust; "Linking a provider by mail confirmation": 10 minutes, nothing linked or signed in; settings localAccounts: register, login, reset and password change refused, existing sessions and OIDC not affected)*/}
 
 {/*source: scorpion@v0.19.0 modules/core-identity/service/oidc.ts (redirect URI built from ORIGIN and BASE_PATH) and service/settings.ts (iconHash, scopes must include openid)*/}
 
 {/*source: scorpion@v0.19.0 modules/core-identity/ui/messages.ts (login.withProvider, login.localOff, login.providerFailed, register local-accounts message)*/}
 
 {/*source: checked on a 0.19.0-full instance on 2026-12-03: the form of Sign-in providers (OIDC) (Id, Name shown on the button, Icon, Issuer URL, Client ID, Scopes with three items), the refusal of "Bad ID" and an http issuer, the button "Sign in with Example AAI", the message for an unreachable provider, the start-up log line before set-secret and none after, Password accounts off: both refusals on the sign-in and register pages, the administrator's session stayed open*/}
+
+{/*source: scorpion@v0.20.0 modules/core-identity/README.md ("OIDC sign-in": issuer exactly the document's issuer, discovery redirects 301 to 308 at most 3 and only to the issuer's own origin; the address stored verified with email_verified true or trustEmail, else unverified with the verification mail; username from usernameClaim, else preferred_username, else the address; display name from displayNameClaims; "Claim mapping": the five settings, the log line oidc claims received with the names only; "An address another account holds": verified starts the link mail, unverified creates the account without the address and sends identity.oidc-address-in-use) and docs/adr/0059-oidc-claim-mapping-userinfo-and-discovery-redirects.md*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user) with Scorpion's stub provider as Example University: the form fields Username claim, Display name claims, Trust the address, Claims shown to approvers and Read userinfo with their hints; a first sign-in with an unverified address (ada: the mail Confirm your email address for Scorpion); with demo-user's address unverified (bob: the account without the address, the notice Someone signed in to Scorpion with Example University and your address to demo-user, no link); Display name claims given_name family_name and Claims shown to approvers schac_home_organization shown on the pending list*/}

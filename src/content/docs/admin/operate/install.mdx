@@ -6,7 +6,7 @@ audience: admin
 modules: []
 roles: []
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -16,7 +16,7 @@ import Setting from '@components/Setting.astro';
 
 ## Goal
 
-Run Scorpion `v0.19.0` with the `full` profile and its PostgreSQL database on one machine, and create the first administrator account. At the end the instance answers on `http://localhost:3000` and you can sign in.
+Run Scorpion `v0.20.0` with the `full` profile and its PostgreSQL database on one machine, and create the first administrator account. At the end the instance answers on `http://localhost:3000` and you can sign in.
 
 This page sets up a working instance on the machine itself. To serve it to other people under a public address, put a reverse proxy with HTTPS in front of it afterwards: see [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/). For the parts of an instance and the other profiles, see [Deployment overview](/admin/operate/deployment/).
 
@@ -55,7 +55,7 @@ Create an empty directory for the instance, for example `scorpion`, and run ever
          retries: 30
 
      scorpion:
-       image: ghcr.io/scorpion-monitoring/scorpion:0.19.0-full
+       image: ghcr.io/scorpion-monitoring/scorpion:0.20.0-full
        restart: unless-stopped
        environment:
          DATABASE_URL: postgres://scorpion:${POSTGRES_PASSWORD}@postgres:5432/scorpion

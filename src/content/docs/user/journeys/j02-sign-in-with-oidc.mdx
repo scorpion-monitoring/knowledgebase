@@ -7,7 +7,7 @@ modules: []
 roles: [Admin]
 journey: j02
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 draft: false
 ---
 
@@ -39,11 +39,11 @@ An instance can let you sign in with the account of your home institution or ano
 
 2. Learn that the new account waits for approval
 
-   The provider sends you back to the instance, which shows the page **Your account is waiting for approval**. The instance has created your account, but you are not signed in. You get a mail when an administrator has decided.
+   The provider sends you back to the instance, which shows the page **Your account is waiting for approval**. The instance has created your account, but you are not signed in. <Since version="v0.20.0" /> The page says that you will be told by mail if your provider gave the instance an address, and that if you already have an account on the instance, you should sign in with it and add the provider on your profile page instead.
 
-   The user name of the new account comes from the provider: the user name it sends, otherwise the part of your address before the `@`. The instance stores your email address only if the provider says that it has verified it.
+   The user name of the new account comes from the provider: the user name it sends, otherwise the part of your address before the `@`. <Since version="v0.20.0" /> If the provider did not say that your address is verified, you also get the mail **Confirm your email address for Scorpion** (with the instance's name). Open its link to confirm the address; the approval does not wait for it.
 
-   <Since version="v0.16.1" /> The administrators get the mail **Registration request from** followed by your user name, as for a registration with a password.
+   <Since version="v0.16.1" /> The administrators get the mail **Registration request from** followed by your user name, as for a registration with a password. <Since version="v0.20.0" /> It names your provider and what the provider sent about you, such as your name.
 
    <JourneyShot
      journey="j02"
@@ -82,6 +82,7 @@ The instance shows a short message on the sign-in page when the sign-in at the p
 - **"The sign-in provider could not be reached or answered unexpectedly. Try again later."** The provider did not answer the instance. Try again later; if it keeps happening, tell the administrators.
 - **"This account may not sign in."** The account was rejected or deactivated.
 - **"If an account already uses the address your provider gave us, its owner has been sent a message with a link. Nobody was signed in."** You already have an account on the instance with that email address, for example one you registered with a password. The instance does not connect the provider to it by itself: the mail to that account's address has a link that does, within 10 minutes, after you sign in to that account. [Connect a sign-in provider to your account](/user/how-to/connect-a-sign-in-provider/) explains it.
+- **You already had an account on the instance.** <Since version="v0.20.0" /> The sign-in at the provider created a second account, which waits for approval. Sign in with your existing account and [connect the provider to it](/user/how-to/connect-a-sign-in-provider/) on your profile page. The waiting account is then withdrawn. If the provider gave the address of your existing account, that account also got a mail that someone signed in with the provider and your address.
 - **The waiting page appears again after a while.** Nobody has approved the account yet. You get a mail when it has been decided.
 
 ## Related
@@ -92,10 +93,12 @@ The instance shows a short message on the sign-in page when the sign-in at the p
 
 {/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j02-sign-in-with-oidc.spec.ts (the steps; the approval happens between steps 2 and 3, outside the person's steps; Sign in with …, /login?error=account-pending, Your account is waiting for approval, Account menu, Signed in as)*/}
 
-{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": first login creates a pending user, the address stored only with email_verified true, the user name from preferred_username or the address; "Linking a provider by mail confirmation": nothing linked, /login?notice=check-mail, the link works 10 minutes; login state 10 minutes) and ui/messages.ts (login.withProvider, login.or, login.oidcError.*, login.notice.checkMail)*/}
+{/*source: scorpion@v0.19.0 modules/core-identity/README.md ("OIDC sign-in": first login creates a pending user, the user name from preferred_username or the address; "Linking a provider by mail confirmation": nothing linked, /login?notice=check-mail, the link works 10 minutes; login state 10 minutes) and ui/messages.ts (login.withProvider, login.or, login.oidcError.*, login.notice.checkMail)*/}
 
 {/*source: scorpion@v0.19.0 CHANGELOG.md 0.16.1 d070b8f (the registration request mail for a first OIDC sign-in) and 0.7.0 b1c8a96 (a failed provider sign-in shows a message from a fixed list, ADR-0029)*/}
 
 {/*source: checked on a 0.19.0-full instance on 2026-12-03 with Scorpion's stub provider (packages/testing/src/oidc-provider.ts, which has no sign-in page of its own) listed as "Example University": the button, the waiting page at /login?error=account-pending, the mails Registration request from newbie (to demo-admin) and Your account on Scorpion was approved, no welcome or confirmation mail, the second sign-in landing on the start page with Signed in as newbie; a rejected provider account ("Rejé Me" became reje-me) refused with This account may not sign in.; a first sign-in with the address of an existing account landing on /login?notice=check-mail and the mail Link Example University to your Scorpion account? (10 minutes, once)*/}
 
-{/*The body text of the waiting page mentions a password even after a provider sign-in; the page names the page by its heading only (decided 2026-12-03, K3 S4: no Scorpion issue).*/}
+{/*source: scorpion@v0.20.0 modules/core-identity/ui/messages.ts (pending.bodyProvider, pending.otherAccount; the waiting page after a provider sign-in no longer mentions a password), README.md ("OIDC sign-in": an unverified address stored with the verification mail; "Taking an identity over from a duplicate account") and CHANGELOG.md 0.20.0 8927dfb*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user) with Scorpion's stub provider as Example University: the waiting page with both new paragraphs, the mail Confirm your email address for Scorpion after a sign-in with an unverified address, Registration request from ada with the provider; a duplicate account (bob) withdrawn when demo-user connected Example University on the profile*/}

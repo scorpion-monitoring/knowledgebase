@@ -6,18 +6,19 @@ audience: admin
 modules: []
 roles: [Admin]
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import Permission from '@components/Permission.astro';
 import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
 
 ## Goal
 
 Let a person who registered use the instance, or turn the registration down. A new account waits for approval: it cannot sign in until an administrator approves it, and the approval gives it a role.
 
-Accounts wait for approval whether the person registered with a password or signed in with an OIDC provider for the first time. The setting <Setting module="core.identity" key="approvalPolicy" /> decides this, and `v0.19.0` has one policy, `manual`: every new account waits.
+Accounts wait for approval whether the person registered with a password or signed in with an OIDC provider for the first time. The setting <Setting module="core.identity" key="approvalPolicy" /> decides this, and `v0.20.0` has one policy, `manual`: every new account waits.
 
 The journeys [Register an account and get approved](/user/journeys/j01-register-and-get-approved/) and [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) show what the person sees before and after your decision.
 
@@ -33,7 +34,15 @@ The journeys [Register an account and get approved](/user/journeys/j01-register-
 
 1. Find out that someone is waiting. When a person registers, everybody who holds the role Admin gets a mail **Registration request from** followed by the user name, and an item in their inbox. The dashboard card **Registrations waiting for approval** shows how many accounts wait.
 
-2. Open the list. Follow the link in the mail, choose **Review the registrations** on the dashboard card, or go to **Administration** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address and the time of the request, oldest first.
+   <Since version="v0.20.0" /> For an account from a first sign-in with a provider, the mail also names the provider, marks an address the provider did not vouch for with "not confirmed", and lists what the provider sent: the name and the claims the provider's settings show to approvers.
+
+2. Open the list. Follow the link in the mail, choose **Review the registrations** on the dashboard card, or go to **Administration** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address, **Signed in with** and the time of the request, oldest first.
+
+   <Since version="v0.20.0" /> **Signed in with** says **Password registration**, or names the provider of a first sign-in, with the name and the claims that the provider sent. Look at it before you approve:
+   - "not confirmed" next to the address: the provider did not say that the address is verified. The person got a mail to confirm it.
+   - "This address belongs to the account" followed by a user name (or "This address belongs to another account." if you cannot read accounts): the address is already another account's. The new account was created without it, and that account's holder got a notice. The person may already have an account and may want to [connect the provider to it](/user/how-to/connect-a-sign-in-provider/) instead.
+
+   The instance deletes what the provider sent when you approve or reject the account. Which claims are shown is set per provider in [Choose how people sign in](/admin/administer/sign-in-methods/).
 
 3. Choose the role under **Role given on approval**. Every account you approve on this page gets this role, and only this role. Choose **User** for an ordinary account.
 
@@ -55,7 +64,7 @@ If another administrator decided on the account first, the page says "This accou
 
 ## Undo or roll back
 
-An approval cannot be taken back as such. To limit what an approved person can do, change their roles on their account page; to stop them from signing in, deactivate the account there. `v0.19.0` cannot reactivate a deactivated account.
+An approval cannot be taken back as such. To limit what an approved person can do, change their roles on their account page; to stop them from signing in, deactivate the account there. `v0.20.0` cannot reactivate a deactivated account.
 
 A rejection cannot be undone. The rejected account keeps its user name and email address until the hourly cleanup removes it, <Setting module="core.identity" key="retention.purgeAfterDays" /> days after the rejection (30 by default). Until then, a new registration with that user name is refused with "This username is already taken.", and one with that address creates no account. Afterwards the person can register again.
 
@@ -70,3 +79,7 @@ A rejection cannot be undone. The rejected account keeps its user name and email
 {/*source: scorpion@v0.19.0 modules/core-identity/ui/admin/messages.ts (admin.pending.*, admin.users.status.*, nav.admin.pending) and ui/messages.ts (pending-approval page)*/}
 
 {/*source: checked on a 0.19.0-full instance on 2026-12-03: two registrations, the mails "Registration request from kb-applicant-a" with the link to /admin/users/pending, the dashboard card, approve with Reviewer ("kb-applicant-a was approved.", mail "Your account on Scorpion was approved"), reject with its dialog ("kb-applicant-b was rejected.", mail "Your registration on Scorpion was not approved"), the Rejected filter, a new registration with the rejected name (409 "This username is already taken."), and an account with only Reviewer shown as signed out*/}
+
+{/*source: scorpion@v0.20.0 modules/core-identity/README.md ("Claim mapping": what the approvers see, signIn on GET /users/pending, addressInUse and addressHeldBy for a caller with core.identity.user.read, cleared on approval or rejection; "An address another account holds") and ui/admin/messages.ts (admin.pending.signIn, password, unconfirmed, addressInUse, addressHeldBy)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user, upgraded from 0.19.0) with Scorpion's stub provider listed as Example University: the column Signed in with (Password registration, Example University), ada's address marked not confirmed, bob with demo-user's address and the line This address belongs to the account demo-user., the name and schac_home_organization shown; the mail Registration request from ada (not confirmed) and from bob (They signed in with Example University, which sent: Name, schac_home_organization)*/}

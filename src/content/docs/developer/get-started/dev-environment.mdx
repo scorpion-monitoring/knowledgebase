@@ -5,7 +5,7 @@ pageType: how-to
 audience: developer
 modules: []
 since: v0.14.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -30,7 +30,7 @@ Every checkout of Scorpion uses the same Docker Compose project, `scorpion-dev`,
 Clone the release this knowledge base describes and install the dependencies:
 
 ```sh sample="clone"
-git clone --depth 1 --branch v0.19.0 https://github.com/scorpion-monitoring/scorpion.git
+git clone --depth 1 --branch v0.20.0 https://github.com/scorpion-monitoring/scorpion.git
 cd scorpion
 pnpm install --frozen-lockfile
 ```
@@ -75,7 +75,7 @@ To contribute, you work on the `dev` branch instead; see [How Scorpion is develo
    Mail now goes to the local Mailpit (web UI: http://localhost:8025).
    ```
 
-   `pnpm dev` tries this too, but at `v0.19.0` it runs the command without the variables from `.env`. Unless `DATABASE_URL` is set in your shell, the command stops with "Invalid configuration" and `pnpm dev` prints "Could not point the mail settings at Mailpit". Running it yourself with `--env-file=.env` works. It writes nothing when mail settings are already stored, and it refuses to run with `NODE_ENV=production`. Mail then arrives in Mailpit's web interface at `http://localhost:8025`.
+   `pnpm dev` tries this too, but at `v0.20.0` it runs the command without the variables from `.env`. Unless `DATABASE_URL` is set in your shell, the command stops with "Invalid configuration" and `pnpm dev` prints "Could not point the mail settings at Mailpit". Running it yourself with `--env-file=.env` works. It writes nothing when mail settings are already stored, and it refuses to run with `NODE_ENV=production`. Mail then arrives in Mailpit's web interface at `http://localhost:8025`.
 
 4. Fill the instance with demo data:
 

@@ -5,7 +5,7 @@ pageType: explanation
 audience: admin
 modules: []
 since: v0.4.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
 import EnvVar from '@components/EnvVar.astro';
@@ -21,7 +21,7 @@ A Scorpion instance is configured in three places. **Environment variables** say
 
 ## Environment variables
 
-The environment holds only what a process needs before it can read anything from the database, or what differs between the processes of one instance. The release `v0.19.0` reads ten variables:
+The environment holds only what a process needs before it can read anything from the database, or what differs between the processes of one instance. The release `v0.20.0` reads ten variables:
 
 - <EnvVar name="DATABASE_URL" /> and <EnvVar name="SECRETS_KEY" /> are required. <EnvVar name="SECRETS_KEY_NEXT" /> is set only while you [rotate the key](/admin/operate/secrets/).
 - <EnvVar name="ORIGIN" />, <EnvVar name="BASE_PATH" /> and <EnvVar name="PORT" /> say where the instance is reachable: see [Reverse proxy, origin and base path](/admin/operate/reverse-proxy/).

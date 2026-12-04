@@ -1,35 +1,135 @@
 ---
-title: "Create a service with the wizard"
-description: "Step by step: create a service with the wizard."
+title: 'Create a service with the wizard'
+description: 'As a member of a provider, create a service step by step: names, licence, the organisations behind it, a contact point, the KPIs and an icon.'
 pageType: tutorial
 audience: user
 modules: [registry.services]
-roles: []
+roles: [User]
 journey: j06
-draft: true
+since: v0.9.0
+verifiedAgainst: v0.20.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Permission from '@components/Permission.astro';
+import RequiresModule from '@components/RequiresModule.astro';
+import Setting from '@components/Setting.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K4.
+A <Term id="service" /> in the registry belongs to the provider that runs it. In this journey a member of a provider adds a new service with the wizard: its short name and name, a licence chosen from the SPDX list, its stage, a description and a further link, the provider and a consortium, and a contact point. Going back and forth keeps what you typed, and nothing is saved until you create the service. You then give it an icon and find it in the catalogue.
 
 ## Before you start
 
 <JourneyMeta id="j06" />
 
+- **Provider member:** an active account with the role User that is an approved member of the provider that runs the service. If you are not a member yet, [request membership in a provider](/user/journeys/j05-request-membership/) first. Creating needs <Permission id="registry.services.service.create" />, which the role User holds, and the membership of the provider.
+- The data of the service: a short name for its address, a name, its licence and stage, a description, its web address and further pages about it, the consortia it belongs to, and a role address for contact, such as a helpdesk. Only the short name, the name, the stage and the provider are required.
+- An icon, if you want one: a PNG, JPEG, WebP, GIF or SVG file no larger than <Setting module="core.blob" key="maxBytes" />, which is 2 MB unless your administrators changed it.
+- What the form asks depends on the instance's image. [What the service form asks](/modules/registry-services/admin/service-form/) lists the steps of the published images.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open the wizard from the catalogue
+
+   Choose **Services** in the navigation, then **New service** at the top right. The page **New service** says that nothing is saved until you create the service. A bar shows the four steps, **Basics**, **Who runs it**, **Contact** and **KPIs**, and the first step, **Step 1 of 4: Basics**, opens.
+
+2. Enter the short name and the name
+
+   Enter the **Short name (used in the address)**: letters, digits, `.`, `_` and `-`. It becomes part of the service's address, and a member cannot change it later; [edit a service](/user/journeys/j07-edit-service/) shows who can. Enter the **Name** that people will recognise.
+
+3. Search for a licence and choose it
+
+   Type part of the licence's name or its <Term id="spdx-licence-identifier" /> into **Licence**, for example `MIT`. A line says how many licences were found, and the list shows each with its name and identifier, marked **OSI approved** where the Open Source Initiative has approved it. Choose the licence. The field then says **Chosen licence:** and its name; **Remove the licence** clears it. [Where the licence list comes from](/modules/registry-services/admin/licence-data/) explains the list and why a search can be slow.
+
+   **Stage** is **Development** at first. Change it if the service is a **Demonstrator**, in **Production** or **Terminated**.
+
+4. Write a description and add a further link
+
+   Write a **Description** and enter the **Web address of the service**. Under **Further links**, choose **Add** and enter the address of another page about the same service, such as its entry in another registry.
+
+   The **Icon** field says that you can add the icon on the next screen, once the service exists. Choose **Next**.
+
+5. Choose the organisation that runs the service and a consortium
+
+   **Step 2 of 4: Who runs it** opens. Under **Operated by**, choose the provider. The list offers only the organisations you are an approved member of. Under **Part of**, tick the consortia the service belongs to, if any. Choose **Next**.
+
+6. Enter a contact point
+
+   **Step 3 of 4: Contact** asks for a contact point: a role address of the organisation, such as a helpdesk, never a personal one. Enter the **Contact address** and, under **Kind of contact**, a word such as `support`. Leave both empty to give no contact point.
+
+7. Go back and find what you typed kept
+
+   Choose **Back** twice. **Step 1 of 4: Basics** shows the short name, the name and the chosen licence as you entered them. Nothing is saved yet, and nothing is lost. Choose **Next** twice to return to the contact step, which also kept its values.
+
+8. Go on to the KPIs step without choosing a set
+
+   Choose **Next**. **Step 4 of 4: KPIs** opens.
+
+   <RequiresModule id="kpi.framework">
+   <Since version="v0.11.0" /> The KPIs step comes from the KPI modules. Every published image that has the service registry has it. Under **KPI set** you can choose the set of <Term id="key-performance-indicator">KPIs</Term> that fits the service, or leave **No KPI set** and choose later on the service page. This journey leaves it empty.
+   </RequiresModule>
+
+9. Create the service
+
+   Choose **Create service**. The page says **Service created** and that the service was created, and offers the icon. **Open** followed by the service's name opens its page; **Back to the services** opens the catalogue.
+
+   If a field is wrong, the wizard goes back to the step with the field and says what is wrong there, and nothing is created. A short name that another service has, or had before, gets "This short name is already taken, or a service used it once. Choose another one."
+
+   <JourneyShot
+     journey="j06"
+     name="service-created"
+     alt="After Create service, the heading Service created, the message that the service was created and that you can add its icon now, and the field Upload an icon."
+   />
+
+10. Upload an icon
+
+    Under **Upload an icon**, choose the file. The icon appears at once and is saved; **Remove the icon** takes it away.
+
+    {/*Backlog "Found in K4", "The logo hint gives the wrong limit": the icon has the same fixed 8 MB hint (modules/registry-services/ui/limits.ts); decided 2026-12-04 to give the real limit, as for the logo.*/}
+    The hint under the field says "at most 8 MB", but the instance accepts files up to <Setting module="core.blob" key="maxBytes" /> only. A larger file is refused with "The file is empty, damaged or not a supported image." If you see that message for an image that opens elsewhere, make the file smaller.
+
+11. Find the service in the catalogue
+
+    Choose **Back to the services**, and type the name into **Search by name or short name**. <Since version="v0.15.0" /> The catalogue searches as you type. The row of the new service shows its icon, its name, the provider under **Operated by**, the consortium's abbreviation under **Part of**, and the stage.
+
+    <JourneyShot
+      journey="j06"
+      name="catalogue-with-new-service"
+      alt="The catalogue, searched for the new service, has one row with its icon, the provider under Operated by, the consortium's abbreviation under Part of and the stage Development."
+    />
 
 </Steps>
 
 ## Result
 
+The service exists and is **Private**: every signed-in person can find and read it, but it has no public page. The members of the provider can change it from now on. A Reviewer or an administrator can make it public; [Publish services and run the public catalogue](/modules/registry-services/admin/publication/) explains publication.
+
+Next, [edit the service](/user/journeys/j07-edit-service/).
+
 ## If something goes wrong
 
+- **No button New service.** Your account may not create services. Ask your administrators.
+- **Operated by offers no organisation, or not yours.** You are not yet an approved member of the provider. [Request membership in a provider](/user/journeys/j05-request-membership/) and wait for the decision.
+- **The short name is refused.** It contains a character other than letters, digits, `.`, `_` and `-`, or another service has it or had it before. Choose another one.
+- **The licence search finds nothing.** Search by another part of the name or by the identifier. [Where the licence list comes from](/modules/registry-services/admin/licence-data/) describes unknown and deprecated licences.
+- **The icon is refused with "The file is empty, damaged or not a supported image."** The file is larger than <Setting module="core.blob" key="maxBytes" />, or it is not an image of a supported type.
+
 ## Related
+
+- [Edit a service and rename its slug](/user/journeys/j07-edit-service/): change the service later.
+- [What the service form asks](/modules/registry-services/admin/service-form/): the steps of the form in the published images.
+- [Publish services and run the public catalogue](/modules/registry-services/admin/publication/): who makes a service public.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j06-create-service.spec.ts (the steps; New service, /services/new, Step 1 of 4: Basics, Short name, Name, the licence search with licences found, OSI approved, Chosen licence: MIT License, Stage Development, Description, Further links, Add, You can add the icon on the next screen, Next, Step 2 of 4: Who runs it, Operated by with only the member's organisation, the consortium checkbox, Step 3 of 4: Contact, not a personal one, Contact address, Kind of contact, Back, Step 4 of 4: KPIs, Create service, Service created, … was created., Upload an icon, Icon of …, Back to the services, Search by name or short name), unchanged at v0.20.0*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/ui/messages.ts (services.new.*, the wizard steps and hints, the icon block) and ui/limits.ts (the fixed 8 MiB of the hint), module.ts (authz.defaultRole: user holds create), modules/registry-services/README.md ("The create wizard (sprint 5)", "Permissions" and "The policy `service.member` and the three groups (ADR-0036)": create needs an approved membership of the provider; "Service layer": the slug rules and the 409 of a taken or retired slug); CHANGELOG.md 0.9.0 4292608 (the create wizard) and fea880e (the service page, private by default), 0.11.0 88292e0 (the KPIs step of kpi.framework) and 0.15.0 c2e8cab (the catalogue searches as you type)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user): kb-member of KBSRCA created kb-wizard-svc from Services, New service; the step bar Basics, Who runs it, Contact, KPIs; 20 licences found. for MIT with OSI approved; Operated by offered only KBSRCA; ERN ticked; Back twice kept the values; Step 4 of 4: KPIs with No KPI set and Demo core KPIs; Create service, Service created; a 3 MB PNG refused with The file is empty, damaged or not a supported image.; a second wizard with the short name kb-wizard-svc sent back to step 1 with This short name is already taken, or a service used it once.; a small PNG saved; the catalogue row with KBSRCA and ERN. The exported screenshots wizard-basics and wizard-organisation are left out (decided 2026-12-04, K4 S3): they were taken on a development build and show the JSON console (development only), which released images do not have.*/}

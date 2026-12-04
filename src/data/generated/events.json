@@ -236,6 +236,41 @@
   },
   {
     "module": "core.identity",
+    "name": "identity.authMethod.moved@1",
+    "payloadSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "fromUserId": {
+          "type": "string"
+        },
+        "fromUsername": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "provider",
+        "fromUserId",
+        "fromUsername"
+      ],
+      "type": "object"
+    },
+    "subscribers": [
+      "core.audit"
+    ]
+  },
+  {
+    "module": "core.identity",
     "name": "identity.email.verified@1",
     "payloadSchema": {
       "additionalProperties": false,

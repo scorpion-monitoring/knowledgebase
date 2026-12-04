@@ -1,35 +1,145 @@
 ---
-title: "Edit a service and rename its slug"
-description: "Step by step: edit a service and rename its slug."
+title: 'Edit a service and rename its slug'
+description: 'As a member of the provider, change a service; as a manager, also give it a new short name or move it to another organisation you manage.'
 pageType: tutorial
 audience: user
 modules: [registry.services]
-roles: []
+roles: [User]
 journey: j07
-draft: true
+since: v0.9.0
+verifiedAgainst: v0.20.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Setting from '@components/Setting.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K4.
+The approved members of a provider maintain its services: the name, licence, stage, description, links, contact point, icon and consortia. Two values identify a service and are kept fixed for them: its short name, which is part of its address, and the provider that runs it. Only a manager of the provider or an administrator changes those. This journey has two parts. In steps 1 to 11 a member edits a service. In steps 12 to 16 a manager gives another service a new short name and moves it to another organisation the manager manages.
 
 ## Before you start
 
 <JourneyMeta id="j07" />
 
+- **Provider member** (steps 1 to 11): an active account with the role User that is an approved member of the service's provider. See [request membership in a provider](/user/journeys/j05-request-membership/).
+- **Provider manager** (steps 12 to 16): an active account with the role User that is a manager of the service's provider and of the organisation the service moves to. A manager is a member who has been made manager by an administrator or by another manager.
+- A service of the provider, for example one you created in [create a service with the wizard](/user/journeys/j06-create-service/).
+- For an icon: a PNG, JPEG, WebP, GIF or SVG file no larger than <Setting module="core.blob" key="maxBytes" />, which is 2 MB unless your administrators changed it.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open the page of the service
+
+   Open the service from **Services**, or go to its address, which ends in its short name. The page shows the service in words: its name, the badge **Private** ("Only signed-in people can read this service."), its description, **Short name**, **Stage**, **Licence**, **Operated by** with a link to the provider, **Part of**, **Further links** and **Contact**. A member sees no **Make public** button: [publication](/modules/registry-services/admin/publication/) is for Reviewers and administrators.
+
+2. Open the edit form
+
+   Choose **Edit**. The form **Edit** followed by the service's name opens on the same page.
+
+   <JourneyShot
+     journey="j07"
+     name="edit-form"
+     alt="The edit form of a member: the Icon block at the top, then Fixed values with the short name and Operated by as plain text and the line that only a manager of the provider or an administrator can change these."
+   />
+
+3. See that the short name and the owner are fixed, with the reason
+
+   Under **Fixed values**, the **Short name (used in the address)** and **Operated by** are text, not fields, with the line "Only a manager of the provider or an administrator can change these." The other fields can be changed. Below the form, **Nothing has changed yet.** stands where the save button will appear.
+
+4. Change the name, and see the save button follow the change
+
+   Change the **Name**. **Save changes** appears. If you type the old name back, it disappears again: the form offers to save only when something differs from the stored service. Enter the new name.
+
+5. Change the description and the stage
+
+   Change the **Description**, and choose another **Stage**, for example **Production**.
+
+6. Choose another licence
+
+   Type the new licence's name or identifier into **Licence**, for example `Apache-2.0`, and choose it in the list. The field says **Chosen licence:** and the new name. [Where the licence list comes from](/modules/registry-services/admin/licence-data/) explains the list.
+
+7. Add a link and change the contact point
+
+   Under **Further links**, choose **Add** and enter the address. Change the **Contact address** and the **Kind of contact**, for example to `helpdesk`.
+
+8. Swap the consortium
+
+   Under **Part of**, clear the consortium the service no longer belongs to and tick the new one.
+
+9. Upload an icon
+
+   Under **Icon**, choose the file for **Upload an icon**. The icon is saved at once, without **Save changes**, and the message "The icon was saved." appears.
+
+   {/*Backlog "Found in K4", "The logo hint gives the wrong limit": the icon has the same fixed 8 MB hint (modules/registry-services/ui/limits.ts); decided 2026-12-04 to give the real limit, as for the logo.*/}
+   The hint says "at most 8 MB", but the instance accepts files up to <Setting module="core.blob" key="maxBytes" /> only. A larger file is refused with "The file is empty, damaged or not a supported image."
+
+10. Save the changes
+
+    Choose **Save changes**.
+
+11. Read the new record in words
+
+    The form closes, and the page says "Your changes were saved." It shows the new name as its heading, the new stage, licence and description, both further links, the new contact point, the icon, and the new consortium under **Part of**. The old consortium is gone.
+
+    <JourneyShot
+      journey="j07"
+      name="service-after-edit"
+      alt="The service page after saving: the message Your changes were saved., the new name as the heading and the icon beside it, the stage Production and the new licence."
+    />
+
+12. Open the service by its id and the edit form
+
+    From here a manager of the provider acts, on another service. A service can also be opened by its id instead of its short name; the address then changes to the one with the short name. Choose **Edit**. For a manager, the form has no **Fixed values**: **Short name (used in the address)** and **Operated by** are fields.
+
+13. Try a short name that is taken and read the error on the field
+
+    Enter a short name that another service has, and choose **Save changes**. The field is marked, with "This short name is already taken, or a service used it once. Choose another one." Nothing is saved, and what you typed stays in the field. Enter a short name that is free; the message goes away.
+
+14. Move the service to another organisation you manage and save
+
+    **Operated by** offers only the organisations you manage. Choose the organisation the service moves to, and choose **Save changes**.
+
+15. Land on the new address with a note that the old one still works
+
+    The page opens at the address with the new short name. A message says that the service now has the new short name and that the old address still works. **Operated by** names the new organisation.
+
+16. Open the old address and the id and land on the new one
+
+    Open the old address, or the address with the service's id: both lead to the address with the new short name. The old short name stays reserved for this service; no other service can take it.
 
 </Steps>
 
 ## Result
 
+The service has a new name, description, stage, licence, links, contact point, icon and consortium, all changed by a member of its provider. The second service has a new short name and belongs to another organisation, changed by a manager. Links to its old address keep working.
+
+Each change is recorded in the audit trail, with the fields that changed and whether a member, a manager or an administrator changed them.
+
 ## If something goes wrong
 
+- **No Edit button.** You are not an approved member of the service's provider. [Request membership in a provider](/user/journeys/j05-request-membership/), or ask a member to change it.
+- **The short name and Operated by cannot be changed.** Only a manager of the provider or an administrator can change them. Ask a manager of your provider.
+- **The organisation you want is not offered under Operated by.** You can move a service only to an organisation you manage. Ask an administrator, or a manager of that organisation, to make you a manager there, or ask an administrator to move the service.
+- **"This short name is already taken, or a service used it once. Choose another one."** Another service has the short name, or had it before. Short names are never given to a second service, so that old links stay right.
+- **The icon is refused with "The file is empty, damaged or not a supported image."** The file is larger than <Setting module="core.blob" key="maxBytes" />, or it is not an image of a supported type.
+
 ## Related
+
+- [Create a service with the wizard](/user/journeys/j06-create-service/): the form's fields, the first time.
+- [Request membership in a provider](/user/journeys/j05-request-membership/): become a member, and so an editor, of a provider's services.
+- [Publish services and run the public catalogue](/modules/registry-services/admin/publication/): make a service public or private again.
+- [What the service form asks](/modules/registry-services/admin/service-form/): the fields of the form in the published images.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j07-edit-service.spec.ts (two tests: a member edits steps 1 to 11, a manager of two organisations renames and moves steps 12 to 16; Private, no Make public, Edit, Edit …, Fixed values, Only a manager of the provider or an administrator can change these., Save changes following the change, Production, Apache License 2.0, Further links, Contact address, Kind of contact, Part of, Upload an icon, The icon was saved., Your changes were saved., rel noopener noreferrer; the service opened by id lands on its slug, This short name is already taken, Operated by with only the managed organisations, The old address still works., the old address and the id redirect, the old slug refused for a new service with 409; the audit entries registry.service.updated@1 with by member or manager and registry.service.slugChanged@1), unchanged at v0.20.0*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("The policy `service.member` and the three groups (ADR-0036)": members edit, managers also edit-identity, the slug and the provider; "Service layer": a retired slug is kept and redirects, the provider only to an organisation the manager manages) and ui/messages.ts (services.edit.*, services.page.*), ui/limits.ts (the fixed 8 MiB of the hint); CHANGELOG.md 0.9.0 dc50d50 (three groups act on a service, the identity of a service) and fea880e (the service page and editing)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user): kb-member edited kb-wizard-svc (Private, Only signed-in people can read this service., Edit, Fixed values with the line Only a manager of the provider or an administrator can change these., Nothing has changed yet., Save changes after a change, Production, Apache License 2.0, a second further link, a new contact address of kind helpdesk, ERN swapped for KBCON, a small icon saved at once, Your changes were saved.); kb-manager, manager of KBSRCA and KBSRCC and plain member of KBSRCD, opened kb-move-old by its id (landed on its slug), the slug kb-taken refused with This short name is already taken, or a service used it once. Choose another one., Operated by offered KBSRCA and KBSRCC but not KBSRCD, saved as kb-move-new under KBSRCC with KB kb-move-old now has the short name kb-move-new. The old address still works., and the old address redirected*/}
+
+{/*Not quoted (decided 2026-12-04, K4 S3): the hint under Operated by in a manager's edit form is the wizard's "You can only choose an organisation you are an approved member of.", but the list offers only the organisations the manager manages (backlog.md "Found in K4").*/}

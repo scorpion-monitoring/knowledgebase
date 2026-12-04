@@ -1,35 +1,130 @@
 ---
-title: "Find services in the catalogue"
-description: "Step by step: find services in the catalogue."
+title: 'Find services in the catalogue'
+description: 'Search the service catalogue, filter it by stage and consortium, read the counts, sort it and page through it.'
 pageType: tutorial
 audience: user
 modules: [registry.services]
-roles: []
+roles: [User]
 journey: j08
-draft: true
+since: v0.9.0
+verifiedAgainst: v0.20.0
+draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
+import JourneyShot from '@components/JourneyShot.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
 
 ## Overview
 
-This page is filled in KB milestone K4.
+The <Term id="service-catalogue" /> lists every service of the instance for signed-in people. In this journey you search it by name, page through the results, filter them by stage and by consortium, read how many services each filter value has, and sort the list. The first part works with filters on a long list; the second part looks at services with several consortia and services with none.
+
+<Since version="v0.15.0" /> The catalogue has three looks for its search and filters, and the administrators choose one for the instance. This page describes the look **combined**, which a new instance has: one box for the search and the filters. In the looks **bar** and **sidebar** the steps are the same, but the filters sit in a row of buttons above the list or in a column of tick boxes beside it. [Choose the catalogue look and who sees contact points](/modules/registry-services/admin/catalogue-and-contact/) shows the three looks.
 
 ## Before you start
 
 <JourneyMeta id="j08" />
 
+- **User:** any active account. Every signed-in person can read the catalogue.
+- The instance needs services to find. The counts in the steps below come from a list of 24 services that share a word in their names. Your instance shows its own numbers.
+
 ## Steps
 
 <Steps>
 
-1. Placeholder step.
+1. Open the catalogue from the navigation and search by name
+
+   Choose **Services** in the navigation. The page **Services** lists the services in a table: **Service** (the icon and the name), **Operated by**, **Part of** (the consortia, by abbreviation) and **Stage**. Type a word of the name, or the short name, into **Search by name or short name**. The list follows as you type, and a line above it says how many services match, for example "24 services match".
+
+2. Page through the results, 20 to a page
+
+   The table shows 20 services to a page, and the line below it says which, for example "1–20 of 24". Choose **Next** for the rest ("21–24 of 24"). **Rows per page** changes the number to 10 or 50.
+
+3. Filter by stage and see the page start again
+
+   Click into the search box. A list **Filter by** opens with the facets you can filter by: **Consortium**, **Stage**, **Licence**, **Provider** and, on instances with the KPI modules, **KPI set**. Choose **Stage**: its values open, each with the number of services that have it, for example **Production (23)** and **Development (1)**. Choose **Production**.
+
+   The value is ticked, and the box shows it as a chip, **Stage: Production**. The list shows only services in production, and starts again on its first page. The line above it says how many match.
+
+4. Read the counts of the other facets over the filtered set
+
+   In the box, choose **‹** to go back to the facets, then **Consortium**. The numbers next to each consortium now count only the services in production. A consortium none of them belongs to is not listed. **No consortium** counts the services that belong to none.
+
+   <JourneyShot
+     journey="j08"
+     name="facet-counts"
+     alt="With the chip Stage: Production in the search box, the open Consortium list counts 22 services for the consortium and 1 for No consortium, and the line below says 23 services match."
+   />
+
+5. Remove the filter
+
+   Choose **×** on the chip **Stage: Production**, or choose **Production** again in its list. The whole list returns.
+
+6. Combine two facets
+
+   Choose **Development** under **Stage**, then a consortium under **Consortium**. With values of two facets chosen, the list shows only the services that match both: here the one service in development that belongs to that consortium. The box shows a chip for each value.
+
+7. Take the filters off one by one
+
+   Choose **×** on each chip. When the last chip is gone, the list shows every service that matches the search.
+
+8. Open a filter that matches nothing
+
+   When no service matches the filters, the line says "No services match", the table says "No service matches.", and **Clear all** takes every filter off. The chosen values stay in their lists with the count **(0)**. This also happens when you open a saved link whose filters no longer match anything.
+
+9. Sort by name and keep the sort after a reload
+
+   The list is sorted by name, A to Z, and the column header **Service** has an arrow up. Choose **Service** to sort Z to A, and again to sort A to Z. The address of the page keeps the search, the filters and the sort, so a reload, a bookmark or a shared link shows the same list.
+
+10. Sort by the organisation that runs the service
+
+    Choose the column header **Operated by** to sort by the provider's name, and choose it again to reverse the order. **Stage** sorts the same way. **Part of** cannot be sorted.
+
+11. Open the catalogue with every service of the tag
+
+    In this part, search again for the word the services share, and choose 50 under **Rows per page**, so that all of them are on one page.
+
+12. Find a service with two consortia once, and one with none
+
+    A service that belongs to two consortia is listed once, with both abbreviations under **Part of**. A service that belongs to no consortium has an empty **Part of**.
+
+13. Read the number of services per consortium
+
+    Open **Consortium** in the box. Each consortium has the number of its services. A service in two consortia counts once for each, so the numbers can add up to more than the services in the list. **No consortium** has the services without one.
+
+14. Choose both consortia
+
+    Choose both consortia under **Consortium**. With two values of one facet chosen, the list shows the services that belong to either: every service of the first consortium, and the one service of the second, listed once. The service without a consortium is not in the list.
+
+15. Narrow to one consortium, then to services with none
+
+    Take the first consortium off: the list shows only the services of the second. Take every filter off with the **×** of the chips, and choose **No consortium**: the list shows only the services that belong to no consortium.
 
 </Steps>
 
 ## Result
 
+You can find a service by its name, narrow a long list with filters, read from the counts how the services divide by stage, consortium, licence or provider, and sort and share the list. Values of different facets narrow the list; values of one facet widen it.
+
+Open a service from the list to read it. To change one that your provider runs, see [edit a service and rename its slug](/user/journeys/j07-edit-service/).
+
 ## If something goes wrong
 
+- **The filters look different.** The administrators chose another look. The search, the facets, the counts and the sort work the same way in each; [Choose the catalogue look and who sees contact points](/modules/registry-services/admin/catalogue-and-contact/) shows them.
+- **"No service matches."** A filter or the search excludes every service. Take the chips off one by one, or choose **Clear all**.
+- **A value is missing from a facet.** A facet lists only values that at least one service in the filtered list has. Take other filters off to see it.
+- **There is no Services in the navigation.** You are not signed in, or the instance has no service registry. Services that have been made public are also listed for people who are not signed in; [Publish services and run the public catalogue](/modules/registry-services/admin/publication/) describes the public pages.
+
 ## Related
+
+- [Create a service with the wizard](/user/journeys/j06-create-service/): add a service to the catalogue.
+- [Choose the catalogue look and who sees contact points](/modules/registry-services/admin/catalogue-and-contact/): the three looks, for administrators.
+- [Publish services and run the public catalogue](/modules/registry-services/admin/publication/): the public pages of published services.
+
+{/*source: scorpion@v0.19.0 apps/web/e2e/journeys/j08-find-services.spec.ts (the steps, run once per look of catalogueFilters; Services in the navigation, Search by name or short name, q=, 20 rows, 1–20 of 24, Next, 21–24 of 24, page=1; Stage Production, f.stage=PROD, the page reset, … services match, the Consortium counts over the filtered set and No consortium, a value without services leaves the list; two facets narrow, two values of one facet widen; No service matches. with the chosen values at (0); aria-sort on Service, dir=desc kept after a reload, sort=provider; pageSize=50; a service with two consortia once, one with none) and e2e/support/services.ts (the looks: combined opens Filter by from the search box, values are options, chips Remove …; bar a row of buttons; sidebar tick boxes and Clear all filters), unchanged at v0.20.0*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/ui/messages.ts (services.catalogue.*, the facets) and README.md ("The catalogue (sprint 4)": facets and counts over the filtered set, OR within a facet and AND across facets, the sort and paging in the address); CHANGELOG.md 0.9.0 f9d1608 (the catalogue), 0.15.0 569a240 (the three looks, combined the default of a new instance) and c2e8cab (search as you type)*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user, look combined, 24 services kbcat with two providers and two consortia, as the spec's fixture): kb-joiner opened Services, typed kbcat (24 services match, 1–20 of 24), Next (21–24 of 24, page=1), the search box opened Filter by with Consortium, Stage, Licence, Provider, KPI set, Stage Production (23) and Development (1), the chip Stage: Production with the button Remove Stage: Production, Consortium A (22) and No consortium (1) under the filter, f.stage=DEV with f.consortium=:none gave No services match, No service matches. and Clear all; the headers Service, Operated by, Part of, Stage; Service sorted with dir=desc, Operated by with sort=provider; Rows per page 10, 20, 50*/}

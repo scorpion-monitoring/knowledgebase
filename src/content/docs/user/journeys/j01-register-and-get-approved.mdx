@@ -7,13 +7,14 @@ modules: []
 roles: [Admin]
 journey: j01
 since: v0.7.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 draft: false
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import JourneyMeta from '@components/JourneyMeta.astro';
 import JourneyShot from '@components/JourneyShot.astro';
+import Since from '@components/Since.astro';
 import Term from '@components/Term.astro';
 
 ## Overview
@@ -68,7 +69,7 @@ A new person registers with a user name, an email address and a password. The ac
 
 7. Open the list of accounts waiting for approval
 
-   The administrator follows the link in the mail, chooses **Review the registrations** on the dashboard card, or goes to **Administration** → **Users** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address and the time of the request.
+   The administrator follows the link in the mail, chooses **Review the registrations** on the dashboard card, or goes to **Administration** → **Users** → **Pending approvals**. The page **Accounts waiting for approval** lists each account with its user name, email address, how the person signed up and the time of the request. <Since version="v0.20.0" /> For a registration with a password, the column **Signed in with** says **Password registration**.
 
    <JourneyShot
      journey="j01"
@@ -121,3 +122,5 @@ Next, [set up your profile](/user/journeys/j03-set-up-profile/).
 {/*source: scorpion@v0.19.0 CHANGELOG.md 0.6.0 c1ec3e4 (password rules: breach set, instance name, user name, address) and 0.7.0 73fe752 (register, check your mail, confirm an email address in the browser)*/}
 
 {/*source: checked on a 0.19.0-full instance on 2026-12-03: two registrations through the page (kb-ana, kb-ben), the Check your mail page, the mails Welcome to Scorpion, Confirm your email address for Scorpion (24 hours, once) and Registration request from (to demo-admin), the confirmation link opened while signed out, the waiting page, the wrong-password refusal, the dashboard card, approve and reject with the dialog, the mails Your account on Scorpion was approved and Your registration on Scorpion was not approved, the account menu (Signed in as, Log out), and the rejected person refused*/}
+
+{/*source: checked on a 0.20.0-full instance on 2026-12-04 (kb-k4-user): the pending list with the column Signed in with (admin.pending.signIn, admin.pending.password in modules/core-identity/ui/admin/messages.ts at v0.20.0), and the exported screenshot pending-accounts of v0.20.0; the rest of the journey's code is unchanged since v0.19.0*/}

@@ -5,10 +5,28 @@ pageType: reference
 audience: all
 modules: []
 since: v0.14.0
-verifiedAgainst: v0.19.0
+verifiedAgainst: v0.20.0
 ---
 
-This knowledge base documents one Scorpion release at a time, now `v0.19.0`. Each time it moves to a newer release, this page gets an entry: what changed in Scorpion for readers of the knowledge base, and which pages changed with it. Scorpion's [changelog](https://github.com/scorpion-monitoring/scorpion/blob/v0.19.0/CHANGELOG.md) has the complete list of changes.
+This knowledge base documents one Scorpion release at a time, now `v0.20.0`. Each time it moves to a newer release, this page gets an entry: what changed in Scorpion for readers of the knowledge base, and which pages changed with it. Scorpion's [changelog](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/CHANGELOG.md) has the complete list of changes.
+
+## v0.19.0 to v0.20.0
+
+`v0.20.0` changes only the sign-in with OpenID Connect providers. Nothing else that this knowledge base describes changed.
+
+### New in Scorpion v0.20.0
+
+- **More providers work** (`v0.20.0`). A provider whose configuration address redirects to another path on its own server now works. Administrators can map the claims a provider sends: which claim makes the user name, which make the display name, whether the provider's addresses count as verified, which claims approvers see, and whether to read the userinfo endpoint.
+- **Addresses a provider does not vouch for are kept** (`v0.20.0`). They used to be dropped. Now they are stored unverified, and the person gets a mail to confirm the address. If another account already has the address, the new account is created without it, and the holder gets a notice.
+- **Approvers see who is asking** (`v0.20.0`). The list of accounts waiting for approval has the column **Signed in with**, and for a provider sign-in, it and the mail to the administrators show what the provider sent.
+- **A second account can be withdrawn** (`v0.20.0`). Someone who signed in at a provider before connecting it to their account got a second, waiting account. Connecting the provider from the profile now moves the sign-in to the existing account and withdraws the waiting one.
+- **The waiting page after a provider sign-in** (`v0.20.0`) no longer says that the password is right.
+
+### Changed in the knowledge base for v0.20.0
+
+- [Choose how people sign in](/admin/administer/sign-in-methods/) describes the new provider fields and what a first sign-in does with the address.
+- [Approve or reject registrations](/admin/administer/registrations/), [Register an account and get approved](/user/journeys/j01-register-and-get-approved/), [Sign in with your institution](/user/journeys/j02-sign-in-with-oidc/) and [Connect a sign-in provider to your account](/user/how-to/connect-a-sign-in-provider/) were checked against `v0.20.0` and describe the changes above.
+- The install, worker and deployment pages name the `0.20.0` images, and the generated reference pages show the data of `v0.20.0`. The upgrade procedure was followed from `0.19.0` to `0.20.0` on a test instance.
 
 ## v0.14.0 to v0.19.0
 
