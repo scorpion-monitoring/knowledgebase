@@ -2,6 +2,8 @@
 // `plannedSpec` is the spec name of Scorpion request R2, which shipped in v0.14.0. `specToday` lists the
 // specs in scorpion@v0.19.0 apps/web/e2e/ that the journey mirrors: the `journeys/jNN-*.spec.ts` spec where
 // it exists (j01 to j10 and j12, checked against the v0.19.0 docs export, journeys.json), otherwise none.
+// K5a S1 checked the actors and roles of J09 to J12 against their specs at scorpion@v0.20.0 (J09 and J10: an
+// approved member of the provider, newPerson('dsmem'); J12: a person with the role `user` and no provider; J11: no spec).
 
 import type { ModuleId } from './modules';
 
@@ -11,9 +13,11 @@ export interface Journey {
   title: string;
   actors: readonly string[];
   /**
-   * Scorpion roles the actors need. Checked against the spec for J01 to J04 (K3) and J05 to J08 (K4 S1);
-   * the others list only the roles the journey names until their milestone checks them. Organisation
-   * roles (member, manager) are not Scorpion roles: they are in `actors`.
+   * Scorpion roles the actors need. Checked against the spec for J01 to J04 (K3), J05 to J08 (K4 S1) and
+   * J09, J10 and J12 (K5a S1, scorpion@v0.20.0); J11 has no spec, so its role was checked against
+   * scorpion@v0.20.0 CHANGELOG.md 0.12.0 (the role `user` holds `kpi.ingestion.v1.write`) in K5a S1. The
+   * others list only the roles the journey names until their milestone checks them. Organisation roles
+   * (member, manager) are not Scorpion roles: they are in `actors`.
    */
   roles: readonly string[];
   /** Optional modules the journey needs. */
@@ -136,6 +140,7 @@ export const journeys: readonly Journey[] = [
     ['kpi.ingestion'],
     ['journeys/j09-submit-kpi-values-form.spec.ts'],
     'K5a',
+    ['User'],
   ),
   j(
     10,
@@ -145,6 +150,7 @@ export const journeys: readonly Journey[] = [
     ['kpi.ingestion'],
     ['journeys/j10-import-kpi-values-file.spec.ts'],
     'K5a',
+    ['User'],
   ),
   j(
     11,
@@ -154,6 +160,7 @@ export const journeys: readonly Journey[] = [
     ['kpi.ingestion', 'public-api'],
     [],
     'K5a',
+    ['User'],
   ),
   j(
     12,
@@ -163,6 +170,7 @@ export const journeys: readonly Journey[] = [
     ['kpi.analytics'],
     ['journeys/j12-read-dashboard-and-export.spec.ts'],
     'K5a',
+    ['User'],
   ),
   j(
     13,

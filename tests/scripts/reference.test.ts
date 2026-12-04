@@ -136,7 +136,14 @@ describe('reference pages', () => {
     );
     const routed = optionalModules.filter((m) => published.has(`modules/${m.dir}`));
     expect(routed.map((m) => m.id)).toEqual(
-      expect.arrayContaining(['public-api', 'registry.organisations', 'registry.services']),
+      expect.arrayContaining([
+        'public-api',
+        'registry.organisations',
+        'registry.services',
+        'kpi.framework',
+        'kpi.ingestion',
+        'kpi.analytics',
+      ]),
     );
     for (const m of routed) {
       expect(tablesOn(`modules/${m.dir}/reference`), `modules/${m.dir}/reference`).toBeTruthy();

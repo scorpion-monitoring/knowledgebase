@@ -4,7 +4,10 @@
 // Compose file and the command line of the server's CLI come from the install page's sample group
 // (`admin/operate/install`), so a change there changes this instance too. Then it fills the instance with
 // `scorpion seed --demo` and a random `SCORPION_DEMO_PASSWORD`, signs in as `demo-user` through the internal
-// routes and creates a token with the v1 read scopes. The instance runs in its own Compose project with no
+// routes and creates two tokens: one with the v1 read scopes (`TOKEN`) and one with the v1 write scopes and
+// the read scope of their modules (`WRITE_TOKEN`, amendment of K5a S1, for the groups marked `write`). Who
+// may write is still checked at every call: `demo-user` is an approved member of one demo provider, so the
+// write token can write the values of that provider's services only. The instance runs in its own Compose project with no
 // published database port and the web server on a free loopback port, so it can run next to other stacks.
 //
 // The internal routes used here (sign-in and token creation) are no contract of Scorpion. A release that
@@ -26,6 +29,8 @@ export interface Instance {
   url: string;
   /** A personal access token of `demo-user` with the v1 read scopes. */
   token: string;
+  /** A personal access token of `demo-user` with the v1 write scopes (see `v1WriteScopes`). */
+  writeToken: string;
   /** Stops the instance and removes its volumes. */
   stop(): Promise<void>;
 }
@@ -93,6 +98,23 @@ export function v1ReadScopes(root?: string): string[] {
   return rows.map((r) => String(r.id)).filter((id) => /\.v1\.read$/.test(id));
 }
 
+/**
+ * The scopes of the write token: every `*.v1.write` permission of the generated permissions, and the
+ * `*.v1.read` permission of the same module, so that a sample can read back what it wrote. In `v0.20.0`
+ * these are `kpi.ingestion.v1.write` and `kpi.ingestion.v1.read` (K5a plan, Q1).
+ */
+export function v1WriteScopes(root?: string): string[] {
+  const rows = readGenerated('permissions.json', root);
+  if (!rows) throw new Error('src/data/generated/permissions.json does not exist. Run pnpm sync.');
+  const ids = new Set(rows.map((r) => String(r.id)));
+  const writes = [...ids].filter((id) => /\.v1\.write$/.test(id));
+  if (writes.length === 0) throw new Error('the generated permissions have no *.v1.write scope');
+  const reads = writes
+    .map((id) => id.replace(/\.v1\.write$/, '.v1.read'))
+    .filter((id) => ids.has(id));
+  return [...writes, ...reads];
+}
+
 /** A free TCP port on the loopback address, chosen by the system. */
 export function freePort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
@@ -156,6 +178,19 @@ export async function createToken(
   user: { username: string; password: string },
   scopes: string[],
 ): Promise<string> {
+  const [token] = await createTokens(url, user, [{ name: 'kb-samples', scopes }]);
+  return token!;
+}
+
+/**
+ * Signs in as `user` once and creates one token per entry, in order. Token names must differ: the token
+ * form refuses a name the owner already uses (409), and a scope the owner does not hold.
+ */
+export async function createTokens(
+  url: string,
+  user: { username: string; password: string },
+  tokens: { name: string; scopes: string[] }[],
+): Promise<string[]> {
   const login = await fetch(`${url}/api/internal/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -172,17 +207,23 @@ export async function createToken(
     .join('; ');
   if (!csrfToken || !cookie)
     throw new Error(`sign-in as ${user.username}: no session in the answer`);
-  const created = await fetch(`${url}/api/internal/tokens`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', cookie, 'x-csrf-token': csrfToken },
-    body: JSON.stringify({ name: 'kb-samples', scopes }),
-  });
-  if (created.status !== 201) {
-    throw new Error(`token for ${user.username}: ${created.status} ${await created.text()}`);
+  const out: string[] = [];
+  for (const { name, scopes } of tokens) {
+    const created = await fetch(`${url}/api/internal/tokens`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie, 'x-csrf-token': csrfToken },
+      body: JSON.stringify({ name, scopes }),
+    });
+    if (created.status !== 201) {
+      throw new Error(
+        `token ${name} for ${user.username}: ${created.status} ${await created.text()}`,
+      );
+    }
+    const { token } = (await created.json()) as { token?: string };
+    if (!token) throw new Error(`token ${name} for ${user.username}: no token in the answer`);
+    out.push(token);
   }
-  const { token } = (await created.json()) as { token?: string };
-  if (!token) throw new Error(`token for ${user.username}: no token in the answer`);
-  return token;
+  return out;
 }
 
 /** Starts the shared instance; see the header of this file. Stops it again if a step fails. */
@@ -256,10 +297,20 @@ export async function startInstance(options: StartOptions): Promise<Instance> {
       { cwd: dir, env: { ...process.env, SCORPION_DEMO_PASSWORD: demoPassword } },
     );
     if (seed.code !== 0) throw new Error(`scorpion seed --demo failed:\n${seed.output}`);
-    const scopes = v1ReadScopes(join(options.root, 'src/data/generated'));
+    const generated = join(options.root, 'src/data/generated');
+    const scopes = v1ReadScopes(generated);
+    const writeScopes = v1WriteScopes(generated);
     log(`instance: a token of demo-user with ${scopes.join(', ')}`);
-    const token = await createToken(url, { username: 'demo-user', password: demoPassword }, scopes);
-    return { url, token, stop };
+    log(`instance: a write token of demo-user with ${writeScopes.join(', ')}`);
+    const [token, writeToken] = await createTokens(
+      url,
+      { username: 'demo-user', password: demoPassword },
+      [
+        { name: 'kb-samples', scopes },
+        { name: 'kb-samples-write', scopes: writeScopes },
+      ],
+    );
+    return { url, token: token!, writeToken: writeToken!, stop };
   } catch (e) {
     await stop().catch(() => {});
     throw e;

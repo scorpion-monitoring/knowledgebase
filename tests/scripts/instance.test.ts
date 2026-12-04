@@ -5,10 +5,12 @@ import { parse } from 'yaml';
 import scorpion from '../../scorpion.json' with { type: 'json' };
 import {
   createToken,
+  createTokens,
   installRecipe,
   instanceCompose,
   startInstance,
   v1ReadScopes,
+  v1WriteScopes,
   type Docker,
 } from '../../scripts/lib/instance';
 
@@ -38,11 +40,18 @@ describe('the instance fixture follows the install page', () => {
     expect(scopes).toContain('registry.services.v1.read');
     expect(scopes.every((s) => s.endsWith('.v1.read'))).toBe(true);
   });
+  it('asks the write token for the v1 write scope and the read scope of its module (K5a Q1)', () => {
+    expect(v1WriteScopes(`${root}src/data/generated`)).toEqual([
+      'kpi.ingestion.v1.write',
+      'kpi.ingestion.v1.read',
+    ]);
+  });
 });
 
 /** A stand-in for the instance's web server: readyz, the sign-in and the token route. */
 async function stubInstance() {
   const seen: { path: string; headers: IncomingMessage['headers']; body: string }[] = [];
+  const names = new Set<string>();
   const server = createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));
@@ -58,8 +67,14 @@ async function stubInstance() {
       if (req.url === '/api/internal/tokens') {
         const ok =
           req.headers.cookie === '__Host-session=s1' && req.headers['x-csrf-token'] === 'c1';
+        const { name } = JSON.parse(body) as { name: string };
+        // Like the token form: a name the owner already uses is refused.
+        if (ok && names.has(name)) return ((res.statusCode = 409), res.end('{"title":"taken"}'));
+        names.add(name);
         res.statusCode = ok ? 201 : 403;
-        return res.end(JSON.stringify(ok ? { token: 'scp_abc' } : {}));
+        return res.end(
+          JSON.stringify(ok ? { token: name === 'kb-samples' ? 'scp_abc' : `scp_${name}` } : {}),
+        );
       }
       res.statusCode = 404;
       res.end();
@@ -92,7 +107,11 @@ describe('startInstance', () => {
     };
     try {
       const instance = await startInstance({ root, docker, port: stub.port });
-      expect(instance).toMatchObject({ url: stub.url, token: 'scp_abc' });
+      expect(instance).toMatchObject({
+        url: stub.url,
+        token: 'scp_abc',
+        writeToken: 'scp_kb-samples-write',
+      });
       await instance.stop();
     } finally {
       globalThis.fetch = originalFetch;
@@ -118,11 +137,13 @@ describe('startInstance', () => {
     // A random password, given to the container through the environment, never on the command line.
     expect(demoPassword.length).toBeGreaterThanOrEqual(24);
     expect(calls.flatMap((c) => c.args).join(' ')).not.toContain(demoPassword);
-    const tokenCall = stub.seen.find((s) => s.path === '/api/internal/tokens')!;
-    expect(JSON.parse(tokenCall.body)).toEqual({
-      name: 'kb-samples',
-      scopes: v1ReadScopes(`${root}src/data/generated`),
-    });
+    // One sign-in, then the read token and the write token, each with its own name.
+    expect(stub.seen.filter((s) => s.path === '/api/internal/auth/login')).toHaveLength(1);
+    const tokenCalls = stub.seen.filter((s) => s.path === '/api/internal/tokens');
+    expect(tokenCalls.map((c) => JSON.parse(c.body) as unknown)).toEqual([
+      { name: 'kb-samples', scopes: v1ReadScopes(`${root}src/data/generated`) },
+      { name: 'kb-samples-write', scopes: v1WriteScopes(`${root}src/data/generated`) },
+    ]);
   });
   it('stops the instance when a step fails', async () => {
     const calls: string[][] = [];
@@ -140,6 +161,19 @@ describe('startInstance', () => {
       'down',
       '--volumes',
     ]);
+  });
+  it('names the token that was refused', async () => {
+    const stub = await stubInstance();
+    try {
+      await expect(
+        createTokens(stub.url, { username: 'demo-user', password: 'right' }, [
+          { name: 'same', scopes: [] },
+          { name: 'same', scopes: [] },
+        ]),
+      ).rejects.toThrow(/token same for demo-user: 409/);
+    } finally {
+      stub.close();
+    }
   });
   it('names the refusal of a wrong sign-in', async () => {
     const stub = await stubInstance();

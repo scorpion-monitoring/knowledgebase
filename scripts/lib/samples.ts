@@ -7,13 +7,15 @@
 //   ```sh sample="notes" background waitFor="http://…"         → start in the background, wait for the URL
 //   ```sh sample="notes" cleanup                               → run when the group ends, also after a failure
 //   ```sh sample="api-x" instance                              → an instance group, on any page (see below)
+//   ```sh sample="api-w" instance write                        → an instance group that also gets WRITE_TOKEN
 //
 // The steps of a group run in page order. A developer group's working directory (the developer guide and the
 // module sections' developer pages) is a checkout of the Scorpion release in scorpion.json; an administrator
 // group's is a new empty directory, because an operator follows the page on a machine without a checkout. An
 // instance group (every block marked `instance`, amendment of K4 S5) runs in a new empty directory too, with
 // `SCORPION_URL` and `TOKEN` set to a shared instance of the pinned release that the runner starts
-// (scripts/lib/instance.ts). A later file step with the same path replaces the file, so a tutorial can grow a
+// (scripts/lib/instance.ts). An instance group whose blocks are all marked `write` as well (amendment of
+// K5a S1) also gets `WRITE_TOKEN`, a token that may write measurements. A later file step with the same path replaces the file, so a tutorial can grow a
 // file step by step. Every fence in a runnable language on a page that requires samples (`requiresSamples`)
 // must belong to a group.
 
@@ -85,6 +87,8 @@ export function workdirOf(slug: string, instance = false): SampleGroup['workdir'
 
 /** The two variables an instance group's commands get, and the only inputs a reader sets. */
 export const INSTANCE_VARIABLES = ['SCORPION_URL', 'TOKEN'] as const;
+/** The variable a write group (`instance write`) gets in addition to `INSTANCE_VARIABLES`. */
+export const WRITE_VARIABLE = 'WRITE_TOKEN';
 
 export interface Fence {
   lang: string;
@@ -116,6 +120,8 @@ export interface SampleGroup {
    * started instance (instance groups, on any page).
    */
   workdir: 'scorpion' | 'empty' | 'instance';
+  /** An instance group whose blocks are marked `write`: its commands also get `WRITE_TOKEN`. */
+  write?: boolean;
   steps: Step[];
 }
 
@@ -212,8 +218,16 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
         });
         continue;
       }
+      const write = f.meta.write === true;
+      if (write && workdir !== 'instance') {
+        problems.push({
+          file: at,
+          message: 'write is for instance groups only: add instance, or drop write',
+        });
+        continue;
+      }
       let group = groups.get(name);
-      if (!group) groups.set(name, (group = { name, page: file, workdir, steps: [] }));
+      if (!group) groups.set(name, (group = { name, page: file, workdir, write, steps: [] }));
       if (group.page !== file) {
         problems.push({
           file: at,
@@ -225,6 +239,13 @@ export function collectSamples(root: string): { groups: SampleGroup[]; problems:
         problems.push({
           file: at,
           message: `sample group "${name}" mixes blocks with and without instance: mark every block of an instance group`,
+        });
+        continue;
+      }
+      if (group.write !== write) {
+        problems.push({
+          file: at,
+          message: `sample group "${name}" mixes blocks with and without write: mark every block of a write group`,
         });
         continue;
       }
@@ -289,7 +310,7 @@ export interface RunOptions {
    */
   startInstance?: () => Promise<Instance>;
   /** The started instance, for `runGroup` (set by `runSamples`). */
-  instance?: Pick<Instance, 'url' | 'token'>;
+  instance?: Pick<Instance, 'url' | 'token' | 'writeToken'>;
 }
 
 export interface GroupResult {
@@ -420,14 +441,23 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
   // An administrator or instance group starts in a new empty directory, which is removed when the group ends.
   const fresh = group.workdir !== 'scorpion';
   const dir = fresh ? mkdtempSync(join(tmpdir(), `kb-${group.workdir}-sample-`)) : options.scorpion;
-  // An instance group's commands get the instance's address and a token, and nothing else from the runner.
+  // An instance group's commands get the instance's address and a token, and nothing else from the runner;
+  // a write group also gets the write token. A read group never sees it, so it cannot change the demo data
+  // that other groups read.
   const env =
     group.workdir === 'instance'
-      ? { ...process.env, SCORPION_URL: options.instance!.url, TOKEN: options.instance!.token }
+      ? {
+          ...process.env,
+          SCORPION_URL: options.instance!.url,
+          TOKEN: options.instance!.token,
+          ...(group.write ? { [WRITE_VARIABLE]: options.instance!.writeToken } : {}),
+        }
       : undefined;
   const timeoutMs = options.timeoutMs ?? 1_200_000;
   const created = new Set<string>();
   const background: ChildProcess[] = [];
+  // The folders of the background logs; removed when the group ends (a failure quotes the log's tail).
+  const logDirs: string[] = [];
   const cleanups: Extract<Step, { kind: 'command' }>[] = [];
   let result: GroupResult | undefined;
   const fail = (line: number, why: string): GroupResult => ({
@@ -453,7 +483,9 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
       log(`  $ ${step.script.split('\n').join('\n  $ ')}`);
       if (step.background) {
         // The output goes to a file, so a failure can show what the command said.
-        const logFile = join(mkdtempSync(join(tmpdir(), 'kb-sample-')), 'background.log');
+        const logDir = mkdtempSync(join(tmpdir(), 'kb-sample-'));
+        logDirs.push(logDir);
+        const logFile = join(logDir, 'background.log');
         const out = openSync(logFile, 'a');
         const child = spawn('bash', ['-euo', 'pipefail', '-c', step.script], {
           cwd: dir,
@@ -493,6 +525,7 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
   } finally {
     // Wait until every background process has gone, so that the next group finds its ports free.
     await Promise.all(background.map((child) => stopGroup(child)));
+    for (const d of logDirs) rmSync(d, { recursive: true, force: true });
     // Cleanup steps run in page order, after a failure too; a failing one fails a group that passed.
     for (const step of cleanups) {
       log(`  (cleanup) $ ${step.script.split('\n').join('\n  $ ')}`);

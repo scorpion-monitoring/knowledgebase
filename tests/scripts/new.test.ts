@@ -1,14 +1,25 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { scaffold, UsageError } from '../../scripts/lib/new';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
 
+// Every temporary folder of this file is removed when its tests have run.
+const temps: string[] = [];
+const temp = (prefix: string) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function root(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'kb-new-'));
+  const dir = temp('kb-new-');
   mkdirSync(join(dir, 'src/data'), { recursive: true });
   cpSync(join(repo, 'src/data/navigation.ts'), join(dir, 'src/data/navigation.ts'));
   return dir;

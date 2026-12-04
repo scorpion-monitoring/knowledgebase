@@ -1,10 +1,21 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { builtOperations, operationOfPage } from '../../scripts/lib/api-reference';
 import { operationsOf, readOpenApi, referencePagePaths, slugOf } from '../../src/lib/openapi';
 import { readRows } from '../../src/lib/reference';
+
+// Every temporary folder of this file is removed when its tests have run.
+const temps: string[] = [];
+const temp = (prefix: string) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 describe('operations of a spec', () => {
   it('names pages as starlight-openapi does without operationId', () => {
@@ -52,7 +63,7 @@ describe('built operation pages', () => {
     expect(operationOfPage('<h1>Overview</h1>')).toBeUndefined();
   });
   it('collects the operations of a built site below the reference', () => {
-    const dist = mkdtempSync(join(tmpdir(), 'kb-api-'));
+    const dist = temp('kb-api-');
     const write = (rel: string, html: string) => {
       mkdirSync(dirname(join(dist, rel)), { recursive: true });
       writeFileSync(join(dist, rel), html);

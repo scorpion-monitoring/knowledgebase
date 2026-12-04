@@ -21,6 +21,17 @@ describe('Setting', () => {
     expect(html).not.toContain('<a');
     expect(html).toContain('bibliometrics.enabled');
   });
+  it('links a KPI module setting, and a path into it, to its row on the module reference page', async () => {
+    const html = await render(Setting, {
+      props: { module: 'kpi.analytics', key: 'volatility.thresholds.low' },
+    });
+    expect(html).toContain('href="/modules/kpi-analytics/reference/#kpi.analytics.volatility"');
+    expect(html).toContain('<code>kpi.analytics.volatility.thresholds.low</code>');
+    const ingestion = await render(Setting, {
+      props: { module: 'kpi.ingestion', key: 'reminders' },
+    });
+    expect(ingestion).toContain('href="/modules/kpi-ingestion/reference/#kpi.ingestion.reminders"');
+  });
   it('fails for a key the generated data does not have', async () => {
     await expect(
       render(Setting, { props: { module: 'core.identity', key: 'lockout' } }),
