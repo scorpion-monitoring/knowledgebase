@@ -9,8 +9,12 @@ describe('ModuleBadge', () => {
     expect(html).toContain('data-module="kpi.ingestion"');
   });
   it('is a plain badge while the router page is a draft (production) or missing', async () => {
-    const html = await render(ModuleBadge, { props: { id: 'kpi.ingestion' } }, true);
+    const html = await render(ModuleBadge, { props: { id: 'kpi.impact' } }, true);
     expect(html).not.toContain('<a');
+  });
+  it('links to the router once it is published (production)', async () => {
+    const html = await render(ModuleBadge, { props: { id: 'kpi.ingestion' } }, true);
+    expect(html).toContain('href="/modules/kpi-ingestion/"');
   });
   it('is a plain badge for a core module', async () => {
     expect(await render(ModuleBadge, { props: { id: 'core.authz' } })).not.toContain('<a');
