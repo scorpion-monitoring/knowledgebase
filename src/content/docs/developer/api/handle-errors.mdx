@@ -1,0 +1,128 @@
+---
+title: Handle errors and rate limits
+description: Read the problem details of a refused call of the public API, decide what to do for each status, and wait after a 429.
+pageType: how-to
+audience: developer
+modules: [public-api, registry.services]
+since: v0.10.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+
+## Goal or concept
+
+Make a program that calls the public API react correctly when a call is refused: fix the request, renew the token, give up, or wait and try again. Every refusal comes with a status and a problem document that says why.
+
+## How it works
+
+A refused call has a status of 400 or more and a body of the type `application/problem+json`, with `title`, `status`, `detail` and `requestId`, and for a 422 a list `errors`. [How the public API works](/developer/api/how-it-works/#problem-details) explains the format. These are the answers a program meets:
+
+| Status | `detail` | What to do |
+| --- | --- | --- |
+| 401 | "Authentication is required." | Send the token in the header `Authorization: Bearer <token>` or `X-API-Key: <token>`. |
+| 401 | "The access token is not valid." | The token is wrong, expired, replaced or revoked. Copy it again or create a new one. Do not retry. |
+| 403 | "You are not allowed to do this." | The token's scopes lack the route's permission, or its owner no longer holds it. Do not retry. |
+| 404 | "There is no such service." (or provider) | The id names nothing. Do not retry. |
+| 422 | "The request is not valid." | A parameter is wrong. Each entry of `errors` names one, for example `"nonsense" is not a known value.` for an unknown stage. Fix the request. |
+| 429 | "Too many requests. Try again in" followed by a number of seconds | The token's rate limit is used up. Wait for the seconds in the header `Retry-After`, then send the call again. |
+| 500 | | Something failed on the instance. Retry later, and give the administrator the `requestId`. |
+
+A program retries only after a 429 (and, sparingly, a 500). Every other refusal comes again until the request or the token changes.
+
+The examples use the variables `SCORPION_URL`, the address of your instance (for example `export SCORPION_URL=https://scorpion.example.org`), and `TOKEN`, a token with <Permission id="registry.services.v1.read" />.
+
+## Example
+
+### With curl
+
+Ask for an unknown stage, and show the status after the answer:
+
+```sh sample="api-errors" instance
+curl --silent --show-error --write-out '\n%{http_code}\n' -H "Authorization: Bearer $TOKEN" "$SCORPION_URL/api/v1/services?stage=nonsense"
+```
+
+The answer and the status:
+
+```text
+{"type":"about:blank","title":"Unprocessable Content","status":422,"detail":"The request is not valid.","requestId":"17c36252-…","errors":[{"in":"query","path":"stage","message":"\"nonsense\" is not a known value."}]}
+422
+```
+
+Here `curl` runs without `--fail-with-body`, so that it ends normally and you see the answer of the refusal. Add `--include` to see the headers, `Retry-After` among them after a 429.
+
+### With Python
+
+This script wraps every call in one function. It turns a refusal into an exception that carries the problem document, and after a 429 it waits for `Retry-After` and tries again, at most three times:
+
+```python title="errors.py" sample="api-errors" instance
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+
+BASE = os.environ["SCORPION_URL"] + "/api/v1"
+HEADERS = {"Authorization": "Bearer " + os.environ["TOKEN"]}
+
+
+class ApiError(Exception):
+    def __init__(self, problem):
+        super().__init__(f"{problem['status']} {problem['detail']}")
+        self.problem = problem
+
+
+def get(path, attempts=3):
+    for attempt in range(1, attempts + 1):
+        request = urllib.request.Request(BASE + path, headers=HEADERS)
+        try:
+            with urllib.request.urlopen(request) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 429 and attempt < attempts:
+                time.sleep(int(error.headers.get("Retry-After", "1")))
+                continue
+            raise ApiError(json.load(error)) from None
+
+
+for path in ["/services?stage=nonsense", "/services/00000000-0000-7000-8000-000000000000"]:
+    try:
+        get(path)
+    except ApiError as error:
+        print(error)
+        for problem in error.problem.get("errors", []):
+            print(f"  {problem['in']} {problem['path']}: {problem['message']}")
+```
+
+```sh sample="api-errors" instance
+python3 errors.py
+```
+
+It prints:
+
+```text
+422 The request is not valid.
+  query stage: "nonsense" is not a known value.
+404 There is no such service.
+```
+
+## Rules and pitfalls
+
+- Wait as long as `Retry-After` says, and no less. A program that retries at once only empties its bucket again.
+- Do not retry a 401, 403, 404 or 422. The same request gets the same answer.
+- A 429 comes before the token is checked, so it can also come for a token that is not valid.
+- Log the `requestId` of a refusal. With it, an administrator finds the call in the instance's log and audit trail.
+- Show `detail` to a person, and act on `status`. The wording of `detail` may change between releases; the status does not.
+- A browser script reads `Retry-After` only if its origin is allowed. [How the public API works](/developer/api/how-it-works/#browser-clients) explains it.
+
+## Reference links
+
+- [How the public API works](/developer/api/how-it-works/): problem details and rate limits.
+- [Rate limits](/admin/administer/rate-limits/#tokens-and-the-public-api): how large a token's bucket is.
+- [Create, use and rotate a personal access token](/user/journeys/j04-personal-access-token/): a new token after a 401.
+
+{/*source: scorpion@v0.20.0 apps/server/src/pipeline/rate-limit.ts (tooManyRequests: 429, the detail "Too many requests. Try again in N seconds.", retry-after) and pipeline/errors.ts (problem+json for every refusal); the spec declares no 429 (K4 plan Q8: documented from the code, no Scorpion issue)*/}
+
+{/*Left out on purpose (K3 S3 and K4 plan Q9, confirmed in K4 S5 on a running 0.20.0-full): that a 429 can come from another client's wrong tokens. The server never knows the client address, so the failed-credential bucket (FAILED_CREDENTIAL_LIMIT, apps/server/src/pipeline/authenticate.ts) is one bucket for the whole instance; see docs/backlog.md, "Found in K3", the client-address defect. Add it when Scorpion fixes the defect.*/}
+
+{/*source: checked on a 0.20.0-full instance (Compose project kb-k4-api, seed --demo) on 2026-12-04: 401 Authentication is required. without a token, 401 The access token is not valid. for a made-up token, 403 You are not allowed to do this. for a token with only core.identity.me.read, 404 There is no such service. and There is no such provider., 422 for stage=nonsense, 429 with Retry-After 5; ran the api-errors group on the same release*/}

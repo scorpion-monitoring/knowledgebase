@@ -1,0 +1,128 @@
+---
+title: Page through a list and use filters
+description: Read every page of a list of the public API, and narrow the services by provider, stage, licence or KPI set, with one or several values.
+pageType: how-to
+audience: developer
+modules: [public-api, registry.services]
+since: v0.10.0
+verifiedAgainst: v0.20.0
+---
+
+import Permission from '@components/Permission.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Read a whole list, however long, and only the part of it you need. A list of the public API comes in pages of at most 100 entries, and the services can be filtered on the server, so a program does not have to fetch everything and sort it out itself.
+
+## How it works
+
+Paging is the same on every list: `page` counts from 0, `pageSize` is 1 to 100, and the answer's `metadata` says how many pages there are. [How the public API works](/developer/api/how-it-works/#lists-and-pages) has the rules. A program asks for page 0, reads `totalPages`, and asks for the next page until `currentPage` is `totalPages` minus 1.
+
+`GET /services` (permission <Permission id="registry.services.v1.read" />) has five filters:
+
+| Parameter | Values |
+| --- | --- |
+| `service` | abbreviations of services |
+| `provider` | abbreviations of providers: their services |
+| `stage` | keys of the <Term id="lifecycle-stage" /> vocabulary, such as `PROD`, `DEV` or `DEMO` |
+| `license` | SPDX licence ids, such as `Apache-2.0` |
+| `category` | names of KPI sets: the services that use one of them |
+
+- Several values of one filter mean "any of them", and several filters together mean "all of them". `stage=PROD&provider=SDI` is the production services of `SDI`.
+- A filter takes its values as a comma-separated list (`stage=PROD,DEMO`), or repeated (`stage=PROD&stage=DEMO`) <Since version="v0.15.0" />. A repeated value is taken as it is, without splitting at commas, which is the only way to ask for a provider whose abbreviation contains a comma.
+- Values are compared without regard to case. At most 50 values per filter.
+- A value that names nothing, such as an unknown stage or an abbreviation no provider has, is refused with 422 and names the value. It is not an empty list.
+- `totalCount` counts the entries that match the filters, so the pages cover the filtered list.
+
+`GET /providers` has one filter, `is_member`: `true` lists the providers the token's owner is an approved member of, `false` all the others.
+
+The examples use the variables `SCORPION_URL`, the address of your instance (for example `export SCORPION_URL=https://scorpion.example.org`), and `TOKEN`, a token with <Permission id="registry.services.v1.read" />.
+
+## Example
+
+### With curl
+
+The services in production or demonstration, two to a page, with the filter repeated:
+
+```sh sample="api-pages" instance
+curl --fail-with-body --silent --show-error -H "Authorization: Bearer $TOKEN" "$SCORPION_URL/api/v1/services?stage=PROD&stage=DEMO&pageSize=2&page=0"
+```
+
+On an instance with the demonstration data, the first of two pages, shortened:
+
+```text
+{"metadata":{"currentPage":0,"pageSize":2,"totalCount":3,"totalPages":2},"result":[
+  {"id":"01a24136-6150-…","abbreviation":"demo-cloudlab","name":"CloudLab","stage":"DEMO",…},
+  {"id":"01a24136-6116-…","abbreviation":"demo-datavault","name":"DataVault","stage":"PROD",…}]}
+```
+
+Ask for `page=1` to read the third service.
+
+### With Python
+
+This script reads every page of a filtered list and prints one line per service. `urlencode(…, doseq=True)` turns a list of values into a repeated parameter:
+
+```python title="all_pages.py" sample="api-pages" instance
+import json
+import os
+import urllib.parse
+import urllib.request
+
+BASE = os.environ["SCORPION_URL"] + "/api/v1"
+HEADERS = {"Authorization": "Bearer " + os.environ["TOKEN"]}
+
+
+def get(path, query):
+    url = BASE + path + "?" + urllib.parse.urlencode(query, doseq=True)
+    request = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(request) as response:
+        return json.load(response)
+
+
+def every_entry(path, filters, page_size=100):
+    page = 0
+    while True:
+        answer = get(path, {**filters, "page": page, "pageSize": page_size})
+        yield from answer["result"]
+        if page >= answer["metadata"]["totalPages"] - 1:
+            return
+        page += 1
+
+
+for service in every_entry("/services", {"stage": ["PROD", "DEMO"]}, page_size=2):
+    print(service["abbreviation"], service["stage"], service["provider"])
+```
+
+```sh sample="api-pages" instance
+python3 all_pages.py
+```
+
+It reads two pages and prints:
+
+```text
+demo-cloudlab DEMO DCF
+demo-datavault PROD SDI
+demo-seqflow PROD EBC
+```
+
+A real program keeps the default `page_size` of 100, the largest page, to make as few calls as possible.
+
+## Rules and pitfalls
+
+- Stop at `totalPages` minus 1. A page past the end is not an error but an empty `result`, so a loop that waits for an error never ends.
+- `pageSize` over 100 is refused with 422, not cut down. A client written for an older API that sends `pageSize=1000` must change.
+- Filter on the server. Fetching every service and filtering in the program costs calls from the token's rate limit.
+- Use the repeated form when a value may contain a comma. In the comma form, `provider=A,B` is two providers.
+- The `category` filter and the `category` field come from a facet of the KPI modules. How a module adds such a filter to `GET /services` is on [Add a facet to the service catalogue](/modules/registry-services/developer/add-a-facet/).
+- Other parameters of the screens, such as a search text, a sort or the internal value `:none`, are not part of the public API and are refused with 422.
+
+## Reference links
+
+- [How the public API works](/developer/api/how-it-works/): the list envelope and the order of the entries.
+- [API reference](/developer/api/reference/): every parameter of every list.
+
+{/*source: scorpion@v0.20.0 docs/adr/0037-public-api.md (decision 10: the filters, OR within, AND across, without case, at most 50 values, an unknown value is 422, :none refused; decision 11: paging; the addendum of M12a sprint 5: a filter may be repeated), CHANGELOG.md 0.10.0 6287925, 0.11.0 88292e0 (category) and 0.15.0 0cf1f87 (repeated filters), and the docs export openapi/full.json (the parameters of GET /services and GET /providers)*/}
+
+{/*source: ran the api-pages group against a 0.20.0-full instance (seed --demo) on 2026-12-04; the curl output above is from the same instance, shortened; also checked: stage=PROD,DEMO gives the same three services, provider=SDI&provider=DCF three, a page past the end an empty result*/}
