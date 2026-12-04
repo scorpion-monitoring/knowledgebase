@@ -72,17 +72,19 @@ Write internal links as root-absolute paths without the base, for example `[prof
 
 ## Reference ids
 
-Environment variables, settings, commands and permissions are never typed by hand. Name one with its component; it renders the id as code, links to its row on the generated reference page, and fails the build for an id that the release's docs export does not have:
+Environment variables, settings, commands, permissions and registries are never typed by hand. Name one with its component; it renders the id as code, links to its row on the generated reference page, and fails the build for an id that the release's docs export does not have:
 
 ```mdx
 import EnvVar from '@components/EnvVar.astro';
 import Setting from '@components/Setting.astro';
 import CliCommand from '@components/CliCommand.astro';
 import Permission from '@components/Permission.astro';
+import Registry from '@components/Registry.astro';
 
 Set <EnvVar name="SECRETS_KEY" /> and run <CliCommand name="rotate-secrets" />.
 Change <Setting module="core.notifications" key="smtp.host" /> (a key, or a path into an object setting).
 The role needs <Permission id="core.settings.write" />.
+Contribute an entry to <Registry id="authz.resourcePolicy" />.
 ```
 
 A row of a reference page has the anchor `#<id>` (characters other than letters, digits, `.`, `_` and `-` become `-`, so `docs:export` is `#docs-export`). Link to one entry with its component, not with a Markdown link: the link validator reads anchors from the page source and does not see the generated rows, so it rejects `[x](/admin/reference/cli/#docs-export)`. A Vitest test checks instead that every entry is a row on its page.
