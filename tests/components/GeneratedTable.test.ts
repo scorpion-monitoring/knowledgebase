@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import GeneratedTable from '../../src/components/GeneratedTable.astro';
 import { render } from './helpers';
 
@@ -18,6 +18,7 @@ function generated(file: string, rows: unknown[]) {
 afterEach(() => {
   for (const f of written.splice(0)) rmSync(f);
 });
+afterAll(() => rmSync(generatedRoot, { recursive: true, force: true }));
 
 const setting = (module: string, key: string, extra: Record<string, unknown> = {}) => ({
   module,

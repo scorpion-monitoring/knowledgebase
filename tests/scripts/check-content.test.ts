@@ -1,15 +1,26 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { inlineCode, pageSteps, runContentChecks } from '../../scripts/lib/check-content';
 import { optionalModules } from '../../src/data/modules';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
 
+// Every temporary folder of this file is removed when its tests have run.
+const temps: string[] = [];
+const temp = (prefix: string) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function site(pages: Record<string, string>, files: Record<string, string> = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'kb-content-'));
+  const root = temp('kb-content-');
   writeFileSync(join(root, 'scorpion.json'), '{ "documents": "v0.13.0" }');
   for (const [path, body] of Object.entries({
     ...Object.fromEntries(Object.entries(pages).map(([p, b]) => [`src/content/docs/${p}`, b])),

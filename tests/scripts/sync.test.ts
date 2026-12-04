@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { releaseUrl, sha256, sync, targetOf, unpackExport } from '../../scripts/lib/sync';
 
 type Files = Record<string, Uint8Array>;
@@ -23,8 +23,19 @@ function exportZip(version = '0.19.0', extra: Files = {}, listed?: string[]): Ui
   return zipSync({ ...files, 'docs-export.json': strToU8(JSON.stringify(manifest)) });
 }
 
+// Every temporary folder of this file is removed when its tests have run.
+const temps: string[] = [];
+const temp = (prefix: string) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function site(pin: object = { documents: 'v0.19.0' }): string {
-  const root = mkdtempSync(join(tmpdir(), 'kb-sync-'));
+  const root = temp('kb-sync-');
   mkdirSync(join(root, 'src/data/generated'), { recursive: true });
   writeFileSync(join(root, 'src/data/generated/README.md'), 'note');
   writeFileSync(join(root, 'scorpion.json'), JSON.stringify(pin));

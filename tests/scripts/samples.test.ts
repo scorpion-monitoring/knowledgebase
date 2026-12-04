@@ -1,9 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   collectSamples,
   parseFences,
@@ -17,8 +25,19 @@ import {
 const fm = (extra = '') =>
   `---\ntitle: T\ndescription: d\npageType: how-to\naudience: developer\n${extra}---\n`;
 
+// Every temporary folder of this file is removed when its tests have run.
+const temps: string[] = [];
+const temp = (prefix: string) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function site(pages: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'kb-samples-'));
+  const root = temp('kb-samples-');
   for (const [path, body] of Object.entries(pages)) {
     const file = join(root, 'src/content/docs', path);
     mkdirSync(dirname(file), { recursive: true });
@@ -29,7 +48,7 @@ function site(pages: Record<string, string>): string {
 
 /** A git repository with one commit and a tag, standing in for the Scorpion checkout. */
 function checkout(tag = 'v0.19.0'): string {
-  const dir = mkdtempSync(join(tmpdir(), 'kb-scorpion-'));
+  const dir = temp('kb-scorpion-');
   writeFileSync(join(dir, 'README.md'), 'tracked\n');
   const git = (...args: string[]) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
   git('init', '-q');
@@ -38,6 +57,10 @@ function checkout(tag = 'v0.19.0'): string {
   git('tag', tag);
   return dir;
 }
+
+/** The runner's background log folders (`kb-sample-…`) in the temporary directory. */
+const logFolders = () => new Set(readdirSync(tmpdir()).filter((n) => n.startsWith('kb-sample-')));
+const added = (before: Set<string>) => [...logFolders()].filter((n) => !before.has(n));
 
 const fence = (lang: string, meta: string, code: string) =>
   `\`\`\`${lang} ${meta}\n${code}\n\`\`\`\n`;
@@ -186,6 +209,7 @@ describe('runGroup', () => {
     const port = (probe.address() as { port: number }).port;
     probe.close();
     const server = `require("http").createServer((q,s)=>s.end("ok")).listen(${port})`;
+    const before = logFolders();
     const result = await runGroup(
       {
         name: 'bg',
@@ -210,12 +234,14 @@ describe('runGroup', () => {
       { scorpion: dir, waitMs: 20_000 },
     );
     expect(result).toEqual({ group: 'bg', ok: true });
+    expect(added(before), 'the folder of the background log is removed').toEqual([]);
   }, 30_000);
 });
 
 describe('runGroup with a background command that dies', () => {
   it('reports the command output and that it exited', async () => {
     const dir = checkout();
+    const before = logFolders();
     const result = await runGroup(
       {
         name: 'dies',
@@ -239,6 +265,8 @@ describe('runGroup with a background command that dies', () => {
       /a\.mdx:4: http:\/\/127\.0\.0\.1:9\/ did not answer \(the command exited with 3\)/,
     );
     expect(result.failure).toMatch(/port 3000 is already in use/);
+    // The failure quotes the log, so the log's folder goes too.
+    expect(added(before)).toEqual([]);
   }, 20_000);
 });
 
@@ -274,7 +302,7 @@ describe('administrator samples (ADR-0007 amendment)', () => {
     expect(collectSamples(root).problems[0]!.message).toMatch(/runs nothing/);
   });
   it('runs in a new empty directory, runs cleanup after a failure and removes the directory', async () => {
-    const marker = join(mkdtempSync(join(tmpdir(), 'kb-cleanup-')), 'ran');
+    const marker = join(temp('kb-cleanup-'), 'ran');
     const result = await runGroup(
       {
         name: 'admin',
@@ -411,7 +439,7 @@ describe('instance samples (ADR-0007 amendment of K4 S5)', () => {
     );
   });
   it('runs an instance group in a new empty directory with SCORPION_URL and TOKEN', async () => {
-    const marker = join(mkdtempSync(join(tmpdir(), 'kb-instance-')), 'seen');
+    const marker = join(temp('kb-instance-'), 'seen');
     const result = await runGroup(
       {
         name: 'api',

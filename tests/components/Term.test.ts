@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import Term from '../../src/components/Term.astro';
 import { resetPageCache } from '../../src/lib/pages';
 import { render } from './helpers';
@@ -9,6 +9,7 @@ import { render } from './helpers';
 // Term pages arrive in K1: use a scratch docs tree, never the real one.
 const docs = mkdtempSync(join(tmpdir(), 'kb-term-'));
 process.env.KB_DOCS_ROOT = docs;
+afterAll(() => rmSync(docs, { recursive: true, force: true }));
 const dir = join(docs, 'terminology');
 const file = join(dir, 'indicator.mdx');
 

@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { journeys } from '../../src/data/journeys';
 import { coreModules, modules, optionalModules } from '../../src/data/modules';
 import { profileOrder, profiles, publishedImages } from '../../src/data/profiles';
@@ -140,6 +140,7 @@ describe('scorpion.json', () => {
 
 describe('navigation', () => {
   const root = mkdtempSync(join(tmpdir(), 'kb-nav-'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
   const write = (slug: string, draft: boolean) => {
     const file = join(root, `${slug}.mdx`);
     mkdirSync(dirname(file), { recursive: true });

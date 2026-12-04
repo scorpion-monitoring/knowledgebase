@@ -456,6 +456,8 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
   const timeoutMs = options.timeoutMs ?? 1_200_000;
   const created = new Set<string>();
   const background: ChildProcess[] = [];
+  // The folders of the background logs; removed when the group ends (a failure quotes the log's tail).
+  const logDirs: string[] = [];
   const cleanups: Extract<Step, { kind: 'command' }>[] = [];
   let result: GroupResult | undefined;
   const fail = (line: number, why: string): GroupResult => ({
@@ -481,7 +483,9 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
       log(`  $ ${step.script.split('\n').join('\n  $ ')}`);
       if (step.background) {
         // The output goes to a file, so a failure can show what the command said.
-        const logFile = join(mkdtempSync(join(tmpdir(), 'kb-sample-')), 'background.log');
+        const logDir = mkdtempSync(join(tmpdir(), 'kb-sample-'));
+        logDirs.push(logDir);
+        const logFile = join(logDir, 'background.log');
         const out = openSync(logFile, 'a');
         const child = spawn('bash', ['-euo', 'pipefail', '-c', step.script], {
           cwd: dir,
@@ -521,6 +525,7 @@ export async function runGroup(group: SampleGroup, options: RunOptions): Promise
   } finally {
     // Wait until every background process has gone, so that the next group finds its ports free.
     await Promise.all(background.map((child) => stopGroup(child)));
+    for (const d of logDirs) rmSync(d, { recursive: true, force: true });
     // Cleanup steps run in page order, after a failure too; a failing one fails a group that passed.
     for (const step of cleanups) {
       log(`  (cleanup) $ ${step.script.split('\n').join('\n  $ ')}`);
