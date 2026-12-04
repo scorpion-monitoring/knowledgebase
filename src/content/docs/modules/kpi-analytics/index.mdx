@@ -1,18 +1,19 @@
 ---
-title: "KPI analytics"
-description: "What the KPI analytics module does, where it is included and where to find its documentation."
+title: 'KPI analytics'
+description: 'What the KPI analytics module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [kpi.analytics]
 since: v0.13.0
-draft: true
+verifiedAgainst: v0.20.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Term from '@components/Term.astro';
 
 ## What it does
 
-This page is filled in KB milestone K5a.
+The KPI analytics module adds the dashboard widgets that show the values of a service month by month, with the latest value, the change, the average and the <Term id="volatility" /> of each <Term id="key-performance-indicator">KPI</Term>. By default every signed-in user can read these numbers for any service over a range of months, and export them as CSV or XLSX.
 
 ## Included in profiles
 
@@ -20,12 +21,22 @@ This page is filled in KB milestone K5a.
 
 ## Depends on
 
-- `kpi.framework`
-- `kpi.ingestion`
-- `registry.services`
+- [KPI framework](/modules/kpi-framework/): the KPIs of each service.
+- [KPI data submission](/modules/kpi-ingestion/): the values the widgets show.
+- [Services](/modules/registry-services/): the numbers are read per service.
 
 ## For users
 
+The user pages and journeys of this module are not published yet.
+
 ## For administrators
 
+- The permissions and settings of the module are on the [reference](/modules/kpi-analytics/reference/) page.
+
 ## For developers
+
+- The registries the module declares are on the [reference](/modules/kpi-analytics/reference/) page.
+
+{/*source: scorpion@v0.20.0 modules/kpi-analytics/README.md (introduction, "The reads": open to every holder for every service, "Manifest": kpi.analytics.read and kpi.analytics.export held by the role user and by Admin, "The widgets", "The exporters") and CHANGELOG.md 0.13.0 (88c4649, cf3a059, 741a33e)*/}
+
+{/*source: the docs export of v0.20.0 (modules.json: dependencies kpi.framework, kpi.ingestion, registry.services and core modules; profiles denbi, full and nfdi). The README says "the full profile only"; the KB follows the export (K5a plan Q7)*/}
