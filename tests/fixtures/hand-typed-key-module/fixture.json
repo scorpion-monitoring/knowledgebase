@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-content.ts"]],"expect":"fail","message":"hand-typed setting key `kpi.ingestion.reminders.dayOfMonth`"}
