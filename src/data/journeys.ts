@@ -10,7 +10,11 @@ export interface Journey {
   slug: string;
   title: string;
   actors: readonly string[];
-  /** Scorpion roles the actors need. Checked against the spec for J01 to J04 (K3); the others list only the roles the journey names until their milestone checks them. */
+  /**
+   * Scorpion roles the actors need. Checked against the spec for J01 to J04 (K3) and J05 to J08 (K4 S1);
+   * the others list only the roles the journey names until their milestone checks them. Organisation
+   * roles (member, manager) are not Scorpion roles: they are in `actors`.
+   */
   roles: readonly string[];
   /** Optional modules the journey needs. */
   modules: readonly ModuleId[];
@@ -92,7 +96,7 @@ export const journeys: readonly Journey[] = [
     ['registry.organisations'],
     ['journeys/j05-request-membership.spec.ts'],
     'K4',
-    ['Admin'],
+    ['User', 'Admin'],
   ),
   j(
     6,
@@ -102,15 +106,17 @@ export const journeys: readonly Journey[] = [
     ['registry.services'],
     ['journeys/j06-create-service.spec.ts'],
     'K4',
+    ['User'],
   ),
   j(
     7,
     'edit-service',
     'Edit a service and rename its slug',
-    ['Provider member'],
+    ['Provider member', 'Provider manager'],
     ['registry.services'],
     ['journeys/j07-edit-service.spec.ts'],
     'K4',
+    ['User'],
   ),
   j(
     8,
@@ -120,6 +126,7 @@ export const journeys: readonly Journey[] = [
     ['registry.services'],
     ['journeys/j08-find-services.spec.ts'],
     'K4',
+    ['User'],
   ),
   j(
     9,
