@@ -1,18 +1,19 @@
 ---
-title: "KPI framework"
-description: "What the KPI framework module does, where it is included and where to find its documentation."
+title: 'KPI framework'
+description: 'What the KPI framework module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [kpi.framework]
 since: v0.11.0
-draft: true
+verifiedAgainst: v0.20.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Term from '@components/Term.astro';
 
 ## What it does
 
-This page is filled in KB milestone K5a.
+The KPI framework module keeps the <Term id="indicator">indicators</Term> of an instance, each with its <Term id="value-type" /> and unit, and the KPI sets, the <Term id="indicator-framework">indicator frameworks</Term> that say which indicators a service reports. Administrators manage the indicators and KPI sets, and the managers of a provider choose the KPI set of each of its services.
 
 ## Included in profiles
 
@@ -20,10 +21,22 @@ This page is filled in KB milestone K5a.
 
 ## Depends on
 
-- `registry.services`
+- [Services](/modules/registry-services/): a KPI set belongs to services, and the module adds the step **KPIs** to the service wizard.
+
+The [KPI data submission](/modules/kpi-ingestion/) and [KPI analytics](/modules/kpi-analytics/) modules build on it.
 
 ## For users
 
+The user pages and journeys of this module are not published yet.
+
 ## For administrators
 
+- The permissions and settings of the module are on the [reference](/modules/kpi-framework/reference/) page.
+
 ## For developers
+
+- The events the module emits and the registries it declares are on the [reference](/modules/kpi-framework/reference/) page.
+
+{/*source: scorpion@v0.20.0 modules/kpi-framework/README.md (introduction, "Manifest", "Permissions", "The wizard step, the service section and the facet") and CHANGELOG.md 0.11.0 (88292e0: kpi.framework.service.kpis.edit held by Admin and the approved managers of the provider)*/}
+
+{/*source: the docs export of v0.20.0 (modules.json: dependencies core.authz, core.settings and registry.services; profiles denbi, full and nfdi). The README says "the full profile only"; the KB follows the export (K5a plan Q7)*/}
