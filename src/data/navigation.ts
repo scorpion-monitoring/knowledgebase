@@ -124,6 +124,11 @@ export const modulePages: Record<string, string[]> = {
     'admin/catalogue-and-contact',
     'admin/licence-data',
     'admin/service-form',
+    'developer/add-a-wizard-step',
+    'developer/add-a-facet',
+    'developer/change-the-service-form',
+    'developer/member-policy',
+    'developer/schema-org-profile',
   ],
 };
 

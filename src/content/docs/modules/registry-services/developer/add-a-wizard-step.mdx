@@ -1,0 +1,447 @@
+---
+title: Add a step to the service wizard
+description: Contribute a field type, an organisation role and a wizard step with a condition, and give the field type its own widget in the browser.
+pageType: how-to
+audience: developer
+modules: [registry.services]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import Registry from '@components/Registry.astro';
+import Since from '@components/Since.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Ask for your module's data when someone creates a <Term id="service" />. The create wizard of `registry.services` draws every step from the server's schema, so a module adds a step, the kinds of field on it and the roles organisations can play, without a change to `registry.services`. A module that records funding, for example, adds a step **Funding** that asks whether a grant funds the service and, only then, which funder and what share.
+
+How a registry works in general is on [Declare and contribute to a registry](/developer/module-authoring/registries/). To change the three shipped steps themselves, see [Change the shipped fields and steps](/modules/registry-services/developer/change-the-service-form/).
+
+## How it works
+
+Your module lists `@scorpion/registry-services` and `@scorpion/registry-organisations` in the `dependencies` of its `package.json` and contributes:
+
+- **A field type** to <Registry id="service.fieldType" />: `{ id, labels, widget, storages, configSchema, schema(config), jsonSchema(config) }`, and optionally `choices`, `check`, `store`, `toValue` and `schemaOrg`. `schema` is the Zod schema the server validates a value with; `jsonSchema` is the same rule for the browser. `widget` names the control that draws the field. `storages` says where a value may live: `value` keeps it in the service's field values.
+- **An organisation role** to <Registry id="service.orgRole" />: `{ id, labels, orgTypes, min, max, order }`. `orgTypes` are ids of <Registry id="org.type" /> that may play the role; they must be registered. A field with `storage: { kind: 'organisations', role }` writes it.
+- **A step** to <Registry id="service.wizardStep" />: `{ id, order, title, intro, fields }`, where each field is defined as in `config/fields.ts` with a key and a JSON pointer that no other field has. `title`, `intro` and every field's `label` are message keys.
+- **A condition** `showIf` <Since version="v0.11.0" /> on a field or a step: `{ path, equals }` or `{ path, oneOf }`, compared with the form as it is sent. A hidden field is not required, and the server drops its value. The server and the browser ask the same question.
+- **A widget** <Since version="v0.11.0" /> for a field type whose `widget` is not one of the six that ship (`text`, `select`, `multi-select`, `license`, `organisation`, `image`): the module's `ui` entry exports `wizardExtensions: { widgets }`, a Svelte component for each widget name. The web app's shell forwards it to `@scorpion/ui-kit` once at start, and the wizard and the service page draw the field with it.
+
+On a create, each value is checked with its field type's `schema` and `check`. Any failure, also inside the transaction, leaves no service, link, value or event. `GET /services/schema` sends the step in its order with its fields' JSON Schema and conditions, and the wizard holds nothing of its own.
+
+`kpi.framework` is the step that ships: it contributes the step **KPIs** with a field type of its own and a widget. See its [contributions](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/kpi-framework/service/contributions.ts) and its [`ui` entry](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/kpi-framework/ui/index.ts) in the Scorpion repository.
+
+## Example
+
+`howto.funding` adds the type `funder`, the role `funder`, a field type `howto-percent` with its own widget, and the step **Funding**.
+
+```json title="modules/howto-funding/package.json" sample="howto-wizard-step"
+{
+  "name": "@scorpion/howto-funding",
+  "version": "0.0.0",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./ui": "./ui/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@scorpion/contracts": "workspace:*",
+    "@scorpion/kernel": "workspace:*",
+    "@scorpion/registry-organisations": "workspace:*",
+    "@scorpion/registry-services": "workspace:*"
+  },
+  "devDependencies": {
+    "@scorpion/core-authz": "workspace:*",
+    "@scorpion/core-blob": "workspace:*",
+    "@scorpion/core-identity": "workspace:*",
+    "@scorpion/core-notifications": "workspace:*",
+    "@scorpion/core-settings": "workspace:*",
+    "@scorpion/testing": "workspace:*",
+    "@scorpion/ui-kit": "workspace:*"
+  }
+}
+```
+
+The manifest holds the four contributions. The funder and the share are shown, and required, only for a service funded by a grant:
+
+```ts title="modules/howto-funding/module.ts" sample="howto-wizard-step" wrap
+import { z } from '@scorpion/contracts';
+import { defineModule } from '@scorpion/kernel';
+import type { OrgTypeEntry } from '@scorpion/registry-organisations/public';
+import type {
+  FieldTypeEntry,
+  OrgRoleEntry,
+  WizardStepEntry,
+} from '@scorpion/registry-services/public';
+
+const funderType: OrgTypeEntry = {
+  id: 'funder',
+  labels: { en: 'Funder', de: 'Förderer' },
+  membership: false,
+  schemaType: 'FundingAgency',
+  order: 30,
+};
+
+// At most one funder per service; organisations of the type funder may take the role.
+const funderRole: OrgRoleEntry = {
+  id: 'funder',
+  labels: { en: 'Funder', de: 'Förderer' },
+  orgTypes: ['funder'],
+  min: 0,
+  max: 1,
+  order: 30,
+};
+
+// A whole number of per cent. The server and the browser check the same bounds.
+const percentConfig = z.strictObject({ min: z.number().int().min(0).max(100).default(0) });
+const percent: FieldTypeEntry = {
+  id: 'howto-percent',
+  labels: { en: 'Percentage', de: 'Prozentsatz' },
+  widget: 'howto-percent',
+  storages: ['value'],
+  configSchema: percentConfig,
+  schema: (config) => z.number().int().min(percentConfig.parse(config).min).max(100),
+  jsonSchema: (config) => ({ type: 'integer', minimum: percentConfig.parse(config).min, maximum: 100 }),
+};
+
+const grantOnly = { path: '/funding/kind', equals: 'grant' };
+
+const fundingStep: WizardStepEntry = {
+  id: 'funding',
+  // After the shipped steps (10, 20, 30); kpi.framework's step uses 40.
+  order: 35,
+  title: 'howto.funding.step.title',
+  intro: ['howto.funding.step.intro'],
+  fields: [
+    {
+      key: 'fundingKind',
+      path: '/funding/kind',
+      type: 'select',
+      label: 'howto.funding.field.kind.label',
+      required: true,
+      default: 'own',
+      config: {
+        options: [
+          { value: 'own', label: 'howto.funding.field.kind.own' },
+          { value: 'grant', label: 'howto.funding.field.kind.grant' },
+        ],
+      },
+      storage: { kind: 'value' },
+    },
+    {
+      key: 'funder',
+      path: '/funding/funder',
+      type: 'organisation',
+      label: 'howto.funding.field.funder.label',
+      required: true,
+      storage: { kind: 'organisations', role: 'funder' },
+      showIf: grantOnly,
+    },
+    {
+      key: 'fundingShare',
+      path: '/funding/share',
+      type: 'howto-percent',
+      label: 'howto.funding.field.share.label',
+      config: { min: 1 },
+      storage: { kind: 'value' },
+      showIf: grantOnly,
+    },
+  ],
+};
+
+export default defineModule({
+  id: 'howto.funding',
+  version: '0.1.0',
+  contributes: {
+    'org.type': [funderType],
+    'service.orgRole': [funderRole],
+    'service.fieldType': [percent],
+    'service.wizardStep': [fundingStep],
+  },
+});
+```
+
+The browser half. The widget gets the field's node, its value and a function to change it, and draws only texts it is given. The `ui` entry exports the texts of the message keys above and the widget under the name of the field type's `widget`:
+
+```svelte title="modules/howto-funding/ui/PercentWidget.svelte" sample="howto-wizard-step" wrap
+<script lang="ts">
+  // The widget of the field type howto-percent: a number from the type's minimum to 100.
+  import type { WidgetProps } from '@scorpion/ui-kit';
+
+  let { node, value, onchange, errors, disabled }: WidgetProps = $props();
+  const id = $props.id();
+  const min = $derived(Number(node.schema.minimum ?? 0));
+</script>
+
+<div class="flex flex-col gap-1">
+  <label class="text-sm font-medium" for={id}>{node.label}</label>
+  <input
+    {id}
+    class="input w-32"
+    type="number"
+    {min}
+    max="100"
+    step="1"
+    value={typeof value === 'number' ? value : ''}
+    {disabled}
+    aria-invalid={errors.length > 0}
+    oninput={(event) => {
+      const text = event.currentTarget.value;
+      onchange(text === '' ? undefined : Number(text));
+    }}
+  />
+  {#each errors as error (error)}<p class="text-sm text-error">{error}</p>{/each}
+</div>
+```
+
+```ts title="modules/howto-funding/ui/index.ts" sample="howto-wizard-step" wrap
+// The browser half of howto.funding. Only the web app imports this file.
+import type { UiMessages, UiRoute, UiWidgets } from '@scorpion/contracts';
+import type { WizardExtensions } from '@scorpion/ui-kit';
+import PercentWidget from './PercentWidget.svelte';
+
+export const messages: UiMessages = {
+  en: {
+    'howto.funding.step.title': 'Funding',
+    'howto.funding.step.intro': 'Say how the service is funded.',
+    'howto.funding.field.kind.label': 'Funded by',
+    'howto.funding.field.kind.own': 'The operator itself',
+    'howto.funding.field.kind.grant': 'A grant',
+    'howto.funding.field.funder.label': 'Funder',
+    'howto.funding.field.share.label': 'Share of the costs the grant covers, in per cent',
+  },
+  de: {
+    'howto.funding.step.title': 'Förderung',
+    'howto.funding.step.intro': 'Geben Sie an, wie der Dienst finanziert wird.',
+    'howto.funding.field.kind.label': 'Finanziert durch',
+    'howto.funding.field.kind.own': 'Den Betreiber selbst',
+    'howto.funding.field.kind.grant': 'Eine Förderung',
+    'howto.funding.field.funder.label': 'Förderer',
+    'howto.funding.field.share.label': 'Anteil der Kosten, den die Förderung trägt, in Prozent',
+  },
+};
+
+export const widgets: UiWidgets = {};
+
+// The fourth export: the widget of the field type, under the name its `widget` gives.
+export const wizardExtensions: WizardExtensions = {
+  widgets: { 'howto-percent': PercentWidget },
+};
+
+const routes: UiRoute[] = [];
+export default routes;
+```
+
+The test composes `registry.services` with the modules it needs and `howto.funding`, and creates services as an administrator:
+
+```ts title="modules/howto-funding/module.test.ts" sample="howto-wizard-step" wrap
+import type { UserActor } from '@scorpion/contracts';
+import authz from '@scorpion/core-authz/module';
+import authzPackage from '@scorpion/core-authz/package.json' with { type: 'json' };
+import blob from '@scorpion/core-blob/module';
+import blobPackage from '@scorpion/core-blob/package.json' with { type: 'json' };
+import { createIdentityModule } from '@scorpion/core-identity/module';
+import identityPackage from '@scorpion/core-identity/package.json' with { type: 'json' };
+import { createNotificationsModule } from '@scorpion/core-notifications/module';
+import notificationsPackage from '@scorpion/core-notifications/package.json' with { type: 'json' };
+import { createSettingsModule } from '@scorpion/core-settings/module';
+import settingsPackage from '@scorpion/core-settings/package.json' with { type: 'json' };
+import { createKernel, createLogger, loadConfig, type Kernel } from '@scorpion/kernel';
+import { createOrganisationsModule } from '@scorpion/registry-organisations/module';
+import organisationsPackage from '@scorpion/registry-organisations/package.json' with { type: 'json' };
+import type { OrganisationsPublic } from '@scorpion/registry-organisations/public';
+import {
+  createServicesModule,
+  type RegistryServicesService,
+} from '@scorpion/registry-services/module';
+import servicesPackage from '@scorpion/registry-services/package.json' with { type: 'json' };
+import { makeRoleAssignment, makeSecretsKey, makeUser, startPostgres } from '@scorpion/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import funding from './module.ts';
+import fundingPackage from './package.json' with { type: 'json' };
+
+const database = await startPostgres();
+let kernel: Kernel;
+let services: RegistryServicesService;
+let admin: UserActor;
+let provider: string;
+let funder: string;
+
+beforeAll(async () => {
+  kernel = createKernel({
+    profile: {
+      name: 'howto',
+      modules: [
+        'core.authz',
+        'core.settings',
+        'core.blob',
+        'core.notifications',
+        'core.identity',
+        'registry.organisations',
+        'registry.services',
+        'howto.funding',
+      ],
+    },
+    sources: [
+      { manifest: authz, packageJson: authzPackage },
+      {
+        manifest: createSettingsModule({ env: { SECRETS_KEY: makeSecretsKey() } }),
+        packageJson: settingsPackage,
+      },
+      { manifest: blob, packageJson: blobPackage },
+      { manifest: createNotificationsModule({ listen: false }), packageJson: notificationsPackage },
+      { manifest: createIdentityModule(), packageJson: identityPackage },
+      { manifest: createOrganisationsModule(), packageJson: organisationsPackage },
+      { manifest: createServicesModule(), packageJson: servicesPackage },
+      { manifest: funding, packageJson: fundingPackage },
+    ],
+    config: loadConfig({ DATABASE_URL: await database.createDatabase(), PROFILE: 'howto' }),
+    log: createLogger({ level: 'silent' }),
+  });
+  await kernel.start();
+  services = kernel.services.get('registry.services') as RegistryServicesService;
+
+  const user = await makeUser(kernel.pool);
+  await makeRoleAssignment(kernel.pool, user, 'admin');
+  admin = { kind: 'user', userId: user.id, username: user.username, roles: [], via: 'session' };
+  const organisations = kernel.services.get('registry.organisations') as OrganisationsPublic;
+  provider = (await organisations.create(admin, { type: 'provider', abbreviation: 'EBC', name: 'Example Bio Centre' })).id;
+  funder = (await organisations.create(admin, { type: 'funder', abbreviation: 'EF', name: 'Example Foundation' })).id;
+});
+afterAll(async () => {
+  await kernel?.stop();
+  await database.stop();
+});
+
+describe('howto.funding', () => {
+  it('puts the step into the wizard schema after the shipped steps, with its conditions', async () => {
+    const schema = await services.createSchema(admin);
+    expect(schema.steps.map((step) => step.id)).toEqual(['basics', 'provision', 'contact', 'funding']);
+    const step = schema.steps.at(-1)!;
+    expect(step.fields.map((field) => [field.key, field.widget, field.showIf?.equals])).toEqual([
+      ['fundingKind', 'select', undefined],
+      ['funder', 'organisation', 'grant'],
+      ['fundingShare', 'howto-percent', 'grant'],
+    ]);
+  });
+
+  it('stores the funder as an organisation role and the other values as field values', async () => {
+    const created = await services.create(admin, {
+      slug: 'seqflow',
+      name: 'SeqFlow',
+      provider,
+      funding: { kind: 'grant', funder, share: 60 },
+    });
+    expect(created.organisations.map((link) => link.role)).toEqual(['provider', 'funder']);
+    expect(created.values).toEqual({ fundingKind: 'grant', fundingShare: 60 });
+  });
+
+  it('does not ask for the funder while the condition is false, and drops a hidden value', async () => {
+    const created = await services.create(admin, {
+      slug: 'datavault',
+      name: 'DataVault',
+      provider,
+      funding: { kind: 'own', share: 60 },
+    });
+    expect(created.organisations.map((link) => link.role)).toEqual(['provider']);
+    expect(created.values).toEqual({ fundingKind: 'own' });
+  });
+
+  it('refuses a grant without a funder and a share the field type does not allow', async () => {
+    await expect(
+      services.create(admin, {
+        slug: 'metacat',
+        name: 'MetaCat',
+        provider,
+        funding: { kind: 'grant', share: 120 },
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(await services.findBySlugAsSystem('metacat')).toBeUndefined();
+  });
+});
+```
+
+Svelte components are compiled by the web app, so the test of the widget lives in `apps/web/src/`, as Scorpion's own page tests do. It forwards the `ui` entry the way the shell does and renders the widget on the server:
+
+```ts title="apps/web/src/howto-funding.test.ts" sample="howto-wizard-step" wrap
+// The browser half of howto.funding: the shell's forwarding finds the widget under its name, and the widget draws
+// the field's label and value. The module's files are loaded by path, as Scorpion's own page tests do.
+import { contributedWidget, resetExtensions, type WidgetProps } from '@scorpion/ui-kit';
+import type { Component } from 'svelte';
+import { render } from 'svelte/server';
+import { afterEach, expect, it } from 'vitest';
+import { forwardWizardExtensions, resetForwarding } from './lib/wizard-extensions.ts';
+
+const entry = (await import(
+  /* @vite-ignore */ new URL('../../../modules/howto-funding/ui/index.ts', import.meta.url).pathname
+)) as { wizardExtensions: { widgets: Record<string, Component<WidgetProps>> } };
+
+afterEach(() => {
+  resetExtensions();
+  resetForwarding();
+});
+
+it('registers the widget under the name of the field type and draws the value', () => {
+  forwardWizardExtensions([
+    { package: '@scorpion/howto-funding', routes: [], messages: {}, widgets: {}, wizardExtensions: entry.wizardExtensions },
+  ]);
+  const Widget = contributedWidget('howto-percent');
+  expect(Widget).toBe(entry.wizardExtensions.widgets['howto-percent']);
+
+  const props = {
+    node: { pointer: '/funding/share', label: 'Share of the costs', schema: { minimum: 1 } },
+    value: 60,
+    onchange: () => {},
+    errors: [],
+    disabled: false,
+  } as unknown as WidgetProps;
+  const html = render(Widget!, { props }).body;
+  expect(html).toContain('Share of the costs');
+  expect(html).toContain('value="60"');
+  expect(html).toContain('min="1"');
+});
+```
+
+Install, then run both tests:
+
+```sh sample="howto-wizard-step" wrap
+pnpm install
+pnpm test --filter @scorpion/howto-funding
+pnpm test --filter @scorpion/web apps/web/src/howto-funding.test.ts
+```
+
+```text wrap
+ ✓ |@scorpion/howto-funding| module.test.ts (4 tests)
+      Tests  4 passed (4)
+
+ ✓ |@scorpion/web| src/howto-funding.test.ts (1 test)
+      Tests  1 passed (1)
+```
+
+The wizard shows the step once the module is in a profile: list it in `profiles/<name>.ts`, generate the profile and build the image, as [Generate a profile](/developer/module-authoring/generate-a-profile/) shows. The web app then imports the module's `ui` entry and forwards its `wizardExtensions`.
+
+## Rules and pitfalls
+
+- **Choose an order no other step uses.** The shipped steps are 10, 20 and 30, and `kpi.framework` uses 40. Two steps with one order, or one id, stop the start, and so does a field key or pointer that another field already has.
+- **Keep `schema` and `jsonSchema` in agreement.** The browser checks with `jsonSchema`, the server with `schema`. The browser must never refuse what the server accepts; a rule that needs data, such as a term of a vocabulary, belongs in `check`, which only the server runs.
+- **A widget nobody registered is not skipped.** The wizard replaces the field with an error and the step cannot be left. Export the widget under exactly the name of the field type's `widget`.
+- **Prefer `showIf` to `applies`.** `showIf` is data: the server asks it too, so a hidden step or field may be required when shown. `applies` (in the registry entry, and in `wizardExtensions.applies` for the browser) is a function the server ignores. A condition that names a pointer no field has stops the start. A condition governs the create wizard only; a later change of a stored service is not affected.
+- **Give every message key a text in English and German.** The step's title and intro and the fields' labels come from your `ui` entry's `messages`.
+- **A field with `storage: { kind: 'module' }`** is written by your field type's `store(tx, change)` inside the create transaction, for a value your module keeps in its own tables. A later change of it goes through your module's own route; a service update that names it is refused with 422.
+- **Contributed values are not in the public API.** The field values of a service are not part of the public API's service rows. A facet can add one, see [Add a facet to the service catalogue](/modules/registry-services/developer/add-a-facet/).
+- **Tests that import another module's manifest**, as this one does, need an entry in `manifestImporters` to pass Scorpion's linter ([Build your first module](/developer/module-authoring/build-a-module/#next-steps)).
+
+## Reference links
+
+- `registry.services` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-services/README.md#how-to-add-a-field-type-a-wizard-step-an-organisation-role-a-facet-and-a-profile-property): "How to add a field type, a wizard step, an organisation role, a facet and a profile property", "The create wizard (sprint 5)", "Registries".
+- [ADR-0040](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0040-indicators-follow-rimo.md): the addendum on `wizardExtensions`, the storage `module` and `showIf`.
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("Registries" table; "How to add a field type, a wizard step, an organisation role, a facet and a profile property"; "The create wizard (sprint 5)": the schema route, one generator, widgets, wizardExtensions, showIf) and service/registries.ts (fieldTypeEntrySchema, orgRoleEntrySchema, wizardStepEntrySchema, fieldConfigSchema, showIfSchema)*/}
+
+{/*source: scorpion@v0.20.0 packages/ui-kit/src/wizard-extensions.ts (WizardExtensions: widgets, applies, sections; registerWizardExtensions), apps/web/src/lib/wizard-extensions.ts (forwardWizardExtensions once per process), apps/web/src/lib/ui-modules.ts (the ui entry: default routes, messages, widgets, optional wizardExtensions) and modules/kpi-framework/service/contributions.ts (kpiSetStep, order 40)*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.9.0 (M7: the five registries, the create wizard) and 0.11.0 (88292e0: wizardExtensions, the storage module and showIf)*/}

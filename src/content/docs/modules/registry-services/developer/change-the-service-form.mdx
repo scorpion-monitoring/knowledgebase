@@ -1,0 +1,195 @@
+---
+title: Change the shipped fields and steps of the service form
+description: Add, move or remove a field or a step of the service wizard in config/fields.ts and config/steps.ts, check the change and build your own image.
+pageType: how-to
+audience: developer
+modules: [registry.services]
+since: v0.9.0
+verifiedAgainst: v0.20.0
+---
+
+import Registry from '@components/Registry.astro';
+import Term from '@components/Term.astro';
+
+## Goal or concept
+
+Change what the create wizard asks for every <Term id="service" /> of your instance: add a field such as the address of the documentation, move a field to another step, or drop one you do not use. The fields and steps of `registry.services` are code, not settings: two typed TypeScript files, `modules/registry-services/config/fields.ts` and `config/steps.ts`. An instance that runs a published image has the shipped form; a changed form needs an image built from your changed code.
+
+What the published images ask is described for administrators on [What the service form asks](/modules/registry-services/admin/service-form/). To add a step from your own module instead of changing the shipped files, see [Add a step to the service wizard](/modules/registry-services/developer/add-a-wizard-step/).
+
+## How it works
+
+- **A field** in `config/fields.ts` has a `key`, a JSON pointer `path` into the one nested form object, a `type` (an entry of <Registry id="service.fieldType" />), `label` and optional `help` message keys, `required`, an optional `default`, a type-specific `config`, a `storage`, and optionally `showIf` and `schemaOrg`.
+- **The storage** says where the value lives: `column` (a column of the service table: `slug`, `name`, `license`, `stage`, `description`, `url`, `sameAs`, `contactEmail` or `contactType`), `value` (the service's field values, for anything else), `organisations` (a role of <Registry id="service.orgRole" />), `icon`, or `module` (written by a field type's own `store`).
+- **A step** in `config/steps.ts` has an `id`, an `order`, a `title` and `intro` message keys, and the keys of its `fields` in the order they are shown. The shipped steps are **basics** (10), **provision** (20) and **contact** (30).
+- **The texts** of every message key are in `modules/registry-services/ui/messages.ts`, in English and German.
+- **The validator** reads both files when the server starts and refuses to start, with a message that names the file and the field, if anything is wrong. Steps that other modules contribute pass through the same check.
+
+A field kept in the field values (`storage: { kind: 'value' }`) needs no migration. It is in the create body and in the service's `values`, members of the provider can change it, and the service page's edit form offers it. It is not part of the public API's service rows.
+
+## Example
+
+Add a field **Documentation**, an address, to the step **basics**, after the web address of the service.
+
+### Change the files
+
+The change touches the two config files and the texts. The command applies it to a checkout of the release; in your own checkout, make the same edits in your editor:
+
+```sh sample="howto-service-form" wrap
+git apply <<'EOF'
+--- a/modules/registry-services/config/fields.ts
++++ b/modules/registry-services/config/fields.ts
+@@ -69,6 +69,15 @@ export const FIELDS: readonly FieldConfig[] = [
+     config: { format: 'url' },
+     storage: { kind: 'column', column: 'url' },
+   },
++  {
++    key: 'documentation',
++    path: '/documentation',
++    type: 'text',
++    label: 'services.field.documentation.label',
++    help: 'services.field.documentation.help',
++    config: { format: 'url' },
++    storage: { kind: 'value' },
++  },
+   {
+     key: 'sameAs',
+     path: '/sameAs',
+--- a/modules/registry-services/config/steps.ts
++++ b/modules/registry-services/config/steps.ts
+@@ -10,7 +10,7 @@ export const STEPS: readonly StepConfig[] = [
+     order: 10,
+     title: 'services.step.basics.title',
+     intro: ['services.step.basics.intro'],
+-    fields: ['slug', 'name', 'license', 'stage', 'icon', 'description', 'url', 'sameAs'],
++    fields: ['slug', 'name', 'license', 'stage', 'icon', 'description', 'url', 'documentation', 'sameAs'],
+   },
+   {
+     id: 'provision',
+--- a/modules/registry-services/ui/messages.ts
++++ b/modules/registry-services/ui/messages.ts
+@@ -115,6 +115,8 @@ export const messages: UiMessages = {
+     'services.field.icon.help': 'A small image shown next to the name.',
+     'services.field.description.label': 'Description',
+     'services.field.url.label': 'Web address of the service',
++    'services.field.documentation.label': 'Documentation',
++    'services.field.documentation.help': 'The address of the user documentation.',
+     'services.field.sameAs.label': 'Further links',
+     'services.field.sameAs.help':
+       'Other pages that describe the same service, such as a registry entry.',
+@@ -289,6 +291,8 @@ export const messages: UiMessages = {
+     'services.field.icon.help': 'Ein kleines Bild neben dem Namen.',
+     'services.field.description.label': 'Beschreibung',
+     'services.field.url.label': 'Webadresse des Dienstes',
++    'services.field.documentation.label': 'Dokumentation',
++    'services.field.documentation.help': 'Die Adresse der Benutzerdokumentation.',
+     'services.field.sameAs.label': 'Weitere Links',
+     'services.field.sameAs.help':
+       'Andere Seiten, die denselben Dienst beschreiben, etwa ein Registereintrag.',
+EOF
+```
+
+### Check the change
+
+Scorpion's own test of the texts fails for a message key of the configuration without a real text in both languages. A short test next to the config files starts the module with the shipped configuration, through the module's test harness, and creates a service with the new field. Its second case shows what the validator says about a field that is in no step:
+
+```ts title="modules/registry-services/config/documentation.test.ts" sample="howto-service-form" wrap
+import { makeOrganisation } from '@scorpion/testing';
+import { expect, it } from 'vitest';
+import { useServices } from '../test/harness.ts';
+import { FIELDS } from './fields.ts';
+import { STEPS } from './steps.ts';
+
+const h = useServices();
+
+it('asks for the documentation on the first step and stores it', async () => {
+  const s = await h.start();
+  const admin = await s.actor('admin');
+  const schema = await s.services.createSchema(admin);
+  expect(schema.steps[0]!.fields.map((field) => field.key)).toContain('documentation');
+
+  const provider = await makeOrganisation(s.pool, { type: 'provider' });
+  const created = await s.services.create(admin, {
+    slug: 'seqflow',
+    name: 'SeqFlow',
+    provider: provider.id,
+    documentation: 'https://docs.example.org/seqflow',
+  });
+  expect(created.values).toEqual({ documentation: 'https://docs.example.org/seqflow' });
+});
+
+it('does not start with a field that is in no step', async () => {
+  const steps = STEPS.map((step) => ({
+    ...step,
+    fields: step.fields?.filter((key) => key !== 'documentation'),
+  }));
+  const kernel = await h.build({ config: { fields: FIELDS, steps } });
+  await expect(kernel.start()).rejects.toThrow(
+    'config/fields.ts: field "documentation": the field is in no step of config/steps.ts',
+  );
+});
+```
+
+```sh sample="howto-service-form" wrap
+pnpm install
+pnpm test --filter @scorpion/registry-services modules/registry-services/config/documentation.test.ts modules/registry-services/ui/ui.test.ts
+```
+
+```text wrap
+ ✓ |@scorpion/registry-services| config/documentation.test.ts (2 tests)
+ ✓ |@scorpion/registry-services| ui/ui.test.ts (12 tests)
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+```
+
+### Build your image
+
+Build the image of your profile from the changed checkout with Scorpion's Dockerfile:
+
+```sh sample="howto-service-form" wrap
+docker build -f docker/Dockerfile --build-arg PROFILE=full -t scorpion-custom:0.20.0-full .
+```
+
+Run it as you run a published image: in your Compose file, set the service's `image` to the tag you built. [Install Scorpion](/admin/operate/install/) describes the Compose file. The last command removes the image again; it is here so that the tested example leaves nothing behind:
+
+```sh sample="howto-service-form" cleanup
+docker image rm --force scorpion-custom:0.20.0-full
+```
+
+## What the validator refuses
+
+The server does not start, and lists every problem with its file and field, for:
+
+- a field type that no module registers;
+- two fields with one key or one pointer, or a pointer that is the parent of another;
+- a column that does not exist or may not be configured, two fields on one column, or a list in a single-valued column and the reverse;
+- a storage the field type does not support, or a `config` the type does not accept;
+- a role that no module registers, or a role that needs organisations but has no required field;
+- a `schemaOrg` property outside `termsOfService`, `areaServed`, `audience` and `slogan`, or a `default` that does not fit the field;
+- a step that names a field `config/fields.ts` does not define, and a field in no step or in two steps;
+- two steps with one id or one order, and a step with neither fields nor a component;
+- a `showIf` that asks about a pointer no field has;
+- no field stored in the column `slug`, `name` or `stage`, which every service needs.
+
+The validator does not check the texts. A message key without a text shows the key in the wizard; Scorpion's test of the texts, run above, catches it.
+
+## Rules and pitfalls
+
+- **Keep your change small and on a branch of the release.** The two files are part of `registry.services`. A Scorpion release may change them, so a fork merges them again at every update.
+- **A key is stored.** A field kept in the field values is stored under its `key`. Renaming the key later leaves the stored values under the old one.
+- **Removing a field does not remove its values.** Values already stored stay in the database but are no longer shown or changed.
+- **Every image you run needs the rebuild.** The form is the same in every profile that has `registry.services`, so build each profile image you deploy from the changed checkout.
+- **A step from your own module is often the better way.** A module that contributes a step needs no change to Scorpion's files and survives an update unchanged.
+
+## Reference links
+
+- `registry.services` [README](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/modules/registry-services/README.md#configuration-configfieldsts-configstepsts): "Configuration (`config/fields.ts`, `config/steps.ts`)".
+- [ADR-0035](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docs/adr/0035-service-model.md): the service model, the configured fields and their storage.
+- Scorpion's [Dockerfile](https://github.com/scorpion-monitoring/scorpion/blob/v0.20.0/docker/Dockerfile): the build arguments.
+
+{/*source: scorpion@v0.20.0 modules/registry-services/README.md ("Configuration (config/fields.ts, config/steps.ts)": the parts of a field and a step, the shipped steps, the validator's refusals, a change means a rebuild) and config/fields.ts, config/steps.ts, config/types.ts, config/validate.ts (CONFIGURABLE_COLUMNS, REQUIRED_COLUMNS, the problem texts and the label "file: field key")*/}
+
+{/*source: scorpion@v0.20.0 modules/registry-services/ui/ui.test.ts ("have a real text, in English and German, for every message key the configuration names"), test/harness.ts (useServices with the shipped config by default, build with config) and docker/Dockerfile (PROFILE build argument, default full)*/}
+
+{/*source: scorpion@v0.20.0 CHANGELOG.md 0.9.0 (M7 sprint 1: the two config files and their validator)*/}
