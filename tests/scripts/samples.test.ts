@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -427,12 +427,81 @@ describe('instance samples (ADR-0007 amendment of K4 S5)', () => {
           },
         ],
       },
-      { scorpion: '/nonexistent', instance: { url: 'http://localhost:9', token: 'scp_x' } },
+      {
+        scorpion: '/nonexistent',
+        instance: { url: 'http://localhost:9', token: 'scp_x', writeToken: 'scp_w' },
+      },
     );
     expect(result).toEqual({ group: 'api', ok: true });
     const [url, token, dir] = readFileSync(marker, 'utf8').trim().split(' ');
     expect([url, token]).toEqual(['http://localhost:9', 'scp_x']);
     expect(existsSync(dir!)).toBe(false);
+  });
+  it('gives WRITE_TOKEN to a write group only (ADR-0007 amendment of K5a S1)', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'kb-instance-'));
+    try {
+      const group = (name: string, write: boolean) => ({
+        name,
+        page: 'src/content/docs/developer/api/a.mdx',
+        workdir: 'instance' as const,
+        write,
+        steps: [
+          {
+            kind: 'command' as const,
+            script: `echo "\${WRITE_TOKEN-unset} $TOKEN" > ${JSON.stringify(join(out, name))}`,
+            background: false,
+            line: 1,
+          },
+        ],
+      });
+      const instance = { url: 'http://localhost:9', token: 'scp_x', writeToken: 'scp_w' };
+      for (const [name, write] of [
+        ['read', false],
+        ['write', true],
+      ] as const) {
+        expect(await runGroup(group(name, write), { scorpion: '/nonexistent', instance })).toEqual({
+          group: name,
+          ok: true,
+        });
+      }
+      expect(readFileSync(join(out, 'read'), 'utf8').trim()).toBe('unset scp_x');
+      expect(readFileSync(join(out, 'write'), 'utf8').trim()).toBe('scp_w scp_x');
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+  it('collects a write group and refuses write without instance or on some blocks only', () => {
+    const roots = [
+      site({
+        'developer/api/a.mdx':
+          fm() +
+          fence('sh', 'sample="api-w" instance write', 'true') +
+          fence('sh', 'sample="api-r" instance', 'true'),
+      }),
+      site({ 'developer/api/a.mdx': fm() + fence('sh', 'sample="api-w" write', 'true') }),
+      site({
+        'developer/api/a.mdx':
+          fm() +
+          fence('sh', 'sample="api-w" instance write', 'true') +
+          fence('sh', 'sample="api-w" instance', 'true'),
+      }),
+    ];
+    try {
+      const ok = collectSamples(roots[0]!);
+      expect(ok.problems).toEqual([]);
+      expect(ok.groups.map((g) => [g.name, g.write])).toEqual([
+        ['api-w', true],
+        ['api-r', false],
+      ]);
+      expect(collectSamples(roots[1]!).problems[0]!.message).toMatch(
+        /write is for instance groups only/,
+      );
+      expect(collectSamples(roots[2]!).problems[0]!.message).toMatch(
+        /mixes blocks with and without write/,
+      );
+    } finally {
+      for (const r of roots) rmSync(r, { recursive: true, force: true });
+    }
   });
   it('fails an instance group when no instance was started', async () => {
     const result = await runGroup(
@@ -462,6 +531,7 @@ describe('instance samples (ADR-0007 amendment of K4 S5)', () => {
         return {
           url: 'http://localhost:9',
           token: 'scp_x',
+          writeToken: 'scp_w',
           stop: async () => void events.push('stop'),
         };
       },

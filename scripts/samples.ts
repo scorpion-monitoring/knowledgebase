@@ -33,7 +33,7 @@ if (values.group && chosen.length !== values.group.length) {
 if (values.list) {
   for (const g of chosen) {
     console.log(
-      `${g.name}\t${g.page}\t${g.steps.length} steps${g.workdir === 'instance' ? '\tinstance' : ''}`,
+      `${g.name}\t${g.page}\t${g.steps.length} steps${g.workdir === 'instance' ? `\tinstance${g.write ? ' write' : ''}` : ''}`,
     );
   }
   process.exit(0);
