@@ -165,6 +165,20 @@ describe('content checks', () => {
       );
       expect(elsewhere.filter((x) => x.includes('hand-typed'))).toEqual([]);
     });
+    it('flags the administrator pages of a module section, but not its other pages', () => {
+      const m = messages(
+        site(
+          {
+            'modules/kpi-ingestion/admin/x.mdx': page('pageType: how-to', 'Set `PORT`.'),
+            'modules/kpi-ingestion/user/x.mdx': page('pageType: how-to', 'Set `PORT`.'),
+            'modules/kpi-ingestion/reference.mdx': page('pageType: reference', 'Set `PORT`.'),
+          },
+          generated,
+        ),
+      ).filter((x) => x.includes('hand-typed'));
+      expect(m).toHaveLength(1);
+      expect(m[0]).toMatch(/modules\/kpi-ingestion\/admin\/x\.mdx:6: hand-typed env variable/);
+    });
     it('skips with a notice while there is no generated data', () => {
       const r = runContentChecks(site({ 'admin/x.mdx': page('pageType: how-to', '`PORT`') }));
       expect(r.notices.some((n) => n.includes('SKIPPED hand-typed key check'))).toBe(true);
@@ -175,6 +189,77 @@ describe('content checks', () => {
         { text: 'y ` z', line: 3 },
         { text: 'w', line: 3 },
       ]);
+    });
+  });
+  describe('module routers link their published pages and journeys (ADR-0002)', () => {
+    const router = (fm: string, body = '') =>
+      page(`pageType: explanation\nmodules: [registry.services]\n${fm}`, body);
+    const unlinked = (pages: Record<string, string>) =>
+      messages(site(pages)).filter((x) => x.includes('does not link the published page'));
+    const journey = (fm: string) =>
+      page(`pageType: tutorial\njourney: j06\nmodules: [registry.services]\n${fm}`);
+
+    it('fails for a published module page the router does not link', () => {
+      const m = unlinked({
+        'modules/registry-services/index.mdx': router(''),
+        'modules/registry-services/admin/publication.mdx': page('pageType: how-to'),
+      });
+      expect(m).toHaveLength(1);
+      expect(m[0]).toContain('modules/registry-services/index.mdx');
+      expect(m[0]).toContain('/modules/registry-services/admin/publication/');
+    });
+    it('fails for a published journey whose modules name the module', () => {
+      const m = unlinked({
+        'modules/registry-services/index.mdx': router(''),
+        'user/journeys/j06-create-service.mdx': journey(''),
+        // modules: in the frontmatter counts as well as the catalogue in journeys.ts
+        'user/journeys/j01-register-and-get-approved.mdx': page(
+          'pageType: tutorial\njourney: j01\nmodules: [registry.services]',
+        ),
+      });
+      expect(m).toHaveLength(2);
+    });
+    it('passes when the router links each page, in Markdown or in an href, with an anchor', () => {
+      const body = [
+        '- [Publication](/modules/registry-services/admin/publication/#steps)',
+        '<LinkCard title="J06" href="/user/journeys/j06-create-service/" />',
+        '- [Reference](/modules/registry-services/reference)',
+      ].join('\n');
+      expect(
+        unlinked({
+          'modules/registry-services/index.mdx': router('', body),
+          'modules/registry-services/admin/publication.mdx': page('pageType: how-to'),
+          'modules/registry-services/reference.mdx': page('pageType: reference'),
+          'user/journeys/j06-create-service.mdx': journey(''),
+        }),
+      ).toEqual([]);
+    });
+    it('does not count a link inside an MDX comment', () => {
+      expect(
+        unlinked({
+          'modules/registry-services/index.mdx': router(
+            '',
+            '{/* [Publication](/modules/registry-services/admin/publication/) */}',
+          ),
+          'modules/registry-services/admin/publication.mdx': page('pageType: how-to'),
+        }),
+      ).toHaveLength(1);
+    });
+    it('exempts draft pages, draft journeys and draft routers', () => {
+      expect(
+        unlinked({
+          'modules/registry-services/index.mdx': router(''),
+          'modules/registry-services/admin/publication.mdx': page('pageType: how-to\ndraft: true'),
+          'user/journeys/j06-create-service.mdx': journey('draft: true'),
+        }),
+      ).toEqual([]);
+      expect(
+        unlinked({
+          'modules/registry-services/index.mdx': router('draft: true'),
+          'modules/registry-services/admin/publication.mdx': page('pageType: how-to'),
+          'user/journeys/j06-create-service.mdx': journey(''),
+        }),
+      ).toEqual([]);
     });
   });
   it('extracts step titles', () => {

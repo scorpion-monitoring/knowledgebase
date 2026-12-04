@@ -11,9 +11,15 @@ describe('Permission', () => {
     expect(html).toContain('kb-permission');
   });
   it('renders an optional module permission without a link while its reference page is missing', async () => {
-    const html = await render(Permission, { props: { id: 'registry.services.service.publish' } });
+    const html = await render(Permission, { props: { id: 'kpi.ingestion.measurement.submit' } });
     expect(html).not.toContain('<a');
     expect(html).toContain('<code class="kb-ref kb-permission"');
+  });
+  it('links an optional module permission to its row once the module has a reference page', async () => {
+    const html = await render(Permission, { props: { id: 'registry.services.service.publish' } });
+    expect(html).toContain(
+      'href="/modules/registry-services/reference/#registry.services.service.publish"',
+    );
   });
   it('fails on something that is not a permission id', async () => {
     await expect(render(Permission, { props: { id: 'not an id' } })).rejects.toThrow(

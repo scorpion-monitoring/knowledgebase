@@ -203,7 +203,7 @@ Term pages add `term`, `short` (the one-sentence definition used by `<Term>` too
 - `astro check`, Prettier, markdownlint, Vale (style, preferred terms, no "Scorpion" under `terminology/`);
 - frontmatter schema (at build);
 - internal and anchor links (`starlight-links-validator`, at build);
-- content checks: every optional module in `modules.ts` has a router page; every journey in `journeys.ts` has exactly one page and vice versa; every `modules:` entry is a known module; every `<Term id>` exists; journey steps match the export; no `draft: false` page has a `since` later than `scorpion.json`;
+- content checks: every optional module in `modules.ts` has a router page; every journey in `journeys.ts` has exactly one page and vice versa; every `modules:` entry is a known module; every `<Term id>` exists; journey steps match the export; no `draft: false` page has a `since` later than `scorpion.json`; no hand-typed env variable or setting key under `admin/` and `modules/*/admin/`; every published module router links the published pages of its section and the published journeys that name the module (ADR-0002);
 - Playwright smoke test on the built site: the landing page, search and one page per section render.
 - Code samples: every `ts`/`js`/`json`/`sh` block on a published developer page is a `sample="…"` block (content check), and CI's `samples` job runs every group against the pinned Scorpion release (ADR-0007).
 

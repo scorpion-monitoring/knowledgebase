@@ -1,18 +1,19 @@
 ---
-title: "Organisations"
-description: "What the Organisations module does, where it is included and where to find its documentation."
+title: 'Organisations'
+description: 'What the Organisations module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [registry.organisations]
 since: v0.8.0
-draft: true
+verifiedAgainst: v0.19.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Term from '@components/Term.astro';
 
 ## What it does
 
-This page is filled in KB milestone K4.
+The Organisations module keeps the records of the organisations behind the services of an instance: the <Term id="service-provider">service providers</Term>, the <Term id="consortium">consortia</Term> and any other type that a module adds. People ask to become members of an organisation, and an organisation's managers and the administrators decide who is a member and who manages it.
 
 ## Included in profiles
 
@@ -20,10 +21,18 @@ This page is filled in KB milestone K4.
 
 ## Depends on
 
-No other optional module.
+No other optional module. The [Services](/modules/registry-services/) module builds on it.
 
 ## For users
 
+The user pages and journeys of this module are not published yet.
+
 ## For administrators
 
+- The permissions and settings of the module are on the [reference](/modules/registry-organisations/reference/) page.
+
 ## For developers
+
+- The events the module emits and the registries it declares are on the [reference](/modules/registry-organisations/reference/) page.
+
+{/*source: scorpion@v0.19.0 modules/registry-organisations/README.md (introduction, "Manifest", "States, roles and transitions") and the docs export (modules.json: dependencies are core modules only; registry.services depends on registry.organisations)*/}

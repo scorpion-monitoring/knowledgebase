@@ -1,0 +1,1 @@
+{"commands":[["tsx","scripts/check-content.ts"]],"expect":"fail","message":"the router of registry.services does not link the published page /modules/registry-services/admin/fixture-page/"}

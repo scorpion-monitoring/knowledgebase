@@ -12,6 +12,8 @@ import {
   rowsOf,
   schemaType,
 } from '../../src/lib/reference';
+import { optionalModules } from '../../src/data/modules';
+import { listPages } from '../../src/data/pages';
 
 describe('reference rendering', () => {
   it('makes anchors from ids', () => {
@@ -125,6 +127,21 @@ describe('reference pages', () => {
       }
     });
   }
+  it('has a reference page for every optional module whose router is published', () => {
+    // The row test above skips a module without a page; a published router must not be skipped.
+    const published = new Set(
+      listPages(docs.replace(/\/$/, ''))
+        .filter((p) => !p.draft)
+        .map((p) => p.slug),
+    );
+    const routed = optionalModules.filter((m) => published.has(`modules/${m.dir}`));
+    expect(routed.map((m) => m.id)).toEqual(
+      expect.arrayContaining(['public-api', 'registry.organisations', 'registry.services']),
+    );
+    for (const m of routed) {
+      expect(tablesOn(`modules/${m.dir}/reference`), `modules/${m.dir}/reference`).toBeTruthy();
+    }
+  });
   it('has a page for every core and kernel entry', () => {
     for (const kind of Object.keys(kinds) as ReferenceKind[]) {
       for (const row of rowsOf(kind) ?? []) {

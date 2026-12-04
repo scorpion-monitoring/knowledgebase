@@ -141,9 +141,59 @@ export function runContentChecks(root: string): ContentReport {
   // 8. Code samples of the developer guide (ADR-0007).
   for (const p of collectSamples(root).problems) err(p.file, p.message);
 
-  // 9. No hand-typed env variable or setting key under admin/ (K3 acceptance).
+  // 9. No hand-typed env variable or setting key under admin/ and modules/*/admin/ (K3, K4 S1).
   checkHandTypedKeys(root, pages, report);
+
+  // 10. Every published module router links its published pages and journeys (ADR-0002, K4 Q7).
+  checkRouterLinks(pages, report);
   return report;
+}
+
+/** Administrator pages: the admin guide and the `admin/` folder of every module section. */
+export const isAdminPage = (rel: string) =>
+  rel.startsWith('src/content/docs/admin/') ||
+  /^src\/content\/docs\/modules\/[^/]+\/admin\//.test(rel);
+
+/**
+ * The internal pages a body links to, as slugs: Markdown links and `href="…"` attributes (for
+ * example of <LinkCard>) that start with `/`, without the anchor, query and trailing slash.
+ */
+export function linkedSlugs(body: string): Set<string> {
+  const prose = body.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+  const targets = [
+    ...[...prose.matchAll(/\]\((\/[^)\s]*)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]!),
+    ...[...prose.matchAll(/\bhref=["'](\/[^"']*)["']/g)].map((m) => m[1]!),
+  ];
+  return new Set(targets.map((t) => t.replace(/[#?].*$/, '').replace(/^\/+|\/+$/g, '')));
+}
+
+function checkRouterLinks(pages: Page[], report: ContentReport): void {
+  const bySlug = new Map(pages.map((p) => [p.slug, p]));
+  const journeyModules = new Map(journeys.map((j) => [j.id, j.modules as readonly string[]]));
+  for (const m of optionalModules) {
+    const base = `modules/${m.dir}`;
+    const router = bySlug.get(base);
+    if (!router || router.data.draft === true) continue; // a draft router is exempt
+    const links = linkedSlugs(router.body);
+    const owed = pages.filter((p) => {
+      if (p.data.draft === true || p.slug === base) return false;
+      if (p.slug.startsWith(`${base}/`)) return true;
+      if (typeof p.data.journey !== 'string') return false;
+      const named = [
+        ...(Array.isArray(p.data.modules) ? (p.data.modules as unknown[]).map(String) : []),
+        ...(journeyModules.get(p.data.journey) ?? []),
+      ];
+      return named.includes(m.id);
+    });
+    for (const p of owed) {
+      if (!links.has(p.slug)) {
+        report.errors.push({
+          file: router.rel,
+          message: `the router of ${m.id} does not link the published page /${p.slug}/ (${p.rel}). Link it from the section of its audience (ADR-0002).`,
+        });
+      }
+    }
+  }
 }
 
 /** Replaces a match by spaces of the same length, keeping newlines, so offsets stay valid. */
@@ -181,7 +231,7 @@ function checkHandTypedKeys(root: string, pages: Page[], report: ContentReport):
     return;
   }
   for (const p of pages) {
-    if (!p.rel.startsWith('src/content/docs/admin/')) continue;
+    if (!isAdminPage(p.rel)) continue;
     // The body starts after the frontmatter; count its lines so messages point at the file line.
     const offset = p.bodyOffset;
     for (const { text, line } of inlineCode(p.body)) {

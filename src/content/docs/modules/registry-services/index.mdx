@@ -1,18 +1,19 @@
 ---
-title: "Services"
-description: "What the Services module does, where it is included and where to find its documentation."
+title: 'Services'
+description: 'What the Services module does, where it is included and where to find its documentation.'
 pageType: explanation
 audience: all
 modules: [registry.services]
 since: v0.9.0
-draft: true
+verifiedAgainst: v0.19.0
 ---
 
 import ProfileMatrix from '@components/ProfileMatrix.astro';
+import Term from '@components/Term.astro';
 
 ## What it does
 
-This page is filled in KB milestone K4.
+The Services module keeps the <Term id="service-catalogue" /> of an instance: each service with its name, licence, <Term id="lifecycle-stage" />, description, links, contact point, the organisation that operates it and the consortia it belongs to. The approved members of the operating organisation create and edit its services, and a Reviewer or an administrator decides which services are public.
 
 ## Included in profiles
 
@@ -20,10 +21,18 @@ This page is filled in KB milestone K4.
 
 ## Depends on
 
-- `registry.organisations`
+- [Organisations](/modules/registry-organisations/): every service is operated by an organisation, and its consortia are organisations too.
 
 ## For users
 
+The user pages and journeys of this module are not published yet.
+
 ## For administrators
 
+- The permissions and settings of the module are on the [reference](/modules/registry-services/reference/) page.
+
 ## For developers
+
+- The events the module emits and the registries it declares are on the [reference](/modules/registry-services/reference/) page.
+
+{/*source: scorpion@v0.19.0 modules/registry-services/README.md (introduction, "Manifest") and CHANGELOG.md 0.9.0 (dc50d50: the three groups of editors; publication by Reviewers and administrators), and the docs export (modules.json: dependencies registry.organisations and core modules)*/}

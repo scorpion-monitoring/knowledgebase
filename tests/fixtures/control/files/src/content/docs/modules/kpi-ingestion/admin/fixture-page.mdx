@@ -1,0 +1,16 @@
+---
+title: Control fixture for module administrator pages
+description: A module administrator page that names reference ids only through components, so the hand-typed key check passes.
+pageType: how-to
+audience: admin
+modules: [kpi.ingestion]
+since: v0.12.0
+verifiedAgainst: v0.19.0
+---
+
+import Permission from '@components/Permission.astro';
+import Setting from '@components/Setting.astro';
+
+Change <Setting module="kpi.ingestion" key="reminders.dayOfMonth" />, switch off <Setting module="registry.services" key="allowPublic" /> and grant <Permission id="registry.services.service.publish" />.
+
+The router of this module is a draft, so it need not link this page yet.
